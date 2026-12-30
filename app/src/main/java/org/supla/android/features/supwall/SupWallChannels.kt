@@ -28,6 +28,7 @@ import org.supla.android.data.source.local.entity.complex.ChannelDataEntity
 import org.supla.android.data.source.local.entity.complex.shareable
 import org.supla.android.usecases.channel.ButtonType
 import org.supla.android.usecases.channel.ChannelActionUseCase
+import org.supla.android.usecases.channel.GetChannelValueUseCase
 import org.supla.android.usecases.client.ExecuteRgbwActionUseCase
 import org.supla.android.lib.actions.SubjectType
 import org.supla.core.shared.data.model.general.SuplaFunction
@@ -42,6 +43,7 @@ interface SupWallChannelEntryPoint {
   fun rgbwAction(): ExecuteRgbwActionUseCase
   fun suplaClientProvider(): SuplaClientProvider
   fun captionUseCase(): GetCaptionUseCase
+  fun channelValue(): GetChannelValueUseCase
 }
 
 internal fun supWallChannelEntryPoint(context: Context): SupWallChannelEntryPoint =

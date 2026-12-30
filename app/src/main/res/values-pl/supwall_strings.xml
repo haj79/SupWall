@@ -36,4 +36,19 @@
   <string name="supwall_light_blue">Niebieski</string>
   <string name="supwall_light_yellow">Żółty</string>
   <string name="supwall_light_purple">Fiolet</string>
+  <string name="supwall_saver">Wygaszacz</string>
+  <string name="supwall_saver_enable">Własny wygaszacz</string>
+  <string name="supwall_saver_hide">Nie wyświetlaj</string>
+  <string name="supwall_saver_source_unavailable">Niedostępne źródło</string>
+  <string name="supwall_saver_indoor">Temperatura w domu</string>
+  <string name="supwall_saver_outdoor">Temperatura na zewnątrz</string>
+  <string name="supwall_saver_home">W domu</string>
+  <string name="supwall_saver_outside">Na zewnątrz</string>
+  <string name="supwall_saver_idle">Czas bezczynności: %1$d min</string>
+  <string name="supwall_saver_brightness">Jasność: %1$d%%</string>
+  <string name="supwall_saver_black">0% — czarny ekran z minimalną jasnością Androida</string>
+  <string name="supwall_saver_night">Wygaszenie nocne</string>
+  <string name="supwall_saver_from">Od godziny</string>
+  <string name="supwall_saver_to">Do godziny</string>
+  <string name="supwall_saver_different_times">Ustaw różne godziny rozpoczęcia i zakończenia.</string>
 </resources>

@@ -38,4 +38,19 @@
   <string name="supwall_light_blue">Blue</string>
   <string name="supwall_light_yellow">Yellow</string>
   <string name="supwall_light_purple">Purple</string>
+  <string name="supwall_saver">Screensaver</string>
+  <string name="supwall_saver_enable">Custom screensaver</string>
+  <string name="supwall_saver_hide">Do not display</string>
+  <string name="supwall_saver_source_unavailable">Source unavailable</string>
+  <string name="supwall_saver_indoor">Indoor temperature</string>
+  <string name="supwall_saver_outdoor">Outdoor temperature</string>
+  <string name="supwall_saver_home">At home</string>
+  <string name="supwall_saver_outside">Outside</string>
+  <string name="supwall_saver_idle">Idle time: %1$d min</string>
+  <string name="supwall_saver_brightness">Brightness: %1$d%%</string>
+  <string name="supwall_saver_black">0% — black screen with minimum Android brightness</string>
+  <string name="supwall_saver_night">Night blanking</string>
+  <string name="supwall_saver_from">From</string>
+  <string name="supwall_saver_to">To</string>
+  <string name="supwall_saver_different_times">Choose different start and end times.</string>
 </resources>

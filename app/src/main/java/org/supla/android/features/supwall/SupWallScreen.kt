@@ -20,7 +20,9 @@ import org.supla.core.shared.infrastructure.localizedString
 @Composable
 fun SupWallScreen(connected: Boolean = true) {
   val channels = rememberSupWallChannels(connected)
-  SupWallDashboard(Modifier.fillMaxSize().screenPaddings(), channels)
+  SupWallSaver(channels) { idleTracker, onSaverSettings ->
+    SupWallDashboard(Modifier.fillMaxSize().screenPaddings().then(idleTracker), channels, onSaverSettings)
+  }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

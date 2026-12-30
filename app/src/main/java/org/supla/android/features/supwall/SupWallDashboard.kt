@@ -105,7 +105,9 @@ private fun firstFree(widget: DashboardWidget, columns: Int, occupied: Collectio
 }
 
 @Composable
-internal fun SupWallDashboard(modifier: Modifier = Modifier, channels: List<SupWallChannel> = emptyList()) {
+internal fun SupWallDashboard(
+  modifier: Modifier = Modifier, channels: List<SupWallChannel> = emptyList(), onSaverSettings: () -> Unit = {}
+) {
   val context = LocalContext.current
   val store = remember(context) { GridStore(context.applicationContext) }
   val widgets = listOf(DashboardWidget("weather", stringResource(R.string.supwall_weather), 2, 3, 2, 3) { SupWallWeatherTile() }) +
@@ -142,7 +144,8 @@ internal fun SupWallDashboard(modifier: Modifier = Modifier, channels: List<SupW
     }
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        TextButton(onClick = onSaverSettings) { Text(stringResource(R.string.supwall_saver)) }
         Button(onClick = { editing = !editing }) {
           Text(stringResource(if (editing) R.string.supwall_done else R.string.supwall_edit))
         }
