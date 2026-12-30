@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import org.supla.android.R
 import org.supla.android.data.model.general.LockScreenScope
+import org.supla.android.data.model.general.ScreenOrientation
 import org.supla.android.data.source.runtime.appsettings.ChannelHeight
 import org.supla.android.databinding.LiSettingsArrowButtonBinding
 import org.supla.android.databinding.LiSettingsChannelHeightBinding
@@ -34,6 +35,7 @@ import org.supla.android.databinding.LiSettingsLockScreenBinding
 import org.supla.android.databinding.LiSettingsNightModeBinding
 import org.supla.android.databinding.LiSettingsPermissionBinding
 import org.supla.android.databinding.LiSettingsRollerShutterBinding
+import org.supla.android.databinding.LiSettingsScreenOrientationBinding
 import org.supla.android.databinding.LiSettingsSwitchBinding
 import org.supla.android.databinding.LiSettingsTemperaturePrecisionBinding
 import org.supla.android.databinding.LiSettingsTemperatureUnitBinding
@@ -220,6 +222,18 @@ sealed class SettingItem(val viewResource: Int) {
     }
   }
 
+  data class ScreenOrientationItem(
+    val orientation: ScreenOrientation,
+    val callback: (ScreenOrientation) -> Unit = {}
+  ) : SettingItem(R.layout.li_settings_screen_orientation) {
+    override fun bind(holder: SettingItemViewHolder<*>) {
+      (holder.binding as LiSettingsScreenOrientationBinding).apply {
+        settingsScreenOrientationValue.setText(orientation.labelRes)
+        root.setOnClickListener { callback(orientation) }
+      }
+    }
+  }
+
   data class LockScreen(
     val lockScreenScope: LockScreenScope,
     val callback: (LockScreenScope) -> Unit = {}
@@ -328,6 +342,9 @@ data class SettingItemViewHolder<T : ViewBinding>(val binding: T) : RecyclerView
         }
         R.layout.li_settings_night_mode -> {
           SettingItemViewHolder(LiSettingsNightModeBinding.inflate(inflater, parent, false))
+        }
+        R.layout.li_settings_screen_orientation -> {
+          SettingItemViewHolder(LiSettingsScreenOrientationBinding.inflate(inflater, parent, false))
         }
         R.layout.li_settings_lock_screen -> {
           SettingItemViewHolder(LiSettingsLockScreenBinding.inflate(inflater, parent, false))

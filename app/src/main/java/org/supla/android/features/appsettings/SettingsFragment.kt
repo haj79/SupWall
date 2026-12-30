@@ -19,6 +19,7 @@ package org.supla.android.features.appsettings
 
 import android.os.Bundle
 import android.view.View
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.DividerItemDecoration
@@ -26,7 +27,9 @@ import com.zhuinden.fragmentviewbindingdelegatekt.viewBinding
 import dagger.hilt.android.AndroidEntryPoint
 import org.supla.android.R
 import org.supla.android.core.ui.BaseFragment
+import org.supla.android.data.model.general.ScreenOrientation
 import org.supla.android.databinding.FragmentSettingsBinding
+import org.supla.android.extensions.setupOrientationLock
 import org.supla.android.main.MainComposeNavigator
 import org.supla.android.main.MainRoute
 import javax.inject.Inject
@@ -36,6 +39,7 @@ class SettingsFragment : BaseFragment<SettingsViewState, SettingsViewEvent>(R.la
 
   override val viewModel: SettingsViewModel by viewModels()
   private val binding by viewBinding(FragmentSettingsBinding::bind)
+  private var orientationDialog: AlertDialog? = null
 
   @Inject
   lateinit var navigator: MainComposeNavigator
@@ -59,6 +63,8 @@ class SettingsFragment : BaseFragment<SettingsViewState, SettingsViewEvent>(R.la
 
   override fun handleEvents(event: SettingsViewEvent) {
     when (event) {
+      is SettingsViewEvent.ChooseScreenOrientation -> showOrientationDialog(event.orientation)
+      is SettingsViewEvent.ApplyScreenOrientation -> activity?.setupOrientationLock(event.orientation)
       SettingsViewEvent.NavigateToLocalizationsOrdering -> navigator.navigateTo(MainRoute.LocationReorder)
       SettingsViewEvent.NavigateToAndroidAuto -> navigator.navigateTo(MainRoute.AndroidAutoItems)
       SettingsViewEvent.NavigateToNfc -> navigator.navigateTo(MainRoute.NfcTagList)
@@ -66,6 +72,26 @@ class SettingsFragment : BaseFragment<SettingsViewState, SettingsViewEvent>(R.la
       is SettingsViewEvent.NavigateToPinVerification -> navigator.navigateTo(MainRoute.Unlock(event.verificationAction))
       SettingsViewEvent.NavigateToSettings -> navigator.navigateToSystemSettings()
     }
+  }
+
+  private fun showOrientationDialog(orientation: ScreenOrientation) {
+    val modes = ScreenOrientation.entries
+    val labels = modes.map { getString(it.labelRes) }.toTypedArray()
+    orientationDialog?.dismiss()
+    orientationDialog = AlertDialog.Builder(requireContext())
+      .setTitle(R.string.settings_screen_orientation)
+      .setSingleChoiceItems(labels, modes.indexOf(orientation)) { dialog, index ->
+        dialog.dismiss()
+        viewModel.updateScreenOrientation(modes[index])
+      }
+      .setNegativeButton(android.R.string.cancel, null)
+      .show()
+  }
+
+  override fun onDestroyView() {
+    orientationDialog?.dismiss()
+    orientationDialog = null
+    super.onDestroyView()
   }
 
   override fun handleViewState(state: SettingsViewState) {

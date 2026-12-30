@@ -19,11 +19,11 @@ package org.supla.android.extensions
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.pm.ActivityInfo
 import android.view.WindowManager
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import org.supla.android.core.storage.ApplicationPreferences
+import org.supla.android.data.model.general.ScreenOrientation
 
 fun Activity.setStatusBarColor(statusBarColorId: Int, navigationBarColorId: Int, isLight: Boolean) {
   val window = window
@@ -40,12 +40,13 @@ fun Activity.setStatusBarColor(statusBarColorId: Int, navigationBarColorId: Int,
   }
 }
 
-@SuppressLint("SourceLockedOrientationActivity")
 fun Activity.setupOrientationLock(preferences: ApplicationPreferences) {
-  requestedOrientation =
-    if (preferences.rotationEnabled) {
-      ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    } else {
-      ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-    }
+  setupOrientationLock(preferences.screenOrientation)
+}
+
+@SuppressLint("SourceLockedOrientationActivity")
+fun Activity.setupOrientationLock(orientation: ScreenOrientation) {
+  if (requestedOrientation != orientation.requestedOrientation) {
+    requestedOrientation = orientation.requestedOrientation
+  }
 }

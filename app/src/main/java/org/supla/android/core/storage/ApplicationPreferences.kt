@@ -24,6 +24,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import dagger.hilt.android.qualifiers.ApplicationContext
+import org.supla.android.data.model.general.ScreenOrientation
 import org.supla.core.shared.data.model.export.NightModeSetting
 import org.supla.core.shared.data.model.thermometer.TemperatureUnit
 import javax.inject.Inject
@@ -52,6 +53,7 @@ private const val KEY_BATTERY_WARNING_LEVEL = "pref_battery_warning_level"
 private const val KEY_TEMPERATURE_UNIT = "pref_temperature_unit"
 private const val KEY_TEMPERATURE_PRECISION = "pref_temperature_precision"
 private const val KEY_ROTATION_ENABLED = "pref_rotation_enabled"
+private const val KEY_SCREEN_ORIENTATION = "pref_screen_orientation"
 
 const val PREF_CHANNEL_HEIGHT = "pref_channel_height_percent"
 
@@ -115,9 +117,18 @@ class ApplicationPreferences @Inject constructor(@ApplicationContext context: Co
     get() = NightModeSetting.from(preferences.getInt(KEY_NIGHT_MODE, NightModeSetting.UNSET.value))
     set(setting) = preferences.edit { putInt(KEY_NIGHT_MODE, setting.value) }
 
-  var rotationEnabled: Boolean
-    get() = preferences.getBoolean(KEY_ROTATION_ENABLED, false)
-    set(enabled) = preferences.edit { putBoolean(KEY_ROTATION_ENABLED, enabled) }
+  var screenOrientation: ScreenOrientation
+    get() {
+      val saved = preferences.getString(KEY_SCREEN_ORIENTATION, null)
+      // Preserve an explicit choice made with the old developer rotation switch.
+      val legacyRotation = if (preferences.contains(KEY_ROTATION_ENABLED)) {
+        preferences.getBoolean(KEY_ROTATION_ENABLED, true)
+      } else {
+        null
+      }
+      return ScreenOrientation.fromPreference(saved, legacyRotation)
+    }
+    set(orientation) = preferences.edit { putString(KEY_SCREEN_ORIENTATION, orientation.name) }
 
   override var batteryWarningLevel: Int
     get() = preferences.getInt(KEY_BATTERY_WARNING_LEVEL, DEFAULT_BATTERY_WARNING_LEVEL)

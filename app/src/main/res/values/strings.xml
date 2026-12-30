@@ -977,4 +977,8 @@
   <string name="channel_caption_smoke_sensor">Smoke sensor</string>
   <string name="channel_caption_carbon_monoxide_sensor">Carbon monoxide sensor</string>
   <string name="channel_caption_gas_sensor">Gas sensor</string>
+  <string name="settings_screen_orientation">Screen orientation</string>
+  <string name="settings_screen_orientation_automatic">Automatic</string>
+  <string name="settings_screen_orientation_portrait">Portrait</string>
+  <string name="settings_screen_orientation_landscape">Landscape</string>
 </resources>

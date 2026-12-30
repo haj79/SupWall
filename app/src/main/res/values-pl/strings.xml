@@ -953,4 +953,8 @@
   <string name="wizard_result_certificate_pin_mismatch">Certyfikat urządzenia różni się od oczekiwanego. Zaktualizuj aplikację i oprogramowanie urządzenia, a następnie spróbuj ponownie.</string>
   <string name="wizard_result_certificate_unsupported_security">Urządzenie używa nieobsługiwanych zabezpieczeń. Zaktualizuj oprogramowanie urządzenia i spróbuj ponownie.</string>
   <string name="wizard_result_certificate_different_names">Urządzenie ma nieprawidłowy certyfikat — nazwa jest nieprawidłowa (certyfikat: %1$s, urządzenie: %2$s)</string>
+  <string name="settings_screen_orientation">Orientacja ekranu</string>
+  <string name="settings_screen_orientation_automatic">Automatyczna</string>
+  <string name="settings_screen_orientation_portrait">Pionowa</string>
+  <string name="settings_screen_orientation_landscape">Pozioma</string>
 </resources>

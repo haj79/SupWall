@@ -19,6 +19,7 @@ import org.supla.android.core.storage.ApplicationPreferences
 import org.supla.android.core.storage.EncryptedPreferences
 import org.supla.android.data.model.general.LockScreenScope
 import org.supla.android.data.model.general.LockScreenSettings
+import org.supla.android.data.model.general.ScreenOrientation
 import org.supla.android.data.source.runtime.appsettings.ChannelHeight
 import org.supla.android.features.lockscreen.UnlockAction
 import org.supla.android.tools.SuplaThreading
@@ -88,6 +89,7 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
       tuple(SettingItem.UnavailableChannelsVisibility::class.java),
       tuple(SettingItem.RollerShutterOpenClose::class.java),
       tuple(SettingItem.NightMode::class.java),
+      tuple(SettingItem.ScreenOrientationItem::class.java),
       tuple(SettingItem.LockScreen::class.java),
       tuple(SettingItem.BatteryWarningLevel::class.java),
       tuple(SettingItem.NavigationItem::class.java),
@@ -109,10 +111,11 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
     assertThat((settingsList[8] as SettingItem.UnavailableChannelsVisibility).hidden).isEqualTo(false)
     assertThat((settingsList[9] as SettingItem.RollerShutterOpenClose).showOpeningPercentage).isEqualTo(true)
     assertThat((settingsList[10] as SettingItem.NightMode).nightModeSetting).isEqualTo(NightModeSetting.NEVER)
-    assertThat((settingsList[11] as SettingItem.LockScreen).lockScreenScope).isEqualTo(LockScreenScope.NONE)
-    assertThat((settingsList[16] as SettingItem.HeaderItem).headerResource).isEqualTo(R.string.settings_permissions)
-    assertThat((settingsList[17] as SettingItem.NotificationsItem).allowed).isEqualTo(true)
-    assertThat((settingsList[18] as SettingItem.LocalizationItem).allowed).isEqualTo(true)
+    assertThat((settingsList[11] as SettingItem.ScreenOrientationItem).orientation).isEqualTo(ScreenOrientation.AUTOMATIC)
+    assertThat((settingsList[12] as SettingItem.LockScreen).lockScreenScope).isEqualTo(LockScreenScope.NONE)
+    assertThat((settingsList[17] as SettingItem.HeaderItem).headerResource).isEqualTo(R.string.settings_permissions)
+    assertThat((settingsList[18] as SettingItem.NotificationsItem).allowed).isEqualTo(true)
+    assertThat((settingsList[19] as SettingItem.LocalizationItem).allowed).isEqualTo(true)
   }
 
   @Test
@@ -326,7 +329,7 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
 
     // when
     viewModel.loadSettings()
-    val lockScreenItem = states[0].settingsItems[11] as SettingItem.LockScreen
+    val lockScreenItem = states[0].settingsItems[12] as SettingItem.LockScreen
     lockScreenItem.callback(LockScreenScope.NONE)
 
     // then
@@ -348,7 +351,7 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
 
     // when
     viewModel.loadSettings()
-    val lockScreenItem = states[0].settingsItems[11] as SettingItem.LockScreen
+    val lockScreenItem = states[0].settingsItems[12] as SettingItem.LockScreen
     lockScreenItem.callback(LockScreenScope.ACCOUNTS)
 
     // then
@@ -370,7 +373,7 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
 
     // when
     viewModel.loadSettings()
-    val lockScreenItem = states[0].settingsItems[11] as SettingItem.LockScreen
+    val lockScreenItem = states[0].settingsItems[12] as SettingItem.LockScreen
     lockScreenItem.callback(LockScreenScope.APPLICATION)
 
     // then
@@ -391,7 +394,7 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
 
     // when
     viewModel.loadSettings()
-    val lockScreenItem = states[0].settingsItems[11] as SettingItem.LockScreen
+    val lockScreenItem = states[0].settingsItems[12] as SettingItem.LockScreen
     lockScreenItem.callback(LockScreenScope.APPLICATION)
 
     // then
@@ -411,7 +414,7 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
 
     // when
     viewModel.loadSettings()
-    val channelSettingItem = states[0].settingsItems[13] as SettingItem.NavigationItem
+    val channelSettingItem = states[0].settingsItems[14] as SettingItem.NavigationItem
     channelSettingItem.callback()
 
     // then
@@ -428,7 +431,7 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
 
     // when
     viewModel.loadSettings()
-    val channelSettingItem = states[0].settingsItems[17] as SettingItem.NotificationsItem
+    val channelSettingItem = states[0].settingsItems[18] as SettingItem.NotificationsItem
     channelSettingItem.callback()
 
     // then
@@ -445,7 +448,7 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
 
     // when
     viewModel.loadSettings()
-    val channelSettingItem = states[0].settingsItems[18] as SettingItem.LocalizationItem
+    val channelSettingItem = states[0].settingsItems[19] as SettingItem.LocalizationItem
     channelSettingItem.callback()
 
     // then
@@ -453,6 +456,38 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
     assertThat(events).containsExactly(SettingsViewEvent.NavigateToSettings)
     verifyPreferencesMockedCalls()
     confirmVerified(applicationPreferences)
+  }
+
+  @Test
+  fun `screen orientation item opens selection with current mode`() {
+    mockPreferences()
+    every { permissionsHelper.checkPermissionGranted(ACCESS_FINE_LOCATION) } returns true
+
+    viewModel.loadSettings()
+    val item = states[0].settingsItems[11] as SettingItem.ScreenOrientationItem
+    item.callback(item.orientation)
+
+    assertThat(events).containsExactly(SettingsViewEvent.ChooseScreenOrientation(ScreenOrientation.AUTOMATIC))
+  }
+
+  @Test
+  fun `screen orientation changes are persisted and applied immediately`() {
+    mockPreferences()
+    every { permissionsHelper.checkPermissionGranted(ACCESS_FINE_LOCATION) } returns true
+    every { applicationPreferences.screenOrientation = any() } answers {}
+
+    viewModel.loadSettings()
+    listOf(ScreenOrientation.LANDSCAPE, ScreenOrientation.PORTRAIT, ScreenOrientation.AUTOMATIC).forEach { mode ->
+      viewModel.updateScreenOrientation(mode)
+      assertThat((states.last().settingsItems[11] as SettingItem.ScreenOrientationItem).orientation).isEqualTo(mode)
+      verify { applicationPreferences.screenOrientation = mode }
+    }
+
+    assertThat(events).containsExactly(
+      SettingsViewEvent.ApplyScreenOrientation(ScreenOrientation.LANDSCAPE),
+      SettingsViewEvent.ApplyScreenOrientation(ScreenOrientation.PORTRAIT),
+      SettingsViewEvent.ApplyScreenOrientation(ScreenOrientation.AUTOMATIC)
+    )
   }
 
   private fun mockPreferences() {
@@ -467,6 +502,7 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
     every { applicationPreferences.hideUnavailableChannels } returns false
     every { applicationPreferences.batteryWarningLevel } returns 10
     every { applicationPreferences.nightMode } returns NightModeSetting.NEVER
+    every { applicationPreferences.screenOrientation } returns ScreenOrientation.AUTOMATIC
 
     every { encryptedPreferences.lockScreenSettings } returns LockScreenSettings.DEFAULT
   }
@@ -485,6 +521,7 @@ class SettingsViewModelTest : BaseViewModelTest<SettingsViewState, SettingsViewE
       applicationPreferences.temperatureUnit
       applicationPreferences.temperaturePrecision
       applicationPreferences.nightMode
+      applicationPreferences.screenOrientation
       applicationPreferences.batteryWarningLevel
     }
   }

@@ -34,6 +34,7 @@ import org.supla.android.core.ui.BaseViewModel
 import org.supla.android.core.ui.ViewEvent
 import org.supla.android.core.ui.ViewState
 import org.supla.android.data.model.general.LockScreenScope
+import org.supla.android.data.model.general.ScreenOrientation
 import org.supla.android.data.source.runtime.appsettings.ChannelHeight
 import org.supla.android.extensions.subscribeBy
 import org.supla.android.features.lockscreen.UnlockAction
@@ -81,6 +82,7 @@ class SettingsViewModel @Inject constructor(
         SettingItem.UnavailableChannelsVisibility(hidden = preferences.hideUnavailableChannels, this::updateUnavailableChannels),
         SettingItem.RollerShutterOpenClose(showOpeningPercentage = preferences.isShowOpeningPercent, this::updateShowingOpeningPercentage),
         SettingItem.NightMode(nightModeSetting = preferences.nightMode, this::updateNightMode),
+        SettingItem.ScreenOrientationItem(orientation = preferences.screenOrientation, this::chooseScreenOrientation),
         SettingItem.LockScreen(lockScreenScope = encryptedPreferences.lockScreenSettings.scope, this::updateLockScreen),
         SettingItem.BatteryWarningLevel(level = preferences.batteryWarningLevel, this::updateBatteryWarningLevel),
         SettingItem.NavigationItem(R.string.location_ordering) { sendEvent(SettingsViewEvent.NavigateToLocalizationsOrdering) },
@@ -106,6 +108,7 @@ class SettingsViewModel @Inject constructor(
           this::updateShowingOpeningPercentage
         ),
         SettingItem.NightMode(nightModeSetting = preferences.nightMode, this::updateNightMode),
+        SettingItem.ScreenOrientationItem(orientation = preferences.screenOrientation, this::chooseScreenOrientation),
         SettingItem.LockScreen(lockScreenScope = encryptedPreferences.lockScreenSettings.scope, this::updateLockScreen),
         SettingItem.BatteryWarningLevel(level = preferences.batteryWarningLevel, this::updateBatteryWarningLevel),
         SettingItem.NavigationItem(R.string.location_ordering) { sendEvent(SettingsViewEvent.NavigateToLocalizationsOrdering) },
@@ -172,6 +175,20 @@ class SettingsViewModel @Inject constructor(
     }
   }
 
+  private fun chooseScreenOrientation(orientation: ScreenOrientation) {
+    sendEvent(SettingsViewEvent.ChooseScreenOrientation(orientation))
+  }
+
+  fun updateScreenOrientation(orientation: ScreenOrientation) {
+    preferences.screenOrientation = orientation
+    updateState { state ->
+      state.copy(settingsItems = state.settingsItems.map {
+        if (it is SettingItem.ScreenOrientationItem) it.copy(orientation = orientation) else it
+      })
+    }
+    sendEvent(SettingsViewEvent.ApplyScreenOrientation(orientation))
+  }
+
   private fun updateLockScreen(setting: LockScreenScope) {
     val pinSum = encryptedPreferences.lockScreenSettings.pinSum
 
@@ -203,6 +220,8 @@ sealed class SettingsViewEvent : ViewEvent {
   data object NavigateToAndroidAuto : SettingsViewEvent()
   data object NavigateToNfc : SettingsViewEvent()
   data object NavigateToSettings : SettingsViewEvent()
+  data class ChooseScreenOrientation(val orientation: ScreenOrientation) : SettingsViewEvent()
+  data class ApplyScreenOrientation(val orientation: ScreenOrientation) : SettingsViewEvent()
   data class NavigateToPinVerification(val verificationAction: UnlockAction) : SettingsViewEvent()
   data class NavigateToPinSetup(val lockScreenScope: LockScreenScope) : SettingsViewEvent()
 }
