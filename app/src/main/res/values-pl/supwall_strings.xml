@@ -24,4 +24,16 @@
   <string name="supwall_channel_off">Wyłączony</string>
   <string name="supwall_channel_offline">Offline</string>
   <string name="supwall_channel_action_error">Nie udało się wysłać polecenia</string>
+  <string name="supwall_light_control">Sterowanie</string>
+  <string name="supwall_light_brightness">Jasność</string>
+  <string name="supwall_light_temperature">Barwa światła</string>
+  <string name="supwall_light_warm">Ciepła biel</string>
+  <string name="supwall_light_cool">Zimna biel</string>
+  <string name="supwall_light_rgb_brightness">Jasność RGB</string>
+  <string name="supwall_light_current_color">Aktualny kolor</string>
+  <string name="supwall_light_red">Czerwony</string>
+  <string name="supwall_light_green">Zielony</string>
+  <string name="supwall_light_blue">Niebieski</string>
+  <string name="supwall_light_yellow">Żółty</string>
+  <string name="supwall_light_purple">Fiolet</string>
 </resources>

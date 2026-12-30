@@ -26,4 +26,16 @@
   <string name="supwall_channel_off">Off</string>
   <string name="supwall_channel_offline">Offline</string>
   <string name="supwall_channel_action_error">Command could not be sent</string>
+  <string name="supwall_light_control">Control</string>
+  <string name="supwall_light_brightness">Brightness</string>
+  <string name="supwall_light_temperature">White temperature</string>
+  <string name="supwall_light_warm">Warm white</string>
+  <string name="supwall_light_cool">Cool white</string>
+  <string name="supwall_light_rgb_brightness">RGB brightness</string>
+  <string name="supwall_light_current_color">Current color</string>
+  <string name="supwall_light_red">Red</string>
+  <string name="supwall_light_green">Green</string>
+  <string name="supwall_light_blue">Blue</string>
+  <string name="supwall_light_yellow">Yellow</string>
+  <string name="supwall_light_purple">Purple</string>
 </resources>

@@ -109,9 +109,9 @@ internal fun SupWallDashboard(modifier: Modifier = Modifier, channels: List<SupW
   val context = LocalContext.current
   val store = remember(context) { GridStore(context.applicationContext) }
   val widgets = listOf(DashboardWidget("weather", stringResource(R.string.supwall_weather), 2, 3, 2, 3) { SupWallWeatherTile() }) +
-    channels.filter { it.relay }.map { channel ->
+    channels.filter { it.relay || it.light }.map { channel ->
       DashboardWidget(channel.widgetId, channel.name, 1, 2, 1, 2) { editing ->
-        SupWallRelayTile(channel, editing)
+        if (channel.relay) SupWallRelayTile(channel, editing) else SupWallLightTile(channel, editing)
       }
     }
   val widgetIds = widgets.map { it.id }

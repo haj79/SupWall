@@ -28,6 +28,8 @@ import org.supla.android.data.source.local.entity.complex.ChannelDataEntity
 import org.supla.android.data.source.local.entity.complex.shareable
 import org.supla.android.usecases.channel.ButtonType
 import org.supla.android.usecases.channel.ChannelActionUseCase
+import org.supla.android.usecases.client.ExecuteRgbwActionUseCase
+import org.supla.android.lib.actions.SubjectType
 import org.supla.core.shared.data.model.general.SuplaFunction
 import org.supla.core.shared.usecase.GetCaptionUseCase
 import timber.log.Timber
@@ -37,6 +39,7 @@ import timber.log.Timber
 interface SupWallChannelEntryPoint {
   fun channelRepository(): ChannelRepository
   fun channelAction(): ChannelActionUseCase
+  fun rgbwAction(): ExecuteRgbwActionUseCase
   fun suplaClientProvider(): SuplaClientProvider
   fun captionUseCase(): GetCaptionUseCase
 }
@@ -52,7 +55,18 @@ internal data class SupWallChannel(val entity: ChannelDataEntity, val name: Stri
     SuplaFunction.POWER_SWITCH, SuplaFunction.LIGHTSWITCH, SuplaFunction.STAIRCASE_TIMER,
     SuplaFunction.PUMP_SWITCH, SuplaFunction.HEAT_OR_COLD_SOURCE_SWITCH
   )
-  val on: Boolean get() = entity.channelValueEntity.asRelayValue().on
+  val white: Boolean get() = entity.function in setOf(
+    SuplaFunction.DIMMER, SuplaFunction.DIMMER_CCT, SuplaFunction.DIMMER_AND_RGB_LIGHTING, SuplaFunction.DIMMER_CCT_AND_RGB
+  )
+  val cct: Boolean get() = entity.function in setOf(SuplaFunction.DIMMER_CCT, SuplaFunction.DIMMER_CCT_AND_RGB)
+  val rgb: Boolean get() = entity.function in setOf(
+    SuplaFunction.RGB_LIGHTING, SuplaFunction.DIMMER_AND_RGB_LIGHTING, SuplaFunction.DIMMER_CCT_AND_RGB
+  )
+  val light: Boolean get() = white || rgb
+  val lightValue get() = entity.channelValueEntity.asRgbwwValue()
+  val on: Boolean get() = if (light) {
+    (white && lightValue.brightness > 0) || (rgb && lightValue.colorBrightness > 0)
+  } else entity.channelValueEntity.asRelayValue().on
 }
 
 @Composable
@@ -90,4 +104,25 @@ internal suspend fun SupWallChannelEntryPoint.setRelay(channel: SupWallChannel, 
   check(channel.relay)
   requireCurrent(channel)
   channelAction()(channel.entity.remoteId, if (on) ButtonType.RIGHT else ButtonType.LEFT).await()
+}
+
+internal suspend fun SupWallChannelEntryPoint.setLightPower(channel: SupWallChannel, on: Boolean) = withContext(Dispatchers.IO) {
+  check(channel.light)
+  requireCurrent(channel)
+  channelAction()(channel.entity.remoteId, if (on) ButtonType.RIGHT else ButtonType.LEFT).await()
+}
+
+internal suspend fun SupWallChannelEntryPoint.setLightValues(
+  channel: SupWallChannel, brightness: Int? = null, cct: Int? = null,
+  rgbBrightness: Int? = null, color: Long? = null
+) = withContext(Dispatchers.IO) {
+  check(channel.light && (brightness == null || channel.white) &&
+    (cct == null || channel.cct) && (rgbBrightness == null && color == null || channel.rgb))
+  requireCurrent(channel)
+  rgbwAction()(
+    type = SubjectType.CHANNEL, remoteId = channel.entity.remoteId, color = color,
+    brightness = brightness?.coerceIn(0, 100)?.toShort(),
+    colorBrightness = rgbBrightness?.coerceIn(0, 100)?.toShort(),
+    cct = cct?.coerceIn(0, 100)?.toShort()
+  ).await()
 }
