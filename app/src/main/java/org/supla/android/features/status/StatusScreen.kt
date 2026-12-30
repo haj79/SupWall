@@ -17,6 +17,8 @@ package org.supla.android.features.status
  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
+// SupWall modification (2026-12-30): Allow opening the local panel during server connection without bypassing the application lock.
+
 import androidx.compose.runtime.Composable
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.supla.android.main.MainComposeNavigator
@@ -33,7 +35,7 @@ fun StatusScreen(
     viewModel = viewModel,
     eventHandler = { event ->
       when (event) {
-        StatusViewEvent.NavigateToMain -> navigator.replaceTop(MainRoute.List)
+        StatusViewEvent.NavigateToMain -> if (navigator.current() == MainRoute.Status) navigator.replaceTop(MainRoute.List) else Unit
         StatusViewEvent.NavigateToProfiles -> navigator.navigateToProfiles()
       }
     }
@@ -41,6 +43,8 @@ fun StatusScreen(
     viewState.authorizationDialogState?.let {
       viewModel.AuthorizationDialog(state = it)
     }
-    viewModel.View(viewState)
+    viewModel.View(viewState, onOpenSupWallClick = {
+      if (navigator.current() == MainRoute.Status) navigator.navigateTo(MainRoute.SupWallOffline)
+    })
   }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="navbar_supwall" translatable="false">SupWall</string>
+  <string name="supwall_tagline" translatable="false">Supla · Zigbee · Matter · Mqtt</string>
+  <string name="supwall_no_modules">No modules configured</string>
+</resources>

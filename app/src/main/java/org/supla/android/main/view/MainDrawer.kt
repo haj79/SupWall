@@ -17,6 +17,8 @@ package org.supla.android.main.view
  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
+// SupWall modification (2026-12-30): Expose SupWall when bottom navigation is disabled.
+
 import android.view.Surface
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -188,6 +190,12 @@ private fun DrawerContent(
           labelRes = R.string.navbar_scenes,
           selected = selectedTab == ListTab.SCENES,
           onNavigate = { tabController.changeTab(ListTab.SCENES) },
+        )
+        DrawerItem(
+          iconRes = R.drawable.navbar_supwall,
+          labelRes = R.string.navbar_supwall,
+          selected = selectedTab == ListTab.SUPWALL,
+          onNavigate = { tabController.changeTab(ListTab.SUPWALL) },
         )
         HorizontalDivider(modifier = Modifier.padding(top = Distance.small, bottom = Distance.tiny))
       }

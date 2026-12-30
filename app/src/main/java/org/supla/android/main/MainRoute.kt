@@ -17,6 +17,8 @@ package org.supla.android.main
  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
+// SupWall modification (2026-12-30): Add SupWall tab and offline route.
+
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import org.supla.android.data.model.general.LockScreenScope
@@ -34,6 +36,13 @@ sealed interface MainRoute : NavKey {
   @Serializable
   data object Status : MainRoute {
     override val screenTakeoverAllowed: Boolean = true
+  }
+
+  @Serializable
+  data object SupWallOffline : MainRoute {
+    // Keep the local panel open during server connection attempts.
+    // The global Locked state still takes precedence.
+    override val screenTakeoverAllowed: Boolean = false
   }
 
   @Serializable
@@ -155,5 +164,5 @@ sealed interface MainRoute : NavKey {
 }
 
 enum class ListTab {
-  CHANNELS, GROUPS, SCENES
+  CHANNELS, GROUPS, SCENES, SUPWALL
 }

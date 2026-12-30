@@ -19,6 +19,8 @@ package org.supla.android.main.view
  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
+// SupWall modification (2026-12-30): Render SupWall branding only in the local panel.
+
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -42,6 +45,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.supla.android.R
@@ -67,7 +71,8 @@ import org.supla.core.shared.infrastructure.localizedString
 
 @Composable
 fun StandardTopBar(
-  scrollBehavior: TopAppBarScrollBehavior? = null
+  scrollBehavior: TopAppBarScrollBehavior? = null,
+  supWallBrand: Boolean = false
 ) {
   val topBarController = LocalTopBarController.current
   val topBarState = topBarController.state
@@ -86,7 +91,22 @@ fun StandardTopBar(
       NavigatorIcon()
     },
     title = {
-      if (searchState != null && searchState.data.visible) {
+      if (supWallBrand) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+          HeadlineSmall(
+            text = stringResource(R.string.navbar_supwall),
+            maxLines = 1,
+            color = Color.White
+          )
+          Text(
+            text = stringResource(R.string.supwall_tagline),
+            color = Color.White,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
+      } else if (searchState != null && searchState.data.visible) {
         Row(verticalAlignment = Alignment.CenterVertically) {
           TopBarSearchField(
             searchText = searchState.data.query,
@@ -109,14 +129,14 @@ fun StandardTopBar(
       }
     },
     actions = {
-      if (searchState != null && !searchState.data.visible) {
+      if (!supWallBrand && searchState != null && !searchState.data.visible) {
         SearchIcon(topBarController)
       }
       topBarState.action?.Icon()
     },
     colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.primaryContainer,
-      scrolledContainerColor = MaterialTheme.colorScheme.primaryContainer
+      containerColor = if (supWallBrand) Color(0xFF12A71E) else MaterialTheme.colorScheme.primaryContainer,
+      scrolledContainerColor = if (supWallBrand) Color(0xFF12A71E) else MaterialTheme.colorScheme.primaryContainer
     ),
     scrollBehavior = scrollBehavior
   )

@@ -19,6 +19,8 @@ package org.supla.android.features.main
  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
+// SupWall modification (2026-12-30): Add fourth SupWall navigation tab and keep tablet navigation at the bottom.
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -54,6 +56,7 @@ import org.supla.android.features.channellist.ChannelListScreen
 import org.supla.android.features.grouplist.GroupListScreen
 import org.supla.android.features.notificationinfo.NotificationInfoDialog
 import org.supla.android.features.scenelist.SceneListScreen
+import org.supla.android.features.supwall.SupWallScreen
 import org.supla.android.main.EventBasedViewModelHost
 import org.supla.android.main.ListTab
 import org.supla.android.main.LocalNavigator
@@ -71,6 +74,7 @@ import org.supla.android.main.view.LocalDrawerState
 import org.supla.android.main.view.MainDrawer
 import org.supla.android.main.view.SceneListLabel
 import org.supla.android.main.view.StandardTopBar
+import org.supla.android.main.view.SupWallListLabel
 import org.supla.android.ui.dialogs.AuthorizationDialog
 import org.supla.android.ui.dialogs.AuthorizationReason
 import org.supla.android.ui.extensions.ifTrue
@@ -98,7 +102,7 @@ fun MainListScreen(
       ),
       eventHandler = { handleEvent(it, navigator) }
     ) {
-      if (wideScreen || LocalConfiguration.current.isPhoneLandscape) {
+      if (!wideScreen && LocalConfiguration.current.isPhoneLandscape) {
         LandscapePhoneView(viewModel)
       } else {
         PortraitPhoneView(viewModel)
@@ -140,7 +144,7 @@ private fun PortraitPhoneView(
   ) {
     Scaffold(
       modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-      topBar = { StandardTopBar(scrollBehavior) },
+      topBar = { StandardTopBar(scrollBehavior, supWallBrand = LocalMainListTabController.current.tab == ListTab.SUPWALL) },
       bottomBar = {
         if (LocalApplicationPreferences.current.isShowBottomMenu) {
           BottomNavigationBar()
@@ -168,7 +172,7 @@ private fun LandscapePhoneView(
     Scaffold(
       modifier = Modifier
         .nestedScroll(scrollBehavior.nestedScrollConnection),
-      topBar = { StandardTopBar(scrollBehavior) }
+      topBar = { StandardTopBar(scrollBehavior, supWallBrand = LocalMainListTabController.current.tab == ListTab.SUPWALL) }
     ) {
       Row {
         if (LocalApplicationPreferences.current.isShowBottomMenu) {
@@ -187,19 +191,22 @@ private fun rememberMainListScrollBehaviors(
   MainListScrollBehaviors(
     channels = rememberSimultaneousEnterAlwaysScrollBehavior(canScroll = canScroll),
     groups = rememberSimultaneousEnterAlwaysScrollBehavior(canScroll = canScroll),
-    scenes = rememberSimultaneousEnterAlwaysScrollBehavior(canScroll = canScroll)
+    scenes = rememberSimultaneousEnterAlwaysScrollBehavior(canScroll = canScroll),
+    supWall = rememberSimultaneousEnterAlwaysScrollBehavior(canScroll = { false })
   )
 
 private data class MainListScrollBehaviors(
   val channels: TopAppBarScrollBehavior,
   val groups: TopAppBarScrollBehavior,
-  val scenes: TopAppBarScrollBehavior
+  val scenes: TopAppBarScrollBehavior,
+  val supWall: TopAppBarScrollBehavior
 ) {
   operator fun get(tab: ListTab): TopAppBarScrollBehavior =
     when (tab) {
       ListTab.CHANNELS -> channels
       ListTab.GROUPS -> groups
       ListTab.SCENES -> scenes
+      ListTab.SUPWALL -> supWall
     }
 }
 
@@ -233,6 +240,7 @@ private fun CommonContent(paddings: PaddingValues) {
       ListTab.CHANNELS -> ChannelListScreen(channelListState)
       ListTab.GROUPS -> GroupListScreen(groupListState)
       ListTab.SCENES -> SceneListScreen(sceneListState)
+      ListTab.SUPWALL -> SupWallScreen()
     }
   }
 }
@@ -264,6 +272,13 @@ private fun BottomNavigationBar() {
       label = ::SceneListLabel,
       iconDescription = stringResource(R.string.navbar_scenes)
     )
+    SuplaNavigationBarItem(
+      selected = selectedTab == ListTab.SUPWALL,
+      onClick = { tabController.changeTab(ListTab.SUPWALL) },
+      iconRes = R.drawable.navbar_supwall,
+      label = ::SupWallListLabel,
+      iconDescription = stringResource(R.string.navbar_supwall)
+    )
   }
 }
 
@@ -293,6 +308,13 @@ private fun MainScreenNavigationRail() =
       iconRes = R.drawable.navbar_scenes,
       label = ::SceneListLabel,
       iconDescription = stringResource(R.string.navbar_scenes)
+    )
+    SuplaRailItem(
+      selected = selectedTab == ListTab.SUPWALL,
+      onClick = { tabController.changeTab(ListTab.SUPWALL) },
+      iconRes = R.drawable.navbar_supwall,
+      label = ::SupWallListLabel,
+      iconDescription = stringResource(R.string.navbar_supwall)
     )
   }
 

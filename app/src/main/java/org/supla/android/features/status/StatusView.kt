@@ -17,6 +17,8 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
+// SupWall modification (2026-12-30): Add SupWall action next to profiles.
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,18 +60,20 @@ interface StatusViewScope {
 }
 
 @Composable
-fun StatusViewScope.View(viewState: StatusViewState) {
+fun StatusViewScope.View(viewState: StatusViewState, onOpenSupWallClick: () -> Unit = {}) {
   when (viewState.viewType) {
     StatusViewState.ViewType.CONNECTING ->
       ConnectionStatusView(
         viewState = viewState,
-        onCancelAndGoToProfilesClick = { onCancelAndGoToProfilesClick() }
+        onCancelAndGoToProfilesClick = { onCancelAndGoToProfilesClick() },
+        onOpenSupWallClick = onOpenSupWallClick
       )
     StatusViewState.ViewType.ERROR ->
       ErrorStatusView(
         viewState = viewState,
         onTryAgainClick = { onTryAgain() },
-        onProfilesClick = { onCancelAndGoToProfilesClick() }
+        onProfilesClick = { onCancelAndGoToProfilesClick() },
+        onOpenSupWallClick = onOpenSupWallClick
       )
   }
 }
@@ -77,7 +81,8 @@ fun StatusViewScope.View(viewState: StatusViewState) {
 @Composable
 fun ConnectionStatusView(
   viewState: StatusViewState,
-  onCancelAndGoToProfilesClick: () -> Unit = {}
+  onCancelAndGoToProfilesClick: () -> Unit = {},
+  onOpenSupWallClick: () -> Unit = {}
 ) {
   Box(
     modifier = Modifier
@@ -99,13 +104,14 @@ fun ConnectionStatusView(
     }
 
     if (viewState.stateText.showAccountButton) {
-      OutlinedButton(
-        text = stringResource(id = R.string.profile_plural),
-        modifier = Modifier
-          .align(Alignment.BottomCenter)
-          .padding(bottom = Distance.default),
-        onClick = onCancelAndGoToProfilesClick
-      )
+      Column(
+        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Distance.default),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Distance.small)
+      ) {
+        OutlinedButton(text = stringResource(R.string.navbar_supwall), onClick = onOpenSupWallClick)
+        OutlinedButton(text = stringResource(R.string.profile_plural), onClick = onCancelAndGoToProfilesClick)
+      }
     }
   }
 }
@@ -114,7 +120,8 @@ fun ConnectionStatusView(
 fun ErrorStatusView(
   viewState: StatusViewState,
   onTryAgainClick: () -> Unit = {},
-  onProfilesClick: () -> Unit = {}
+  onProfilesClick: () -> Unit = {},
+  onOpenSupWallClick: () -> Unit = {}
 ) {
   Box(
     modifier = Modifier
@@ -139,13 +146,14 @@ fun ErrorStatusView(
       )
     }
 
-    Button(
-      text = stringResource(id = R.string.profile_plural),
-      onClick = onProfilesClick,
-      modifier = Modifier
-        .align(Alignment.BottomCenter)
-        .padding(all = Distance.default)
-    )
+    Column(
+      modifier = Modifier.align(Alignment.BottomCenter).padding(all = Distance.default),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(Distance.small)
+    ) {
+      OutlinedButton(text = stringResource(R.string.navbar_supwall), onClick = onOpenSupWallClick)
+      Button(text = stringResource(R.string.profile_plural), onClick = onProfilesClick)
+    }
   }
 }
 

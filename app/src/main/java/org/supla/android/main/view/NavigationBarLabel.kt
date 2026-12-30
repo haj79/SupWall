@@ -17,6 +17,8 @@ package org.supla.android.main.view
  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
+// SupWall modification (2026-12-30): Add SupWall navigation label.
+
 import androidx.annotation.StringRes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +34,9 @@ fun GroupListLabel() = NavigationBarLabel(R.string.navbar_groups)
 
 @Composable
 fun SceneListLabel() = NavigationBarLabel(R.string.navbar_scenes)
+
+@Composable
+fun SupWallListLabel() = NavigationBarLabel(R.string.navbar_supwall)
 
 @Composable
 fun NavigationBarLabel(@StringRes stringRes: Int) =

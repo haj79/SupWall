@@ -17,6 +17,8 @@ package org.supla.android.main.view
  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
+// SupWall modification (2026-12-30): Register standalone local panel route.
+
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -56,6 +58,7 @@ import org.supla.android.features.nfc.lock.LockNfcTagScreen
 import org.supla.android.features.notificationslog.NotificationsLogScreen
 import org.supla.android.features.pinsetup.PinSetupScreen
 import org.supla.android.features.status.StatusScreen
+import org.supla.android.features.supwall.SupWallOfflineScreen
 import org.supla.android.main.MainComposeNavigator
 import org.supla.android.main.MainRoute
 import org.supla.android.main.scaffold.BackScaffold
@@ -87,6 +90,7 @@ fun MainComposeNavHost(
         entryProvider {
           entry<MainRoute.Status> { EmptyScreenScaffold { StatusScreen(navigator) } }
           entry<MainRoute.List> { MainListScreen(drawerState, navigator) }
+          fadedEntry<MainRoute.SupWallOffline> { SupWallOfflineScreen() }
           fadedEntry<MainRoute.UnlockApp> { EmptyScreenScaffold { LockScreen(it.unlockAction, navigator) } }
           fadedEntry<MainRoute.Unlock> { BackScaffold { LockScreen(it.unlockAction, navigator) } }
           fadedEntry<MainRoute.StandardDetail> { DetailScreen(it.item, it.pages) }
