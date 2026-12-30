@@ -11,7 +11,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 
-internal data class WeatherPlace(val name: String, val latitude: Double, val longitude: Double)
+internal data class WeatherPlace(
+  val name: String,
+  val latitude: Double,
+  val longitude: Double,
+  val region: String = ""
+)
 internal data class WeatherDay(val date: String, val min: Double, val max: Double, val code: Int)
 internal data class WeatherReading(
   val temperature: Double, val feelsLike: Double, val humidity: Int,
@@ -26,15 +31,21 @@ internal object SupWallWeatherService {
 
   fun load(context: Context): WeatherPlace? {
     val p = prefs(context)
-    val name = p.getString("name", null) ?: return null
+    val storedName = p.getString("name", null) ?: return null
+    // Older builds stored "name, region, country" in one field.
+    // Keep their saved coordinates but display only the town name.
+    val storedRegion = p.getString("region", null)
+    val name = if (storedRegion == null) storedName.substringBefore(", ") else storedName
+    val region = storedRegion ?: storedName.substringAfter(", ", "")
     if (!p.contains("lat") || !p.contains("lon")) return null
     val lat = Double.fromBits(p.getLong("lat", 0))
     val lon = Double.fromBits(p.getLong("lon", 0))
-    return if (lat in -90.0..90.0 && lon in -180.0..180.0) WeatherPlace(name, lat, lon) else null
+    return if (lat in -90.0..90.0 && lon in -180.0..180.0) WeatherPlace(name, lat, lon, region) else null
   }
 
   fun save(context: Context, place: WeatherPlace) {
     prefs(context).edit().putString("name", place.name)
+      .putString("region", place.region)
       .putLong("lat", place.latitude.toBits()).putLong("lon", place.longitude.toBits()).apply()
   }
 
@@ -42,7 +53,7 @@ internal object SupWallWeatherService {
     require(query.trim().length >= 2)
     val url = Uri.parse("https://geocoding-api.open-meteo.com/v1/search").buildUpon()
       .appendQueryParameter("name", query.trim())
-      .appendQueryParameter("count", "8")
+      .appendQueryParameter("count", "50")
       .appendQueryParameter("language", Locale.getDefault().language)
       .build().toString()
     val results = json(url).optJSONArray("results") ?: return@withContext emptyList()
@@ -51,9 +62,13 @@ internal object SupWallWeatherService {
       val lat = item.optDouble("latitude")
       val lon = item.optDouble("longitude")
       if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return@mapNotNull null
-      val name = listOf(item.optString("name"), item.optString("admin1"), item.optString("country"))
-        .filter { it.isNotBlank() }.distinct().joinToString(", ")
-      WeatherPlace(name, lat, lon)
+      val name = item.optString("name").trim()
+      if (name.isBlank()) return@mapNotNull null
+      val region = listOf("admin4", "admin3", "admin2", "admin1", "country")
+        .map { key -> if (item.isNull(key)) "" else item.optString(key).trim() }
+        .filter { it.isNotBlank() && !it.equals(name, ignoreCase = true) }
+        .distinct().joinToString(", ")
+      WeatherPlace(name, lat, lon, region)
     }.distinct()
   }
 

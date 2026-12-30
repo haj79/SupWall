@@ -169,7 +169,10 @@ private fun WeatherPlaceDialog(onDismiss: () -> Unit, onSelect: (WeatherPlace) -
         Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
           results.forEach { result ->
             OutlinedButton(onClick = { onSelect(result) }, modifier = Modifier.fillMaxWidth()) {
-              Text(result.name)
+              Column(Modifier.fillMaxWidth()) {
+                Text(result.name)
+                if (result.region.isNotBlank()) Text(result.region, style = MaterialTheme.typography.bodySmall)
+              }
             }
           }
         }

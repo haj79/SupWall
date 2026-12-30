@@ -13,6 +13,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,6 +30,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import org.supla.android.R
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -203,22 +206,23 @@ internal fun WeatherSettingsContent(onSettingsChanged: () -> Unit) {
   var message by remember { mutableStateOf("") }
   var busy by remember { mutableStateOf(false) }
   var visible by remember { mutableStateOf(WeatherService.visible(context)) }
-  var saveRequest by remember { mutableStateOf(0) }
+  var searchRequest by remember { mutableStateOf(0) }
+  var results by remember { mutableStateOf<List<WeatherLocation>>(emptyList()) }
+  val noPlaces = stringResource(R.string.supwall_weather_no_places)
+  val searchError = stringResource(R.string.supwall_weather_error)
 
-  LaunchedEffect(saveRequest) {
-    if (saveRequest == 0) return@LaunchedEffect
+  LaunchedEffect(searchRequest) {
+    if (searchRequest == 0) return@LaunchedEffect
     busy = true
     message = ""
+    results = emptyList()
     try {
-      val place = WeatherService.resolveLocation(city)
-      WeatherService.setLocation(context, place)
-      city = place.name
-      onSettingsChanged()
-      message = "Zapisano miejscowość: ${place.name}"
+      results = WeatherService.searchLocations(city.trim())
+      if (results.isEmpty()) message = noPlaces
     } catch (e: kotlinx.coroutines.CancellationException) {
       throw e
-    } catch (e: Exception) {
-      message = e.message ?: "Nie znaleziono miejscowości"
+    } catch (_: Exception) {
+      message = searchError
     } finally {
       busy = false
     }
@@ -232,10 +236,46 @@ internal fun WeatherSettingsContent(onSettingsChanged: () -> Unit) {
       })
       Text("Pokazuj pogodę")
     }
-    OutlinedTextField(value = city, onValueChange = { city = it },
-      label = { Text("Miejscowość") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    Button(colors = panelFormActionColors(), onClick = { saveRequest++ }, enabled = !busy && city.isNotBlank()) {
-      Text(if (busy) "Sprawdzanie…" else "Zapisz miejscowość")
+    OutlinedTextField(
+      value = city,
+      onValueChange = { city = it; results = emptyList(); message = "" },
+      enabled = !busy,
+      label = { Text(stringResource(R.string.supwall_weather_place)) },
+      singleLine = true,
+      modifier = Modifier.fillMaxWidth()
+    )
+    Button(
+      colors = panelFormActionColors(),
+      onClick = { busy = true; searchRequest++ },
+      enabled = !busy && city.trim().length >= 2
+    ) {
+      Text(stringResource(if (busy) R.string.supwall_weather_loading else R.string.supwall_search))
+    }
+    if (results.isNotEmpty()) {
+      Column(
+        modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+      ) {
+        results.forEach { place ->
+          OutlinedButton(
+            onClick = {
+              WeatherService.setLocation(context, place)
+              city = place.name
+              results = emptyList()
+              message = "Zapisano miejscowość: ${place.name}"
+              onSettingsChanged()
+            },
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Column(Modifier.fillMaxWidth()) {
+              Text(place.name, style = MaterialTheme.typography.titleMedium)
+              if (place.region.isNotBlank()) {
+                Text(place.region, style = MaterialTheme.typography.bodySmall)
+              }
+            }
+          }
+        }
+      }
     }
     if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodySmall)
   }

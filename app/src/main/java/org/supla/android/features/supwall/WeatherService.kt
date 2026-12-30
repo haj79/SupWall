@@ -21,17 +21,22 @@ internal data class WeatherSnapshot(
   val days: List<WeatherDay>,
   val fetchedAt: Long = System.currentTimeMillis()
 )
-internal data class WeatherLocation(val name: String, val latitude: Double, val longitude: Double)
+internal data class WeatherLocation(
+  val name: String,
+  val latitude: Double,
+  val longitude: Double,
+  val region: String = ""
+)
 
 internal object WeatherService {
   private const val PREFS = "local_panel_weather_v1"
   private const val REFRESH_MS = 30L * 60_000L
   // Keep the existing public user's chosen location; never ship a private location.
   fun location(context: Context): WeatherLocation? =
-    SupWallWeatherService.load(context)?.let { WeatherLocation(it.name, it.latitude, it.longitude) }
+    SupWallWeatherService.load(context)?.let { WeatherLocation(it.name, it.latitude, it.longitude, it.region) }
 
   fun setLocation(context: Context, location: WeatherLocation) {
-    SupWallWeatherService.save(context, WeatherPlace(location.name, location.latitude, location.longitude))
+    SupWallWeatherService.save(context, WeatherPlace(location.name, location.latitude, location.longitude, location.region))
   }
 
   fun mode(context: Context): Int =
@@ -76,14 +81,13 @@ internal object WeatherService {
   fun isFresh(snapshot: WeatherSnapshot?): Boolean =
     snapshot != null && System.currentTimeMillis() - snapshot.fetchedAt in 0 until REFRESH_MS
 
-  suspend fun resolveLocation(query: String): WeatherLocation {
-    val result = SupWallWeatherService.search(query).firstOrNull()
-      ?: error("Nie znaleziono miejscowości.")
-    return WeatherLocation(result.name, result.latitude, result.longitude)
-  }
+  suspend fun searchLocations(query: String): List<WeatherLocation> =
+    SupWallWeatherService.search(query).map {
+      WeatherLocation(it.name, it.latitude, it.longitude, it.region)
+    }
 
   suspend fun fetch(location: WeatherLocation): WeatherSnapshot {
-    val value = SupWallWeatherService.fetch(WeatherPlace(location.name, location.latitude, location.longitude))
+    val value = SupWallWeatherService.fetch(WeatherPlace(location.name, location.latitude, location.longitude, location.region))
     return WeatherSnapshot(location.name, value.temperature, value.feelsLike, value.humidity,
       value.pressure, value.rain, value.wind, value.code, value.days)
   }
