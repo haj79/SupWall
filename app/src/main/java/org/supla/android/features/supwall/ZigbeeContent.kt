@@ -165,6 +165,7 @@ internal fun ZigbeeContent() {
   var showGatewaySettings by remember { mutableStateOf(false) }
   var confirmGatewayLeave by remember { mutableStateOf(false) }
   var selectedZigbeeEui by rememberSaveable { mutableStateOf<String?>(null) }
+  var selectedZigbeeOtaEui by rememberSaveable { mutableStateOf<String?>(null) }
   var selectedZigbeeExpertEui by rememberSaveable { mutableStateOf<String?>(null) }
   var selectedZigbeeFunctionsEui by rememberSaveable { mutableStateOf<String?>(null) }
   var selectedZigbeeInfoEui by rememberSaveable { mutableStateOf<String?>(null) }
@@ -349,7 +350,9 @@ internal fun ZigbeeContent() {
   }
   state.devices.firstOrNull { it.eui64 == selectedZigbeeEui }?.let { device ->
     var name by remember(device.eui64) { mutableStateOf(panelZigbeeName(context, device)) }
-    if (selectedZigbeeExpertEui == device.eui64) {
+    if (selectedZigbeeOtaEui == device.eui64) {
+      ZigbeeOtaForm(device, panelZigbeeName(context, device), controller, onBack = { selectedZigbeeOtaEui = null })
+    } else if (selectedZigbeeExpertEui == device.eui64) {
       ZigbeeSettingsFullPage("Tryb Expert", panelZigbeeName(context, device), onBack = { selectedZigbeeExpertEui = null }) {
         ZigbeeExpertPanel(device, controller, state.gatewayConnected && state.networkUp && controller.deviceAvailability(device) != false)
       }
@@ -369,6 +372,11 @@ internal fun ZigbeeContent() {
             OutlinedTextField(name, { name = it }, label = { Text("Nazwa urządzenia") }, singleLine = true,
               modifier = Modifier.fillMaxWidth())
             HorizontalDivider()
+            Row(Modifier.fillMaxWidth().clickable { selectedZigbeeOtaEui = device.eui64 }.padding(vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically) {
+              Icon(Icons.Filled.PlayArrow, contentDescription = "Otwórz", modifier = Modifier.size(32.dp))
+              Text("Wersja oprogramowania i aktualizacja", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
             Row(Modifier.fillMaxWidth().clickable { selectedZigbeeFunctionsEui = device.eui64 }.padding(vertical = 8.dp),
               verticalAlignment = Alignment.CenterVertically) {
               Icon(Icons.Filled.PlayArrow, contentDescription = "Otwórz", modifier = Modifier.size(32.dp))
