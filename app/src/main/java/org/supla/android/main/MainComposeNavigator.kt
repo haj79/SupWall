@@ -17,7 +17,7 @@ package org.supla.android.main
  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
-import android.app.Activity
+import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.supla.android.NavigationActivity
 import org.supla.android.R
 import org.supla.android.ZWaveConfigurationWizardActivity
-import org.supla.android.cfg.CfgActivity
 import org.supla.android.extensions.findActivity
 import org.supla.android.features.lockscreen.UnlockAction
 import timber.log.Timber
@@ -91,37 +90,13 @@ class MainComposeNavigator @Inject constructor() {
     }
   }
 
-  fun navigateToNewProfile() {
-    withContext {
-      val intent = Intent(this, CfgActivity::class.java).also {
-        it.action = CfgActivity.ACTION_AUTH
-        it.flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-        it.putExtra(NavigationActivity.INTENT_SENDER, NavigationActivity.INTENT_SENDER_MAIN)
-      }
-      startActivity(intent)
-      (this as? Activity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
-    }
-  }
-
-  fun navigateToProfiles() {
-    withContext {
-      val intent = Intent(this, CfgActivity::class.java).also {
-        it.flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-        it.putExtra(NavigationActivity.INTENT_SENDER, NavigationActivity.INTENT_SENDER_MAIN)
-      }
-      startActivity(intent)
-      (this as? Activity)?.overridePendingTransition(R.anim.slide_left_in, R.anim.slide_left_out)
-    }
-  }
-
   fun navigateToZWaveConfigurationWizard() {
     withContext {
       val intent = Intent(this, ZWaveConfigurationWizardActivity::class.java).also {
         it.flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
         it.putExtra(NavigationActivity.INTENT_SENDER, NavigationActivity.INTENT_SENDER_MAIN)
       }
-      startActivity(intent)
-      (this as? Activity)?.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+      startActivity(intent, ActivityOptions.makeCustomAnimation(this, R.anim.fade_in, R.anim.fade_out).toBundle())
     }
   }
 

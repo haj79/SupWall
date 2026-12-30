@@ -55,12 +55,14 @@ import org.supla.android.events.DeviceConfigEventsManager
 import org.supla.android.events.LoadingTimeoutManager
 import org.supla.android.extensions.date
 import org.supla.android.extensions.shift
+import org.supla.android.images.ImageId
 import org.supla.android.lib.SuplaChannelExtendedValue
 import org.supla.android.lib.SuplaConst
 import org.supla.android.lib.SuplaTimerState
 import org.supla.android.tools.SuplaThreading
+import org.supla.android.tools.VibrationHelper
 import org.supla.android.usecases.channel.GetChannelValueUseCase
-import org.supla.android.usecases.channel.ReadChannelWithChildrenTreeUseCase
+import org.supla.android.usecases.channel.ReadChannelWithChildrenUseCase
 import org.supla.android.usecases.icon.GetChannelIconUseCase
 import org.supla.android.usecases.thermostat.CheckIsSlaveThermostatUseCase
 import org.supla.android.usecases.thermostat.CreateTemperaturesListUseCase
@@ -80,7 +82,7 @@ class ThermostatGeneralViewModelTest :
   BaseViewModelTest<ThermostatGeneralViewState, ThermostatGeneralViewEvent, ThermostatGeneralViewModel>(MockSchedulers.MOCKK) {
 
   @MockK
-  lateinit var readChannelWithChildrenTreeUseCase: ReadChannelWithChildrenTreeUseCase
+  lateinit var readChannelWithChildrenUseCase: ReadChannelWithChildrenUseCase
 
   @MockK
   lateinit var createTemperaturesListUseCase: CreateTemperaturesListUseCase
@@ -111,6 +113,9 @@ class ThermostatGeneralViewModelTest :
 
   @MockK
   override lateinit var threading: SuplaThreading
+
+  @MockK(relaxed = true)
+  lateinit var vibrationHelper: VibrationHelper
 
   @MockK
   lateinit var checkIsSlaveThermostatUseCase: CheckIsSlaveThermostatUseCase
@@ -200,7 +205,7 @@ class ThermostatGeneralViewModelTest :
 
     every { deviceConfigEventsManager.observerConfig(deviceId) } returns
       Observable.just(DeviceConfigEventsManager.ConfigEvent(ConfigResult.RESULT_FALSE, null))
-    every { readChannelWithChildrenTreeUseCase.invoke(remoteId) } returns Observable.just(channelWithChildren)
+    every { readChannelWithChildrenUseCase.invoke(remoteId) } returns Observable.just(channelWithChildren)
     every { createTemperaturesListUseCase.invoke(channelWithChildren) } returns emptyList()
     every { valueFormatter.format(10f) } returns "10,0"
     every { valueFormatter.format(40f) } returns "40,0"
@@ -238,6 +243,118 @@ class ThermostatGeneralViewModelTest :
         thermometerValueFormatter = valueFormatter
       )
     )
+  }
+
+  @Test
+  fun `should show pump and heat source icons when slave thermostats share switch remote ids`() {
+    // given
+    val remoteId = 123
+    val deviceId = 321
+    val sharedSwitchRemoteId = 777
+    mockHeatThermostat(
+      remoteId,
+      deviceId,
+      23.4f,
+      children = mockSlaveThermostats(
+        pumpRemoteIds = listOf(sharedSwitchRemoteId, sharedSwitchRemoteId),
+        heatSourceRemoteIds = listOf(sharedSwitchRemoteId, sharedSwitchRemoteId)
+      )
+    )
+    every { checkIsSlaveThermostatUseCase(remoteId) } returns Single.just(false)
+    every { dateProvider.currentDate() } returns date(2025, 9, 8, 11, 39)
+    val sharedIcon = ImageId(1001)
+    every { getChannelIconUseCase.invoke(any<ChannelDataEntity>()) } returns sharedIcon
+
+    // when
+    viewModel.observeData(remoteId, deviceId)
+    testScheduler.advanceTimeBy(50, TimeUnit.MILLISECONDS)
+
+    // then
+    assertThat(states.last().pumpSwitchIcon).isEqualTo(sharedIcon)
+    assertThat(states.last().heatOrColdSourceSwitchIcon).isEqualTo(sharedIcon)
+  }
+
+  @Test
+  fun `should show pump and heat source icons when slave thermostats have different switch remote ids`() {
+    // given
+    val remoteId = 123
+    val deviceId = 321
+    mockHeatThermostat(
+      remoteId,
+      deviceId,
+      23.4f,
+      children = mockSlaveThermostats(
+        pumpRemoteIds = listOf(701, 702),
+        heatSourceRemoteIds = listOf(801, 802)
+      )
+    )
+    every { checkIsSlaveThermostatUseCase(remoteId) } returns Single.just(false)
+    every { dateProvider.currentDate() } returns date(2025, 9, 8, 11, 39)
+    val switchIcon = ImageId(1002)
+    every { getChannelIconUseCase.invoke(any<ChannelDataEntity>()) } returns switchIcon
+
+    // when
+    viewModel.observeData(remoteId, deviceId)
+    testScheduler.advanceTimeBy(50, TimeUnit.MILLISECONDS)
+
+    // then
+    assertThat(states.last().pumpSwitchIcon).isEqualTo(switchIcon)
+    assertThat(states.last().heatOrColdSourceSwitchIcon).isEqualTo(switchIcon)
+  }
+
+  @Test
+  fun `should update selected mode and active mode state when mode buttons are clicked`() {
+    // given
+    val remoteId = 123
+    val deviceId = 321
+    mockHeatThermostat(
+      remoteId = remoteId,
+      deviceId = deviceId,
+      setpointTemperatureHeat = 23.4f,
+      mode = SuplaHvacMode.HEAT_COOL,
+      func = SuplaFunction.HVAC_THERMOSTAT_HEAT_COOL
+    )
+    val date = date(2025, 9, 8, 11, 39)
+    every { dateProvider.currentDate() } returns date
+    every { checkIsSlaveThermostatUseCase(remoteId) } returns Single.just(false)
+    every { delayedThermostatActionSubject.emit(any()) } answers {}
+
+    // when
+    viewModel.observeData(remoteId, deviceId)
+    testScheduler.advanceTimeBy(50, TimeUnit.MILLISECONDS)
+    val initialState = states.last()
+    assertThat(initialState.isAutoFunction).isTrue()
+    assertThat(initialState.heatingAndCoolingActive).isTrue()
+
+    viewModel.heatingModeChanged()
+    val heatingState = initialState.copy(
+      viewModelState = initialState.viewModelState!!.copy(mode = SuplaHvacMode.HEAT),
+      heatingModeActive = true,
+      coolingModeActive = false,
+      heatingAndCoolingActive = false
+    )
+    viewModel.coolingModeChanged()
+    val coolingState = heatingState.copy(
+      viewModelState = heatingState.viewModelState!!.copy(mode = SuplaHvacMode.COOL),
+      heatingModeActive = false,
+      coolingModeActive = true,
+      heatingAndCoolingActive = false
+    )
+    viewModel.heatingAndCoolingModeChanged()
+    val heatingAndCoolingState = coolingState.copy(
+      viewModelState = coolingState.viewModelState!!.copy(mode = SuplaHvacMode.HEAT_COOL),
+      heatingModeActive = false,
+      coolingModeActive = false,
+      heatingAndCoolingActive = true
+    )
+
+    // then
+    assertThat(events).isEmpty()
+    assertThat(states).containsExactly(initialState, heatingState, coolingState, heatingAndCoolingState)
+    verify(exactly = 1) { delayedThermostatActionSubject.emit(heatingState.viewModelState!!) }
+    verify(exactly = 1) { delayedThermostatActionSubject.emit(coolingState.viewModelState!!) }
+    verify(exactly = 1) { delayedThermostatActionSubject.emit(heatingAndCoolingState.viewModelState!!) }
+    verify(exactly = 3) { vibrationHelper.vibrate() }
   }
 
   @Test
@@ -403,6 +520,75 @@ class ThermostatGeneralViewModelTest :
     verify {
       delayedThermostatActionSubject.emit(emittedState.copy(mode = SuplaHvacMode.NOT_SET))
     }
+    confirmVerified(delayedThermostatActionSubject)
+  }
+
+  @Test
+  fun `should return zero setpoint percentages when temperature range is zero`() {
+    // given
+    val heatState = thermostatDefaultState(remoteId = 321, setpointTemperatureHeat = 0f).let { state ->
+      state.copy(
+        viewModelState = state.viewModelState!!.copy(configMinTemperature = 0f, configMaxTemperature = 0f)
+      )
+    }
+    val coolState = thermostatDefaultState(
+      remoteId = 321,
+      setpointTemperatureCool = 0f,
+      mode = SuplaHvacMode.COOL
+    ).let { state ->
+      state.copy(
+        viewModelState = state.viewModelState!!.copy(configMinTemperature = 0f, configMaxTemperature = 0f)
+      )
+    }
+
+    // then
+    assertThat(heatState.setpointHeatTemperaturePercentage).isEqualTo(0f)
+    assertThat(coolState.setpointCoolTemperaturePercentage).isEqualTo(0f)
+  }
+
+  @Test
+  fun `should ignore non finite heat setpoint position and finish changing`() {
+    // given
+    val remoteId = 321
+    val deviceId = 321
+    mockHeatThermostat(remoteId, deviceId, setpointTemperatureHeat = 22.4f)
+    every { dateProvider.currentDate() } returns date(2025, 9, 8, 11, 39)
+    every { checkIsSlaveThermostatUseCase(remoteId) } returns Single.just(false)
+
+    // when
+    viewModel.observeData(remoteId, deviceId)
+    testScheduler.advanceTimeBy(50, TimeUnit.MILLISECONDS)
+    val initialViewModelState = states.last().viewModelState
+    viewModel.markChanging()
+    viewModel.setpointTemperatureChanged(Float.NaN, null)
+
+    // then
+    assertThat(states.last().changing).isFalse()
+    assertThat(states.last().viewModelState).isEqualTo(initialViewModelState)
+    verify(exactly = 0) { delayedThermostatActionSubject.emit(any()) }
+    confirmVerified(delayedThermostatActionSubject)
+  }
+
+  @Test
+  fun `should ignore non finite cool setpoint position and finish changing`() {
+    // given
+    val remoteId = 321
+    val deviceId = 321
+    mockCoolThermostat(remoteId, deviceId, setpointTemperature = 22.4f)
+    every { dateProvider.currentDate() } returns date(2025, 9, 8, 11, 39)
+    every { checkIsSlaveThermostatUseCase(remoteId) } returns Single.just(false)
+
+    // when
+    viewModel.observeData(remoteId, deviceId)
+    testScheduler.advanceTimeBy(50, TimeUnit.MILLISECONDS)
+    val initialViewModelState = states.last().viewModelState
+    viewModel.markChanging()
+    viewModel.setpointTemperatureChanged(null, Float.POSITIVE_INFINITY)
+
+    // then
+    assertThat(states.last().changing).isFalse()
+    assertThat(states.last().viewModelState).isEqualTo(initialViewModelState)
+    verify(exactly = 0) { delayedThermostatActionSubject.emit(any()) }
     confirmVerified(delayedThermostatActionSubject)
   }
 
@@ -740,7 +926,9 @@ class ThermostatGeneralViewModelTest :
     setpointTemperatureHeat: Float,
     weeklyScheduleActive: Boolean = false,
     mode: SuplaHvacMode = SuplaHvacMode.HEAT,
-    timerEndDate: Date? = null
+    timerEndDate: Date? = null,
+    func: SuplaFunction = SuplaFunction.HVAC_THERMOSTAT,
+    children: List<ChannelChildEntity>? = null
   ) {
     val flags = mutableListOf(SuplaThermostatFlag.SETPOINT_TEMP_MIN_SET)
     if (weeklyScheduleActive) {
@@ -748,10 +936,12 @@ class ThermostatGeneralViewModelTest :
     }
     val channelWithChildren = mockChannelWithChildren(
       remoteId = remoteId,
+      func = func,
       mode = mode,
       setpointTemperatureHeat = setpointTemperatureHeat,
       flags = flags,
-      timerEndDate = timerEndDate
+      timerEndDate = timerEndDate,
+      children = children
     )
 
     every { channelConfigEventsManager.observerConfig(remoteId) } returns
@@ -769,7 +959,7 @@ class ThermostatGeneralViewModelTest :
 
     every { deviceConfigEventsManager.observerConfig(deviceId) } returns
       Observable.just(DeviceConfigEventsManager.ConfigEvent(ConfigResult.RESULT_FALSE, null))
-    every { readChannelWithChildrenTreeUseCase.invoke(remoteId) } returns
+    every { readChannelWithChildrenUseCase.invoke(remoteId) } returns
       Observable.just(channelWithChildren)
     every { createTemperaturesListUseCase.invoke(channelWithChildren) } returns emptyList()
     every { valueFormatter.format(10f) } returns "10,0"
@@ -807,7 +997,7 @@ class ThermostatGeneralViewModelTest :
 
     every { deviceConfigEventsManager.observerConfig(deviceId) } returns
       Observable.just(DeviceConfigEventsManager.ConfigEvent(ConfigResult.RESULT_FALSE, null))
-    every { readChannelWithChildrenTreeUseCase.invoke(remoteId) } returns Observable.just(channelWithChildren)
+    every { readChannelWithChildrenUseCase.invoke(remoteId) } returns Observable.just(channelWithChildren)
     every { createTemperaturesListUseCase.invoke(channelWithChildren) } returns emptyList()
     every { valueFormatter.format(10f) } returns "10,0"
     every { valueFormatter.format(40f) } returns "40,0"
@@ -824,7 +1014,8 @@ class ThermostatGeneralViewModelTest :
     setpointTemperatureHeat: Float? = null,
     setpointTemperatureCool: Float? = null,
     flags: List<SuplaThermostatFlag> = listOf(SuplaThermostatFlag.SETPOINT_TEMP_MIN_SET),
-    timerEndDate: Date? = null
+    timerEndDate: Date? = null,
+    children: List<ChannelChildEntity>? = null
   ): ChannelWithChildren {
     val thermostatValue: ThermostatValue = mockk {
       every { status } returns SuplaChannelAvailabilityStatus.ONLINE
@@ -872,17 +1063,40 @@ class ThermostatGeneralViewModelTest :
     }
     val thermometerWithChildren: ChannelWithChildren = mockk {
     }
-    val children = listOf(
+    val channelChildren = children ?: listOf(
       mockChannelChildEntity(ChannelRelationType.MAIN_THERMOMETER, SuplaFunction.THERMOMETER, dataEntity = thermometerEntity),
       mockChannelChildEntity(ChannelRelationType.AUX_THERMOMETER_FLOOR, SuplaFunction.THERMOMETER, remoteId = 998)
     )
 
-    every { children[0].function } returns SuplaConst.SUPLA_CHANNELFNC_THERMOMETER
-    every { children[0].withChildren } returns thermometerWithChildren
-    every { getChannelValueUseCase.invoke<Double>(thermometerWithChildren) } returns 15.3
+    if (children == null) {
+      every { channelChildren[0].function } returns SuplaFunction.THERMOMETER
+      every { channelChildren[0].withChildren } returns thermometerWithChildren
+      every { getChannelValueUseCase.invoke<Double>(thermometerWithChildren) } returns 15.3
+    }
 
-    return ChannelWithChildren(channelDataEntity, children)
+    return ChannelWithChildren(channelDataEntity, channelChildren)
   }
+
+  private fun mockSlaveThermostats(pumpRemoteIds: List<Int>, heatSourceRemoteIds: List<Int>): List<ChannelChildEntity> =
+    pumpRemoteIds.indices.map { index ->
+      mockChannelChildEntity(
+        relationType = ChannelRelationType.MASTER_THERMOSTAT,
+        function = SuplaFunction.HVAC_THERMOSTAT,
+        remoteId = 600 + index,
+        children = listOf(
+          mockChannelChildEntity(
+            relationType = ChannelRelationType.PUMP_SWITCH,
+            function = SuplaFunction.POWER_SWITCH,
+            remoteId = pumpRemoteIds[index]
+          ),
+          mockChannelChildEntity(
+            relationType = ChannelRelationType.HEAT_OR_COLD_SOURCE_SWITCH,
+            function = SuplaFunction.POWER_SWITCH,
+            remoteId = heatSourceRemoteIds[index]
+          )
+        )
+      )
+    }
 
   private fun mockSuplaChannelHvacConfig(
     remoteId: Int,
@@ -939,7 +1153,8 @@ class ThermostatGeneralViewModelTest :
     relationType: ChannelRelationType,
     function: SuplaFunction? = null,
     dataEntity: ChannelDataEntity? = null,
-    remoteId: Int? = null
+    remoteId: Int? = null,
+    children: List<ChannelChildEntity> = emptyList()
   ): ChannelChildEntity {
     val channelDataEntity = dataEntity ?: remoteId?.let {
       mockk {
@@ -954,9 +1169,9 @@ class ThermostatGeneralViewModelTest :
     } ?: mockk()
 
     return mockk<ChannelChildEntity> {
-      function?.let { every { this@mockk.function } returns it.value }
+      function?.let { every { this@mockk.function } returns it }
       every { this@mockk.relationType } returns relationType
-      every { this@mockk.children } returns emptyList()
+      every { this@mockk.children } returns children
       every { this@mockk.channelDataEntity } returns channelDataEntity
       every { channelRelationEntity } returns mockk(relaxed = true)
     }

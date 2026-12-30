@@ -17,8 +17,7 @@ package org.supla.android.ui.views
  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
-import android.content.Context
-import android.util.AttributeSet
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,13 +36,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,31 +58,6 @@ enum class BoxSize {
   Custom, Identical
 }
 
-class SegmentedComponent @JvmOverloads constructor(
-  context: Context,
-  attrs: AttributeSet? = null,
-  defStyleAttr: Int = 0
-) : AbstractComposeView(context, attrs, defStyleAttr) {
-
-  var selectedItemListener: (TimerTargetAction) -> Unit = { }
-
-  var items by mutableStateOf(listOf<TimerTargetAction>())
-  var activeItem by mutableStateOf<TimerTargetAction?>(null)
-  var disabled by mutableStateOf(false)
-
-  @Composable
-  override fun Content() {
-    SuplaTheme {
-      SegmentedComponent(items, activeItem = activeItem, enabled = !disabled) {
-        if (disabled.not()) {
-          activeItem = it
-          selectedItemListener(it)
-        }
-      }
-    }
-  }
-}
-
 @Composable
 fun <T : SegmentedComponentItem> SegmentedComponent(
   items: List<T>,
@@ -95,6 +66,29 @@ fun <T : SegmentedComponentItem> SegmentedComponent(
   enabled: Boolean = true,
   boxSize: BoxSize = BoxSize.Identical,
   onClick: (T) -> Unit = {}
+) {
+  SegmentedComponent(
+    items = items,
+    modifier = modifier,
+    boxSize = boxSize,
+    composable = { item ->
+      TextItem(
+        item = item,
+        enabled = enabled,
+        active = activeItem == item,
+        boxSize = boxSize,
+        onClick = onClick
+      )
+    }
+  )
+}
+
+@Composable
+fun <T> SegmentedComponent(
+  items: List<T>,
+  modifier: Modifier = Modifier,
+  boxSize: BoxSize = BoxSize.Identical,
+  composable: @Composable RowScope.(item: T) -> Unit
 ) {
   Row(
     verticalAlignment = Alignment.CenterVertically,
@@ -105,31 +99,70 @@ fun <T : SegmentedComponentItem> SegmentedComponent(
     horizontalArrangement = if (boxSize == BoxSize.Custom) Arrangement.SpaceEvenly else Arrangement.Start
   ) {
     items.forEachIndexed { index, item ->
-      val textModifier = if (activeItem == item) {
-        Modifier
-          .background(colorResource(id = R.color.field_background), shape = RoundedCornerShape(6.dp))
-      } else {
-        Modifier
-      }
 
-      Text(
-        text = item.label(),
-        style = MaterialTheme.typography.bodyMedium.copy(
-          color = if (enabled) MaterialTheme.colorScheme.onBackground else colorResource(id = R.color.item_unselected),
-          textAlign = TextAlign.Center
-        ),
-        modifier = textModifier
-          .clickable(enabled = activeItem != item && enabled) { onClick(item) }
-          .padding(horizontal = 8.dp, vertical = 8.dp)
-          .let { if (boxSize == BoxSize.Identical) it.weight(1f) else it }
-          .fillMaxHeight()
-      )
+      composable(item)
 
       if (index < items.size - 1) {
         Spacer(modifier = Modifier.width(Distance.tiny))
       }
     }
   }
+}
+
+@Composable
+fun <T : SegmentedComponentItem> RowScope.TextItem(
+  item: T,
+  enabled: Boolean,
+  active: Boolean,
+  boxSize: BoxSize,
+  onClick: (T) -> Unit
+) {
+  val textModifier =
+    if (active) {
+      Modifier.background(colorResource(id = R.color.field_background), shape = RoundedCornerShape(6.dp))
+    } else {
+      Modifier
+    }
+
+  Text(
+    text = item.label(),
+    style = MaterialTheme.typography.bodyMedium.copy(
+      color = if (enabled) MaterialTheme.colorScheme.onBackground else colorResource(id = R.color.item_unselected),
+      textAlign = TextAlign.Center
+    ),
+    modifier = textModifier
+      .clickable(enabled = !active && enabled) { onClick(item) }
+      .padding(horizontal = 8.dp, vertical = 8.dp)
+      .let { if (boxSize == BoxSize.Identical) it.weight(1f) else it }
+      .fillMaxHeight()
+  )
+}
+
+@Composable
+fun RowScope.IconItem(
+  @DrawableRes drawableItem: Int,
+  enabled: Boolean,
+  active: Boolean,
+  boxSize: BoxSize,
+  description: String? = null,
+  onClick: () -> Unit
+) {
+  val textModifier =
+    if (active) {
+      Modifier.background(colorResource(id = R.color.field_background), shape = RoundedCornerShape(6.dp))
+    } else {
+      Modifier
+    }
+
+  Image(
+    drawableId = drawableItem,
+    modifier = textModifier
+      .clickable(enabled = !active && enabled) { onClick() }
+      .padding(horizontal = 8.dp, vertical = 8.dp)
+      .let { if (boxSize == BoxSize.Identical) it.weight(1f) else it }
+      .fillMaxHeight(),
+    contentDescription = description
+  )
 }
 
 @SuplaPreview

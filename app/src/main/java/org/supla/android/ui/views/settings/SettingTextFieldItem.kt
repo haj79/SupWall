@@ -32,11 +32,12 @@ import org.supla.android.core.ui.theme.Distance
 import org.supla.android.ui.views.forms.TextField
 
 @Composable
-fun SettingTextFieldItem(
+fun SettingsColumnScope.SettingTextFieldItem(
   label: String,
   value: String,
   modifier: Modifier = Modifier,
   description: String? = null,
+  prefix: String? = null,
   unit: String? = null,
   incorrectValue: Boolean = false,
   onValueChanged: (String) -> Unit
@@ -60,6 +61,7 @@ fun SettingTextFieldItem(
       value = value,
       onValueChange = onValueChanged,
       textStyle = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.End),
+      prefix = prefix?.let { { UnitText(it) } },
       suffix = unit?.let { { UnitText(it) } },
       contentPadding = PaddingValues(horizontal = Distance.small, vertical = Distance.tiny),
       modifier = Modifier.width(80.dp),

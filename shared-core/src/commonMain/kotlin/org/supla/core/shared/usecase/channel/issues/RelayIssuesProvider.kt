@@ -39,6 +39,9 @@ class RelayIssuesProvider : ChannelIssuesProvider {
     if (flags.contains(SuplaRelayFlag.OVERCURRENT_RELAY_OFF)) {
       issues.add(ChannelIssueItem.Error(LocalizedStringId.OVERCURRENT_WARNING))
     }
+    if (flags.contains(SuplaRelayFlag.WEEKLY_SCHEDULE_ENABLED)) {
+      issues.add(ChannelIssueItem.Schedule)
+    }
 
     return issues
   }
@@ -47,7 +50,11 @@ class RelayIssuesProvider : ChannelIssuesProvider {
     get() = when (channel.function) {
       SuplaFunction.POWER_SWITCH,
       SuplaFunction.LIGHTSWITCH,
-      SuplaFunction.STAIRCASE_TIMER -> true
+      SuplaFunction.STAIRCASE_TIMER,
+      SuplaFunction.CONTROLLING_THE_GATE,
+      SuplaFunction.CONTROLLING_THE_DOOR_LOCK,
+      SuplaFunction.CONTROLLING_THE_GARAGE_DOOR,
+      SuplaFunction.CONTROLLING_THE_GATEWAY_LOCK -> true
       else -> false
     }
 }

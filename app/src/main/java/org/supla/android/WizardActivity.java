@@ -32,8 +32,8 @@ import java.util.ArrayList;
 import java.util.Timer;
 import java.util.TimerTask;
 import javax.inject.Inject;
-import org.supla.android.core.networking.suplaclient.SuplaClientState.Locked;
 import org.supla.android.core.networking.suplaclient.SuplaClientStateHolder;
+import org.supla.core.shared.data.model.suplaclient.SuplaClientState.Locked;
 
 @SuppressLint("Registered")
 public abstract class WizardActivity extends NavigationActivity implements View.OnClickListener {

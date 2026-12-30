@@ -1,12 +1,4 @@
 package org.supla.android.lib
-
-import android.content.Context
-import org.supla.android.R
-import org.supla.android.core.shared.invoke
-import org.supla.android.tools.UsedFromNativeCode
-import org.supla.core.shared.infrastructure.LocalizedString
-import org.supla.core.shared.infrastructure.localizedString
-
 /*
 Copyright (C) AC SOFTWARE SP. Z O.O.
 
@@ -25,6 +17,13 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
+import android.content.Context
+import org.supla.android.R
+import org.supla.android.core.shared.invoke
+import org.supla.android.tools.UsedFromNativeCode
+import org.supla.core.shared.infrastructure.LocalizedString
+import org.supla.core.shared.infrastructure.localizedString
+
 @Suppress("ktlint:standard:property-naming")
 class SuplaRegisterError {
   @JvmField
@@ -37,8 +36,14 @@ class SuplaRegisterError {
     ResultCode = err?.ResultCode ?: 0
   }
 
-  fun codeToString(authDialog: Boolean = false): LocalizedString {
-    return when (ResultCode) {
+  fun codeToString(authDialog: Boolean = false): LocalizedString = codeToString(ResultCode, authDialog)
+
+  fun codeToString(context: Context): String {
+    return codeToString(false)(context)
+  }
+
+  companion object {
+    fun codeToString(resultCode: Int, authDialog: Boolean): LocalizedString = when (resultCode) {
       SuplaConst.SUPLA_RESULTCODE_TEMPORARILY_UNAVAILABLE -> localizedString(R.string.status_temporarily_unavailable)
       SuplaConst.SUPLA_RESULTCODE_BAD_CREDENTIALS ->
         localizedString(if (authDialog) R.string.incorrect_email_or_password else R.string.status_bad_credentials)
@@ -48,11 +53,7 @@ class SuplaRegisterError {
       SuplaConst.SUPLA_RESULTCODE_REGISTRATION_DISABLED -> localizedString(R.string.status_reg_disabled)
       SuplaConst.SUPLA_RESULTCODE_ACCESSID_NOT_ASSIGNED -> localizedString(R.string.status_access_id_not_assigned)
       SuplaConst.SUPLA_RESULTCODE_ACCESSID_INACTIVE -> localizedString(R.string.status_accessid_inactive)
-      else -> localizedString("%s ($ResultCode)", R.string.status_unknown_err)
+      else -> localizedString("%s ($resultCode)", R.string.status_unknown_err)
     }
-  }
-
-  fun codeToString(context: Context): String {
-    return codeToString(false)(context)
   }
 }

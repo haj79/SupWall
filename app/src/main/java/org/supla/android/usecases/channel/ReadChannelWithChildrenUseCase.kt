@@ -17,23 +17,27 @@ package org.supla.android.usecases.channel
  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
 
-import io.reactivex.rxjava3.core.Maybe
-import org.supla.android.data.source.ChannelRelationRepository
-import org.supla.android.data.source.ChannelRepository
+import io.reactivex.rxjava3.core.Observable
 import org.supla.android.data.source.local.entity.custom.ChannelWithChildren
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class ReadChannelWithChildrenUseCase @Inject constructor(
-  private val channelRepository: ChannelRepository,
-  private val channelRelationRepository: ChannelRelationRepository
+  private val observeChannelsTreeSnapshotUseCase: ObserveChannelsTreeSnapshotUseCase
 ) {
 
-  operator fun invoke(remoteId: Int): Maybe<ChannelWithChildren> =
-    channelRepository.findChannelDataEntity(remoteId)
-      .firstElement()
-      .flatMap { channel ->
-        channelRelationRepository.findChildrenForParent(remoteId).map { ChannelWithChildren(channel, it) }
+  operator fun invoke(remoteId: Int): Observable<ChannelWithChildren> =
+    observeChannelsTreeSnapshotUseCase()
+      .flatMap { snapshot ->
+        val channel = snapshot.channelsWithChildren[remoteId]
+        if (channel == null) {
+          Timber.w("Could not find channel where channels tree was requested!")
+          return@flatMap Observable.error(NoSuchElementException())
+        }
+
+        Observable.just(channel)
       }
+      .distinctUntilChanged()
 }

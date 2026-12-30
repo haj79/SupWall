@@ -25,7 +25,11 @@ import org.supla.core.shared.infrastructure.LocalizedString
 import org.supla.core.shared.infrastructure.localizedString
 
 @UsedFromNativeCode
-open class ActionParameters(open val action: ActionId, open val subjectType: SubjectType, open val subjectId: Int)
+open class ActionParameters(open val action: ActionId, open val subjectType: SubjectType, open val subjectId: Int) {
+  override fun toString(): String {
+    return "ActionParameters(action=$action, subjectType=$subjectType, subjectId=$subjectId)"
+  }
+}
 
 object SubjectTypeValue {
   const val CHANNEL = 1
@@ -78,6 +82,10 @@ enum class ActionId(val value: Int, val nameRes: Int?) : SpinnerItem {
   UP(170, R.string.channel_btn_reveal),
   DOWN(180, R.string.channel_btn_shut),
   SET_HVAC_PARAMETERS(230, null),
+  SWITCH_TO_PROGRAM_MODE(231, null),
+  SWITCH_TO_MANUAL_MODE(232, null),
+  SET_AT_PARAMETERS(236, null),
+  SET_RELAY_PARAMETERS(237, null),
   EXECUTE(3000, R.string.btn_execute),
   INTERRUPT(3001, R.string.btn_abort),
   INTERRUPT_AND_EXECUTE(3002, R.string.btn_abort_and_execute);

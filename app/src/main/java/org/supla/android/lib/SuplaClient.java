@@ -39,17 +39,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 import org.supla.android.BuildConfig;
-import org.supla.android.SuplaApp;
+import org.supla.android.core.networking.suplaclient.LocalNetworkPermission;
 import org.supla.android.core.networking.suplaclient.SuplaClientApi;
 import org.supla.android.core.networking.suplaclient.SuplaClientDependencies;
-import org.supla.android.core.networking.suplaclient.SuplaClientEvent;
-import org.supla.android.core.networking.suplaclient.SuplaClientEvent.Cancel;
-import org.supla.android.core.networking.suplaclient.SuplaClientEvent.Connecting;
-import org.supla.android.core.networking.suplaclient.SuplaClientEvent.Finish;
-import org.supla.android.core.networking.suplaclient.SuplaClientState;
-import org.supla.android.core.networking.suplaclient.SuplaClientState.Reason;
-import org.supla.android.core.networking.suplaclient.SuplaClientState.Reason.NoNetwork;
-import org.supla.android.core.networking.suplaclient.SuplaClientState.Reason.VersionError;
 import org.supla.android.core.networking.suplaclient.SuplaClientStateHolder;
 import org.supla.android.core.networking.suplacloud.SuplaCloudConfigHolder;
 import org.supla.android.core.notifications.NotificationsHelper;
@@ -69,7 +61,6 @@ import org.supla.android.db.room.measurements.MeasurementsDatabase;
 import org.supla.android.events.ChannelConfigEventsManager;
 import org.supla.android.events.DeviceConfigEventsManager;
 import org.supla.android.events.OnlineEventsManager;
-import org.supla.android.events.UpdateEventsManager;
 import org.supla.android.features.channelscleanup.RemoveHiddenChannelsManager;
 import org.supla.android.features.icons.DownloadUserIconsWorker;
 import org.supla.android.features.scenescleanup.RemoveHiddenScenesManager;
@@ -98,6 +89,14 @@ import org.supla.android.usecases.location.UpdateLocationUseCase;
 import org.supla.android.usecases.scene.SetScenesVisibleUseCase;
 import org.supla.android.usecases.scene.UpdateSceneStateUseCase;
 import org.supla.android.usecases.scene.UpdateSceneUseCase;
+import org.supla.core.shared.data.model.suplaclient.SuplaClientEvent;
+import org.supla.core.shared.data.model.suplaclient.SuplaClientEvent.Cancel;
+import org.supla.core.shared.data.model.suplaclient.SuplaClientEvent.Connecting;
+import org.supla.core.shared.data.model.suplaclient.SuplaClientEvent.Finished;
+import org.supla.core.shared.data.model.suplaclient.SuplaClientState;
+import org.supla.core.shared.data.model.suplaclient.SuplaClientState.Reason;
+import org.supla.core.shared.data.model.suplaclient.SuplaClientState.Reason.NoNetwork;
+import org.supla.core.shared.data.model.suplaclient.SuplaClientState.Reason.VersionError;
 import org.supla.core.shared.data.model.suplaclient.SuplaResultCode;
 import org.supla.core.shared.infrastructure.messaging.SuplaClientMessage;
 import timber.log.Timber;
@@ -128,7 +127,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
   private final Context _context;
   private final ConnectivityManager connectivityManager;
   private final ProfileRepository profileRepository;
-  private final UpdateEventsManager updateEventsManager;
   private final ChannelConfigEventsManager channelConfigEventsManager;
   private final DeviceConfigEventsManager deviceConfigEventsManager;
   private final EncryptedPreferences preferences;
@@ -168,7 +166,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
         (ConnectivityManager) _context.getSystemService(Context.CONNECTIVITY_SERVICE);
     this.oneTimePassword = oneTimePassword;
     this.profileRepository = dependencies.getProfileRepository();
-    this.updateEventsManager = dependencies.getUpdateEventsManager();
     this.channelConfigEventsManager = dependencies.getChannelConfigEventsManager();
     this.deviceConfigEventsManager = dependencies.getDeviceConfigEventsManager();
     this.preferences = dependencies.getEncryptedPreferences();
@@ -932,13 +929,18 @@ public class SuplaClient extends Thread implements SuplaClientApi {
   }
 
   private void onConnError(SuplaConnError connError) {
+    if (connError.Code == SuplaConst.SUPLA_RESULT_LOCAL_NETWORK_PERMISSION_REQUIRED) {
+      cancel(Reason.LocalNetworkPermissionNeeded.INSTANCE);
+      return;
+    }
+
     Timber.d(connError.codeToString(_context));
 
     if (connError.Code == SuplaConst.SUPLA_RESULT_HOST_NOT_FOUND) {
       cancel();
     }
     suplaClientStateHolder.handleEvent(
-        new SuplaClientEvent.Error(new SuplaClientState.Reason.ConnectionError(connError)));
+        new SuplaClientEvent.Error(new SuplaClientState.Reason.ConnectionError(connError.Code)));
   }
 
   private void onConnected() {
@@ -987,17 +989,14 @@ public class SuplaClient extends Thread implements SuplaClientApi {
     Timber.d("registerResult.ChannelCount=%d", registerResult.ChannelCount);
     Timber.d("registerResult.ChannelGroupCount=%d", registerResult.ChannelGroupCount);
 
-    if (registerResult.ChannelCount == 0
-        && setChannelsVisibleUseCase.invoke(VisibilityChange.PROCESSING_TO_HIDE)) {
-      updateEventsManager.emitChannelsUpdate();
+    if (registerResult.ChannelCount == 0) {
+      setChannelsVisibleUseCase.invoke(VisibilityChange.PROCESSING_TO_HIDE);
     }
-    if (registerResult.ChannelGroupCount == 0
-        && setChannelGroupsVisibleUseCase.invoke(VisibilityChange.PROCESSING_TO_HIDE)) {
-      updateEventsManager.emitGroupsUpdate();
+    if (registerResult.ChannelGroupCount == 0) {
+      setChannelGroupsVisibleUseCase.invoke(VisibilityChange.PROCESSING_TO_HIDE);
     }
-    if (registerResult.SceneCount == 0
-        && setScenesVisibleUseCase.invoke(VisibilityChange.PROCESSING_TO_HIDE)) {
-      updateEventsManager.emitScenesUpdate();
+    if (registerResult.SceneCount == 0) {
+      setScenesVisibleUseCase.invoke(VisibilityChange.PROCESSING_TO_HIDE);
     }
 
     sendMessage(SuplaClientMessage.ClientRegistered.INSTANCE);
@@ -1027,7 +1026,8 @@ public class SuplaClient extends Thread implements SuplaClientApi {
 
     cancel();
     suplaClientStateHolder.handleEvent(
-        new SuplaClientEvent.Error(new SuplaClientState.Reason.RegisterError(registerError)));
+        new SuplaClientEvent.Error(
+            new SuplaClientState.Reason.RegisterError(registerError.ResultCode)));
   }
 
   private void onRegistrationEnabled(SuplaRegistrationEnabled registrationEnabled) {
@@ -1083,14 +1083,12 @@ public class SuplaClient extends Thread implements SuplaClientApi {
     if (channel.EOL) {
       _DataChanged = setChannelsVisibleUseCase.invoke(VisibilityChange.PROCESSING_TO_HIDE);
       removeHiddenChannelsManager.start();
-      updateEventsManager.emitChannelsUpdate();
       DownloadUserIconsWorker.Companion.start(_context);
     }
 
     if (_DataChanged) {
       Timber.d("Channel updated");
       sendMessage(new SuplaClientMessage.ChannelDataChanged(channel.Id, false, false));
-      updateEventsManager.emitChannelUpdate(channel.Id);
     }
   }
 
@@ -1098,7 +1096,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
     List<Integer> groupIds = updateChannelGroupTotalValueUseCase.invoke().blockingGet();
     for (int groupId : groupIds) {
       sendMessage(new SuplaClientMessage.GroupDataChanged(groupId));
-      updateEventsManager.emitGroupUpdate(groupId);
     }
   }
 
@@ -1119,7 +1116,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
     }
 
     if (channel_group.EOL) {
-      updateEventsManager.emitGroupsUpdate();
       _DataChanged = setChannelGroupsVisibleUseCase.invoke(VisibilityChange.PROCESSING_TO_HIDE);
     }
 
@@ -1130,7 +1126,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
     if (_DataChanged) {
       Timber.d("Channel Group updated");
       sendMessage(new SuplaClientMessage.GroupDataChanged(channel_group.Id));
-      updateEventsManager.emitGroupUpdate(channel_group.Id);
     }
   }
 
@@ -1146,7 +1141,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
     if (channel_relation.isEol()) {
       deleteRemovableChannelRelationsUseCase.invoke().blockingSubscribe();
       channelToRootRelationHolderUseCase.reloadRelations();
-      updateEventsManager.emitChannelsUpdate();
     }
   }
 
@@ -1174,7 +1168,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
     if (_DataChanged) {
       Timber.d("Channel Group Relation updated");
       sendMessage(new SuplaClientMessage.GroupDataChanged(channelgroup_relation.ChannelGroupID));
-      updateEventsManager.emitGroupUpdate(channelgroup_relation.ChannelGroupID);
     }
   }
 
@@ -1189,28 +1182,24 @@ public class SuplaClient extends Thread implements SuplaClientApi {
         scene.getCaption(),
         scene.isEol());
 
-    if (updateSceneUseCase.invoke(scene)) {
-      updateEventsManager.emitSceneUpdate(scene.getId());
-    }
+    updateSceneUseCase.invoke(scene);
 
     if (scene.isEol()) {
-      updateEventsManager.emitScenesUpdate();
       setScenesVisibleUseCase.invoke(VisibilityChange.PROCESSING_TO_HIDE);
       removeHiddenScenesManager.start();
     }
   }
 
   private void sceneStateUpdate(SuplaSceneState state) {
-    if (updateSceneStateUseCase.invoke(state)) {
-      Timber.d(
-          "Scene State sceneId: %d isDuringExecution: %b initiatorId: %d initiatorName: %s EOL: %b",
-          state.getSceneId(),
-          state.isDuringExecution(),
-          state.getInitiatorId(),
-          state.getInitiatorName(),
-          state.isEol());
-      updateEventsManager.emitSceneUpdate(state.getSceneId());
-    }
+    Timber.d(
+        "Scene State sceneId: %d isDuringExecution: %b initiatorId: %d initiatorName: %s EOL: %b",
+        state.getSceneId(),
+        state.isDuringExecution(),
+        state.getInitiatorId(),
+        state.getInitiatorName(),
+        state.isEol());
+
+    updateSceneStateUseCase.invoke(state);
   }
 
   private void channelValueUpdate(SuplaChannelValueUpdate channelValueUpdate) {
@@ -1221,7 +1210,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
     if (updateChannelValueUseCase.invoke(channelValueUpdate).blockingGet()
         == EntityUpdateResult.UPDATED) {
       sendMessage(new SuplaClientMessage.ChannelDataChanged(channelValueUpdate.Id, false, false));
-      updateEventsManager.emitChannelUpdate(channelValueUpdate.Id);
     }
 
     if (channelValueUpdate.EOL) {
@@ -1241,7 +1229,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
       sendMessage(
           new SuplaClientMessage.ChannelDataChanged(
               channelExtendedValueUpdate.Id, true, result.getTimerChanged()));
-      updateEventsManager.emitChannelUpdate(channelExtendedValueUpdate.Id);
     }
   }
 
@@ -1289,7 +1276,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
     Timber.d("onChannelState channelId: %d", state.getChannelId());
     updateChannelStateUseCase.invoke(state).blockingSubscribe();
     sendMessage(new SuplaClientMessage.ChannelState(state));
-    updateEventsManager.emitChannelUpdate(state.getChannelId());
   }
 
   private void onChannelBasicCfg(SuplaChannelBasicCfg cfg) {
@@ -1376,9 +1362,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
   private void onChannelConfigUpdateOrResult(SuplaChannelConfig config, ConfigResult result) {
     insertChannelConfigUseCase.invoke(config, result).blockingSubscribe();
     channelConfigEventsManager.emitConfig(result, config);
-    if (result == ConfigResult.RESULT_TRUE && config != null) {
-      updateEventsManager.emitChannelUpdate(config.getRemoteId());
-    }
   }
 
   private void onDeviceConfigUpdateOrResult(
@@ -1462,36 +1445,25 @@ public class SuplaClient extends Thread implements SuplaClientApi {
     boolean emitChannelsUpdate = false;
     boolean emitGroupsUpdate = false;
 
-    if (setChannelsVisibleUseCase.invoke(VisibilityChange.VISIBLE_TO_PROCESSING)) {
-      emitChannelsUpdate = true;
-    }
+    setChannelsVisibleUseCase.invoke(VisibilityChange.VISIBLE_TO_PROCESSING);
+    setChannelGroupsVisibleUseCase.invoke(VisibilityChange.VISIBLE_TO_PROCESSING);
+    setChannelGroupRelationsVisibleUseCase.invoke(VisibilityChange.VISIBLE_TO_PROCESSING);
+    setScenesVisibleUseCase.invoke(VisibilityChange.VISIBLE_TO_PROCESSING);
 
-    if (setChannelGroupsVisibleUseCase.invoke(VisibilityChange.VISIBLE_TO_PROCESSING)) {
-      emitGroupsUpdate = true;
-    }
-
-    if (setChannelGroupRelationsVisibleUseCase.invoke(VisibilityChange.VISIBLE_TO_PROCESSING)) {
-      emitGroupsUpdate = true;
-    }
-
-    if (setScenesVisibleUseCase.invoke(VisibilityChange.VISIBLE_TO_PROCESSING)) {
-      updateEventsManager.emitScenesUpdate();
-    }
-
-    if (setChannelsOfflineUseCase.invoke()) {
-      emitChannelsUpdate = true;
-    }
-
-    if (emitChannelsUpdate) {
-      updateEventsManager.emitChannelsUpdate();
-    }
-    if (emitGroupsUpdate) {
-      updateEventsManager.emitGroupsUpdate();
-    }
+    setChannelsOfflineUseCase.invoke();
   }
 
+  @Override
   public void run() {
+    try {
+      runClient();
+    } finally {
+      suplaClientStateHolder.handleEvent(new Finished(this));
+    }
+    Timber.d("SuplaClient Finished");
+  }
 
+  private void runClient() {
     // Needed to trigger database migration through Room.
     appDatabase.getOpenHelper().getReadableDatabase();
     measurementsDatabase.getOpenHelper().getReadableDatabase();
@@ -1520,6 +1492,10 @@ public class SuplaClient extends Thread implements SuplaClientApi {
                 preferences.getProfileCredentialsBlocking(profile.getId());
 
             cfg.Host = profile.getServerForCurrentAuthMethod();
+            if (LocalNetworkPermission.isNeededForMdns(_context, cfg.Host)) {
+              cancel(Reason.LocalNetworkPermissionNeeded.INSTANCE);
+              break;
+            }
             cfg.clientGUID = profileData.getGuid();
             cfg.AuthKey = profileData.getAuthKey();
             cfg.Name = Build.MANUFACTURER + " " + Build.MODEL;
@@ -1576,10 +1552,6 @@ public class SuplaClient extends Thread implements SuplaClientApi {
         }
       }
     }
-
-    SuplaApp.getApp().OnSuplaClientFinished(this);
-    suplaClientStateHolder.handleEvent(new Finish());
-    Timber.d("SuplaClient Finished");
   }
 
   private boolean isAccessIDAuthentication(ProfileEntity profile) {

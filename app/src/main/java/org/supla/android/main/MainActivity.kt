@@ -33,7 +33,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.rememberNavBackStack
 import dagger.hilt.android.AndroidEntryPoint
 import io.reactivex.rxjava3.disposables.CompositeDisposable
-import org.supla.android.core.networking.suplaclient.SuplaClientState
 import org.supla.android.core.networking.suplaclient.SuplaClientStateHolder
 import org.supla.android.core.storage.ApplicationPreferences
 import org.supla.android.core.storage.LocalApplicationPreferences
@@ -44,6 +43,7 @@ import org.supla.android.features.lockscreen.UnlockAction
 import org.supla.android.features.nfc.NfcHost
 import org.supla.android.main.view.MainComposeNavHost
 import org.supla.android.tools.SuplaThreading
+import org.supla.core.shared.data.model.suplaclient.SuplaClientState
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -146,10 +146,16 @@ class MainActivity : AppCompatActivity(), NfcHost {
           onNext = {
             Timber.d("Got state $it")
             when (it) {
-              SuplaClientState.FirstProfileCreation -> navigator.navigateToNewProfile()
+              SuplaClientState.FirstProfileCreation -> when (navigator.current()) {
+                MainRoute.FirstProfile, MainRoute.CreateAccountWeb, is MainRoute.EditProfile, is MainRoute.DeleteAccountWeb -> Unit
+                else -> navigator.replaceTop(MainRoute.FirstProfile)
+              }
+              is SuplaClientState.Starting,
               is SuplaClientState.Connecting,
-              SuplaClientState.Initialization,
+              is SuplaClientState.Initialization,
+              SuplaClientState.InitializationFailed,
               is SuplaClientState.Disconnecting,
+              is SuplaClientState.SwitchingProfile,
               SuplaClientState.Locking,
               is SuplaClientState.Finished -> navigator.navigateToStatus()
               SuplaClientState.Locked -> navigator.navigateToUnlockApp(UnlockAction.AuthorizeApplication)

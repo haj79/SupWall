@@ -418,7 +418,7 @@
   <string name="dgf_too_long_operation_warning">The glass sections are exposed for more than 20 hours, which may adversely affect their life. It is recommended to cover all sections for a minimum of 4 hours in order to regenerate them.</string>
   <string name="dgf_planned_regeneration_in_progress">Planned regeneration is in progress.</string>
   <string name="dgf_regeneration_after20h">Regeneration initiated after 20 hours of operation is in progress.</string>
-  <string name="wizard_done_explentations">If your new I/O device fails to appear in the Supla app please run “Add I/O Device” wizard again and refer to the “Previous State” information on this page for troubleshooting. “SSID Not Found” is displayed when the chosen 2.4 GHz network is ether not in range or its name was incorrect.</string>
+  <string name="wizard_done_explentations">If your I/O device does not appear in the Supla app, run the “Add I/O Device” wizard again and read the “Previous State” shown above. It contains information that can help determine why the device could not connect to the server. “SSID Not Found” means the selected 2.4 GHz Wi-Fi network is out of range or its name is incorrect.</string>
   <string name="incorrect_email_or_password">Incorrect Email Address or Password</string>
   <string name="incorrect_password">Incorrect password</string>
   <string name="channel_name">Channel name</string>
@@ -478,6 +478,14 @@
   <string name="notifications_inactive" translatable="false">𐄂</string>
   <string name="settings_localization">Localization (fine)</string>
   <string name="settings_permissions">Permissions</string>
+  <string name="settings_local_network">Local network</string>
+  <string name="settings_appearance">Appearance</string>
+  <string name="settings_channel_list">Channel list</string>
+  <string name="settings_security">Security</string>
+  <string name="settings_integrations">Integrations</string>
+  <string name="settings_channel_height_compact">Compact</string>
+  <string name="settings_channel_height_standard">Standard</string>
+  <string name="settings_channel_height_large">Large</string>
 
   <string name="details_general">General</string>
   <string name="details_schedule">Week</string>
@@ -487,6 +495,7 @@
   <string name="details_history">History</string>
   <string name="details_timer_wrong_time">Time should be bigger than 0</string>
   <string name="details_timer_text">How long should the device stay:</string>
+  <string name="details_timer_disabled_forced_mode">Countdown timer is disabled in forced on/off mode</string>
   <string name="details_timer_turn_on_for">Switched on</string>
   <string name="details_timer_turn_off_for">Switched off</string>
   <string name="details_timer_info">Te device will be switched %1$s for %2$s, and then switch %3$s</string>
@@ -536,11 +545,11 @@
   <string name="thermostat_thermometer_error">Temperature reading error</string>
   <string name="thermostat_clock_error">Clock error</string>
   <string name="channel_not_supported">Not supported function</string>
-  <string name="thermostat_detail_program_current">Currently:</string>
-  <string name="thermostat_detail_program_next">Next:</string>
+  <string name="program_info_current">Currently:</string>
+  <string name="program_info_next">Next:</string>
   <string name="time_just_minutes">%1$d min.</string>
   <string name="time_hours_and_minutes">%1$d hours %2$d min.</string>
-  <string name="thermostat_detail_program_time">for %1$s</string>
+  <string name="program_info_time">for %1$s</string>
 
   <string name="history_range_label">Range</string>
   <string name="history_range_last_day">Last 24 hours</string>
@@ -625,6 +634,11 @@
   <string name="shading_system_extension">Extension:</string>
   <string name="status_initializing">Starting…</string>
   <string name="status_try_again">Try again</string>
+  <string name="status_lock_settings_unavailable">The app couldn’t read the data it needs to start. If the problem happens again, restart your phone.</string>
+  <string name="status_local_network_permission_needed">Allow local network access to connect to this SUPLA server.</string>
+  <string name="status_allow_local_network">Allow local network access</string>
+  <string name="status_open_app_settings">Open app settings</string>
+  <string name="local_network_permission_settings_message">Missing permission. Check your profile in SUPLA!</string>
   <string name="lock_screen_hello">Welcome back!</string>
   <string name="lock_screen_enter_pin">Enter PIN</string>
   <string name="pin_setup_header">Define your PIN code</string>
@@ -764,7 +778,6 @@
   <string name="android_auto_action">Action: %1$s</string>
   <string name="android_auto_empty_header">Configuration required</string>
   <string name="android_auto_empty_message">Set up Android Auto in the SUPLA app\n when it is safe.</string>
-  <string name="android_auto_empty_refresh">Refresh</string>
   <string name="android_auto_executing" translatable="false">Executing…</string>
   <string name="android_auto_delete_title" translatable="false">Deleting item</string>
   <string name="android_auto_delete_message" translatable="false">Do you want to continue?</string>
@@ -790,6 +803,8 @@
   <string name="add_wizard_network_manual_connect">I connected to the network manually, continue.</string>
   <string name="add_wizard_add_more">Add more</string>
   <string name="add_wizard_repeat">Try again</string>
+  <string name="add_wizard_location_permission_needed">Allow precise location so SUPLA can identify Wi-Fi networks during setup.</string>
+  <string name="add_wizard_local_network_permission_needed">Allow local network access so SUPLA can connect to the device during setup.</string>
   <string name="add_wizard_password_clarification">Registration of new devices in the Cloud is disabled. Enable it manually or provide your account password for the wizard to enable it automatically during the new device registration.</string>
   <string name="add_wizard_password_rules">Password should be at least 8 characters long and contain at least one uppercase, one lowercase letter and one number.</string>
   <string name="add_wizard_password_set_title">Set Device Password</string>
@@ -870,6 +885,20 @@
   <string name="dimmer_detail_temperature">Color:</string>
   <string name="menu_nfc">NFC</string>
   <string name="settings_nfc_label">NFC</string>
+  <string name="schedules_list_title">Schedules</string>
+  <string name="schedule_name">Schedule name</string>
+  <string name="schedule_default_caption">Schedule ID%1$s</string>
+  <string name="schedule_last_execution">Last execution: %1$s</string>
+  <string name="schedule_next_execution">Next execution: %1$s</string>
+  <string name="schedules_login_required">Access requires login</string>
+  <string name="schedule_change_error_device_disabled">The schedule cannot be changed because its device is disabled.</string>
+  <string name="schedule_change_error_no_upcoming_execution">The schedule has no upcoming executions. Check its start and end dates.</string>
+  <string name="schedule_change_error_invalid_timing">The schedule has an invalid recurrence rule or execution date. Check its schedule settings.</string>
+  <string name="schedule_change_error_invalid_configuration">The schedule\'s configuration or action is invalid. Check its settings.</string>
+  <string name="schedule_change_error_forbidden">You do not have permission to change this schedule.</string>
+  <string name="schedule_change_error_not_found">This schedule or its device is no longer available. Refresh the schedule list and try again.</string>
+  <string name="schedule_change_error_valve_manually_closed">This valve was closed manually. Open it manually before trying again.</string>
+  <string name="schedule_change_error_generic">Could not change the schedule. Please try again.</string>
   <string name="nfc_list_add">Add NFC tag</string>
   <string name="edit_nfc_tag_name">Tag name</string>
   <string name="call_nfc_action_calling">Performing action</string>
@@ -953,7 +982,7 @@
   <string name="general_current_day">Current day</string>
   <string name="general_current_month">Current month</string>
   <string name="general_current_week">Current week</string>
-  <string name="impulse_counter_settings_counter_status">Counter status</string>
+  <string name="impulse_counter_settings_counter_status">Meter reading</string>
   <string name="general_current_year">Current year</string>
   <string name="details_em_on_list_balance">Energy balancing method</string>
   <string name="details_em_on_list_value">Data range</string>
@@ -966,6 +995,18 @@
   <string name="general_clear_search">Clear search</string>
   <string name="general_open_drawer">Open menu</string>
   <string name="general_back">Back</string>
+  <string name="general_lock">lock</string>
+  <string name="general_unlock">unlock</string>
+  <string name="general_locked">locked</string>
+  <string name="action_trigger_schedule_temporary_unlock_duration">Temporary unlock duration</string>
+  <string name="action_trigger_schedule_button_mode">Button mode</string>
+  <string name="action_trigger_schedule_default_temporary_unlock_duration">Default</string>
+  <string name="action_trigger_schedule_other_temporary_unlock_duration">Custom</string>
+  <string name="general_unlocked">unlocked</string>
+  <string name="at_allow_temporary_unlock">Allow temporary unlock</string>
+  <string name="at_locked_temporary_unlock_allowed">Locked (temporary unlock)</string>
+  <string name="action_trigger_unlock_dialog_title">Unlock Button</string>
+  <string name="action_trigger_unlock_temporarily">Unlock temporarily</string>
   <string name="wizard_result_certificate_untrusted">The device certificate is not trusted. Make sure you are connecting to the right device and that its software is up to date.</string>
   <string name="wizard_result_certificate_expired">The device certificate has expired. Update the device software or contact support. Also check that the date and time on your phone are correct.</string>
   <string name="wizard_result_certificate_not_yet_valid">The device certificate is not valid yet. Check the date and time on your phone and device, then try again.</string>
@@ -977,6 +1018,43 @@
   <string name="channel_caption_smoke_sensor">Smoke sensor</string>
   <string name="channel_caption_carbon_monoxide_sensor">Carbon monoxide sensor</string>
   <string name="channel_caption_gas_sensor">Gas sensor</string>
+  <string name="channel_caption_action_trigger">Button</string>
+  <string name="action_trigger_list_related_title">Related buttons</string>
+  <string name="schedule_program_default">Default</string>
+  <string name="schedule_program_turn_on_seconds">Turn on %1$ds</string>
+  <string name="schedule_program_turn_off_seconds">Turn off %1$ds</string>
+  <string name="schedule_program_cycle">Cycle</string>
+  <string name="schedule_program_force_on">Force ON</string>
+  <string name="schedule_program_force_off">Force OFF</string>
+  <string name="relay_schedule_program_operation_type">Operation type</string>
+  <string name="relay_schedule_program_mode_start_on">Turn on once</string>
+  <string name="relay_schedule_program_mode_start_off">Turn off once</string>
+  <string name="relay_schedule_program_mode_forced_on">Forced on</string>
+  <string name="relay_schedule_program_mode_forced_off">Forced off</string>
+  <string name="relay_schedule_program_mode_automatic">Automatic</string>
+  <string name="relay_schedule_program_first_duration">First duration (%1$s)</string>
+  <string name="relay_schedule_program_second_duration">Second duration (%1$s)</string>
+  <string name="details_buttons">Buttons</string>
+  <string name="action_trigger_temporary_unlocked">temporary unlocked</string>
+  <string name="channel_current_state_left">Left: %1$s (%2$d s)</string>
+  <string name="binary_sensor_state_opened">opened</string>
+  <string name="binary_sensor_state_closed">closed</string>
+  <string name="binary_sensor_state_flood_detected">flood detected</string>
+  <string name="binary_sensor_state_no_flood">no flooding</string>
+  <string name="binary_sensor_state_no_motion">no motion</string>
+  <string name="binary_sensor_state_motion_detected">motion detected</string>
+  <string name="binary_sensor_state_threat_detected">threat detected</string>
+  <string name="binary_sensor_state_no_alarm">no alarm</string>
+  <string name="binary_sensor_state_armed">armed</string>
+  <string name="binary_sensor_state_disarmed">disarmed</string>
+  <string name="binary_sensor_state_mail_present">mail present</string>
+  <string name="binary_sensor_state_no_mail">no mail</string>
+  <string name="binary_sensor_state_card_present">card present</string>
+  <string name="binary_sensor_state_no_card">no card</string>
+  <string name="binary_sensor_state_level_reached">level reached</string>
+  <string name="binary_sensor_state_level_not_reached">level not reached</string>
+  <string name="binary_sensor_state_active">active</string>
+  <string name="binary_sensor_state_inactive">inactive</string>
   <string name="settings_screen_orientation">Screen orientation</string>
   <string name="settings_screen_orientation_automatic">Automatic</string>
   <string name="settings_screen_orientation_portrait">Portrait</string>

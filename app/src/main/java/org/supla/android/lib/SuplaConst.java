@@ -33,6 +33,7 @@ public class SuplaConst {
   public static final int SUPLA_PASSWORD_MAXSIZE = 64;
   public static final int SUPLA_CHANNELVALUE_SIZE = 8;
 
+  public static final int SUPLA_RESULT_LOCAL_NETWORK_PERMISSION_REQUIRED = -9;
   public static final int SUPLA_RESULT_RESPONSE_TIMEOUT = -8;
   public static final int SUPLA_RESULT_CANT_CONNECT_TO_HOST = -7;
   public static final int SUPLA_RESULT_HOST_NOT_FOUND = -6;
@@ -427,10 +428,10 @@ public class SuplaConst {
         resId = R.string.channel_func_heat_meter;
         break;
       case SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT:
-        //      case SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT_AUTO:
-        //      case SuplaConst.SUPLA_CHANNELFNC_HVAC_DRYER:
-        //      case SuplaConst.SUPLA_CHANNELFNC_HVAC_FAN:
-        //      case SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT_DIFFERENTIAL:
+      //      case SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT_AUTO:
+      //      case SuplaConst.SUPLA_CHANNELFNC_HVAC_DRYER:
+      //      case SuplaConst.SUPLA_CHANNELFNC_HVAC_FAN:
+      //      case SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT_DIFFERENTIAL:
       case SuplaConst.SUPLA_CHANNELFNC_HVAC_DOMESTIC_HOT_WATER:
         resId = R.string.channel_func_thermostat;
         break;

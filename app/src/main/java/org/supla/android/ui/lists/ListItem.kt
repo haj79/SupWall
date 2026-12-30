@@ -25,6 +25,7 @@ import org.supla.android.images.ImageId
 import org.supla.android.ui.views.list.ListItemStatus
 import org.supla.android.usecases.icon.GetSceneIconUseCase
 import org.supla.android.usecases.location.CollapsedFlag
+import org.supla.core.shared.data.model.function.actiontrigger.ActionTriggerValue
 import org.supla.core.shared.data.model.general.SuplaFunction
 import org.supla.core.shared.data.model.lists.ListItemIssues
 import org.supla.core.shared.infrastructure.LocalizedString
@@ -230,7 +231,85 @@ sealed interface ListItem {
     leftButtonString = leftButtonString,
     rightButtonString = rightButtonString
   )
+
+  class ActionTriggerItem(
+    remoteId: Int,
+    profileId: Long,
+    function: SuplaFunction,
+    locationCaption: String,
+    locationId: Int,
+    status: ListItemStatus,
+    captionProvider: LocalizedString,
+    userCaption: String,
+    icon: ImageId,
+    issues: ListItemIssues,
+    estimatedTimerEndDate: Date? = null,
+    infoSupported: Boolean = false,
+    leftButtonString: LocalizedString? = null,
+    rightButtonString: LocalizedString? = null,
+    val indicatorType: ActionTriggerValue.IndicatorType
+  ) : DefaultItem(
+    remoteId = remoteId,
+    profileId = profileId,
+    function = function,
+    locationCaption = locationCaption,
+    locationId = locationId,
+    status = status,
+    captionProvider = captionProvider,
+    userCaption = userCaption,
+    icon = icon,
+    value = null,
+    issues = issues,
+    processing = false,
+    estimatedTimerEndDate = estimatedTimerEndDate,
+    infoSupported = infoSupported,
+    leftButtonString = leftButtonString,
+    rightButtonString = rightButtonString
+  )
 }
+
+fun ListItem.hasSameContentAs(other: ListItem): Boolean {
+  if (this === other) return true
+  if (this::class != other::class) return false
+
+  return when (this) {
+    is ListItem.LocationItem -> this == other
+    is ListItem.SceneItem -> this == other
+    is ListItem.DefaultItem -> hasSameContentAs(other as ListItem.DefaultItem)
+  }
+}
+
+private fun ListItem.DefaultItem.hasSameContentAs(other: ListItem.DefaultItem): Boolean =
+  remoteId == other.remoteId &&
+    profileId == other.profileId &&
+    userCaption == other.userCaption &&
+    function == other.function &&
+    locationCaption == other.locationCaption &&
+    locationId == other.locationId &&
+    status == other.status &&
+    captionProvider == other.captionProvider &&
+    icon == other.icon &&
+    value == other.value &&
+    issues == other.issues &&
+    processing == other.processing &&
+    estimatedTimerEndDate == other.estimatedTimerEndDate &&
+    infoSupported == other.infoSupported &&
+    leftButtonString == other.leftButtonString &&
+    rightButtonString == other.rightButtonString &&
+    hasSameSubtypeContentAs(other)
+
+private fun ListItem.DefaultItem.hasSameSubtypeContentAs(other: ListItem.DefaultItem): Boolean =
+  when (this) {
+    is ListItem.DoubleValueItem ->
+      other is ListItem.DoubleValueItem && secondIcon == other.secondIcon && secondValue == other.secondValue
+    is ListItem.HeatpolThermostatItem ->
+      other is ListItem.HeatpolThermostatItem && subValue == other.subValue
+    is ListItem.HvacThermostatItem ->
+      other is ListItem.HvacThermostatItem && subValue == other.subValue && indicatorIcon == other.indicatorIcon
+    is ListItem.ActionTriggerItem ->
+      other is ListItem.ActionTriggerItem && indicatorType == other.indicatorType
+    else -> true
+  }
 
 fun LocationEntity.locationItem(collapsedFlag: CollapsedFlag): ListItem.LocationItem =
   ListItem.LocationItem(

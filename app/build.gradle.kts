@@ -4,7 +4,6 @@ import java.util.Date
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.spotless)
-  alias(libs.plugins.kotlin.android)
   alias(libs.plugins.google.services)
   alias(libs.plugins.hilt)
   alias(libs.plugins.kotlin.compose)
@@ -13,7 +12,11 @@ plugins {
 }
 
 android {
-  compileSdk = libs.versions.compileSdk.get().toInt()
+  compileSdk {
+    version = release(libs.versions.compileSdk.get().toInt()) {
+      minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+    }
+  }
   buildToolsVersion = "36.0.0"
   namespace = "org.supla.android"
 
@@ -25,8 +28,8 @@ android {
     applicationId = "org.supla.android"
     minSdk = libs.versions.minSdk.get().toInt()
     targetSdk = libs.versions.targetSdk.get().toInt()
-    versionCode = 343
-    versionName = "26.11"
+    versionCode = 346
+    versionName = "26.12"
 
     ndk {
       moduleName = "suplaclient"
@@ -45,12 +48,21 @@ android {
 
   buildTypes {
     getByName("release") {
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     create("internaltest") {
       initWith(buildTypes.getByName("debug"))
       applicationIdSuffix = ".t"
+
+      if (providers.gradleProperty("minifyInternaltest").map(String::toBoolean).getOrElse(false)) {
+        // A debuggable variant runs R8 in debug mode and keeps the original names.
+        isDebuggable = false
+        isMinifyEnabled = true
+        isShrinkResources = true
+        setProguardFiles(buildTypes.getByName("release").proguardFiles)
+      }
     }
     create("internalTestRelease") {
       initWith(buildTypes.getByName("release"))
@@ -73,7 +85,8 @@ android {
 
   splits {
     abi {
-      isEnable = true
+      // Resource shrinking requires a single APK output when building the app bundle.
+      isEnable = providers.gradleProperty("splitApksByAbi").map(String::toBoolean).getOrElse(false)
       reset()
       include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
       isUniversalApk = true
@@ -149,8 +162,7 @@ dependencies {
   implementation(libs.androidx.datastore.preferences.core)
   implementation(libs.androidx.datastore.tink)
   implementation(libs.tink.android)
-  implementation(libs.androidx.navigation.fragment)
-  implementation(libs.androidx.navigation.ui)
+  implementation(libs.androidx.compose.fragment)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.activity)
   implementation(libs.androidx.compose.ui.tooling)

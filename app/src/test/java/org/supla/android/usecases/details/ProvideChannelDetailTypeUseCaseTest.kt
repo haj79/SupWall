@@ -26,15 +26,17 @@ import org.mockito.InjectMocks
 import org.mockito.junit.MockitoJUnitRunner
 import org.supla.android.data.source.local.entity.ChannelEntity
 import org.supla.android.data.source.local.entity.ChannelValueEntity
+import org.supla.android.data.source.local.entity.complex.ChannelChildEntity
 import org.supla.android.data.source.local.entity.complex.ChannelDataEntity
 import org.supla.android.data.source.local.entity.custom.ChannelWithChildren
-import org.supla.android.data.source.remote.channel.SuplaChannelFlag
 import org.supla.android.features.details.detailbase.base.DetailPage
 import org.supla.android.lib.SuplaChannelValue.SUBV_TYPE_ELECTRICITY_MEASUREMENTS
 import org.supla.android.lib.SuplaChannelValue.SUBV_TYPE_IC_MEASUREMENTS
 import org.supla.android.lib.SuplaConst.SUPLA_MFR_DOYLETRATT
 import org.supla.android.lib.SuplaConst.SUPLA_MFR_ZAMEL
 import org.supla.android.lib.SuplaConst.ZAM_PRODID_DIW_01
+import org.supla.core.shared.data.model.channel.ChannelRelationType
+import org.supla.core.shared.data.model.channel.SuplaChannelFlag
 import org.supla.core.shared.data.model.general.SuplaFunction
 
 @RunWith(MockitoJUnitRunner::class)
@@ -50,7 +52,7 @@ class ProvideChannelDetailTypeUseCaseTest {
 
   @Test
   fun `should provide detail for dimmer with settings (DIW-01)`() {
-    testDetailType(SuplaFunction.DIMMER, StandardDetailType(listOf(DetailPage.DIMMER))) {
+    testDetailType(SuplaFunction.DIMMER, StandardDetailType(listOf(DetailPage.DIMMER, DetailPage.DIMMER_SETTINGS))) {
       val channel = it.channelEntity
       every { channel.manufacturerId } returns SUPLA_MFR_ZAMEL.toShort()
       every { channel.productId } returns ZAM_PRODID_DIW_01.toShort()
@@ -59,7 +61,7 @@ class ProvideChannelDetailTypeUseCaseTest {
 
   @Test
   fun `should provide detail for dimmer with settings (Varilight)`() {
-    testDetailType(SuplaFunction.DIMMER, StandardDetailType(listOf(DetailPage.DIMMER))) {
+    testDetailType(SuplaFunction.DIMMER, StandardDetailType(listOf(DetailPage.DIMMER, DetailPage.DIMMER_SETTINGS))) {
       val channel = it.channelEntity
       every { channel.manufacturerId } returns SUPLA_MFR_DOYLETRATT.toShort()
       every { channel.productId } returns 1
@@ -319,11 +321,86 @@ class ProvideChannelDetailTypeUseCaseTest {
   }
 
   @Test
+  fun `should provide binary sensor general detail for binary sensor functions`() {
+    listOf(
+      SuplaFunction.OPEN_SENSOR_GATEWAY,
+      SuplaFunction.OPEN_SENSOR_GATE,
+      SuplaFunction.OPEN_SENSOR_GARAGE_DOOR,
+      SuplaFunction.OPEN_SENSOR_DOOR,
+      SuplaFunction.OPEN_SENSOR_ROLLER_SHUTTER,
+      SuplaFunction.OPEN_SENSOR_ROOF_WINDOW,
+      SuplaFunction.OPENING_SENSOR_WINDOW,
+      SuplaFunction.FLOOD_SENSOR,
+      SuplaFunction.NO_LIQUID_SENSOR,
+      SuplaFunction.MOTION_SENSOR,
+      SuplaFunction.SMOKE_SENSOR,
+      SuplaFunction.CARBON_MONOXIDE_SENSOR,
+      SuplaFunction.GAS_SENSOR,
+      SuplaFunction.ALARM_ARMAMENT_SENSOR,
+      SuplaFunction.MAIL_SENSOR,
+      SuplaFunction.HOTEL_CARD_SENSOR,
+      SuplaFunction.CONTAINER_LEVEL_SENSOR,
+      SuplaFunction.BINARY_SENSOR
+    ).forEach { function ->
+      testDetailType(function, StandardDetailType(listOf(DetailPage.BINARY_SENSOR_GENERAL)))
+    }
+  }
+
+  @Test
+  fun `should provide binary sensor detail with action trigger tab when action trigger is connected`() {
+    val actionTrigger = mockk<ChannelChildEntity> {
+      every { relationType } returns ChannelRelationType.DEFAULT
+      every { function } returns SuplaFunction.ACTION_TRIGGER
+      every { children } returns emptyList()
+    }
+
+    testBinarySensorDetailType(
+      children = listOf(actionTrigger),
+      expectedPages = listOf(DetailPage.BINARY_SENSOR_GENERAL, DetailPage.ACTION_TRIGGER_LIST)
+    )
+  }
+
+  @Test
+  fun `should provide binary sensor detail without action trigger tab when action trigger is absent`() {
+    testBinarySensorDetailType(
+      children = emptyList(),
+      expectedPages = listOf(DetailPage.BINARY_SENSOR_GENERAL)
+    )
+  }
+
+  @Test
   fun `should provide detail for gate`() {
-    testDetailType(SuplaFunction.CONTROLLING_THE_GATE, StandardDetailType(listOf(DetailPage.GATE_GENERAL)))
-    testDetailType(SuplaFunction.CONTROLLING_THE_GARAGE_DOOR, StandardDetailType(listOf(DetailPage.GATE_GENERAL)))
-    testDetailType(SuplaFunction.CONTROLLING_THE_GATEWAY_LOCK, StandardDetailType(listOf(DetailPage.GATE_GENERAL)))
-    testDetailType(SuplaFunction.CONTROLLING_THE_DOOR_LOCK, StandardDetailType(listOf(DetailPage.GATE_GENERAL)))
+    val withoutFlags: (ChannelDataEntity) -> Unit = { every { it.flags } returns 0 }
+    testDetailType(SuplaFunction.CONTROLLING_THE_GATE, StandardDetailType(listOf(DetailPage.GATE_GENERAL)), withoutFlags)
+    testDetailType(SuplaFunction.CONTROLLING_THE_GARAGE_DOOR, StandardDetailType(listOf(DetailPage.GATE_GENERAL)), withoutFlags)
+    testDetailType(SuplaFunction.CONTROLLING_THE_GATEWAY_LOCK, StandardDetailType(listOf(DetailPage.GATE_GENERAL)), withoutFlags)
+    testDetailType(SuplaFunction.CONTROLLING_THE_DOOR_LOCK, StandardDetailType(listOf(DetailPage.GATE_GENERAL)), withoutFlags)
+  }
+
+  @Test
+  fun `should provide detail for action trigger`() {
+    val flagsCallback: (ChannelDataEntity) -> Unit = { every { it.flags } returns 0 }
+    testDetailType(SuplaFunction.ACTION_TRIGGER, StandardDetailType(listOf(DetailPage.ACTION_TRIGGER_GENERAL)), flagsCallback)
+  }
+
+  @Test
+  fun `should provide detail for action trigger with schedule`() {
+    val flagsCallback: (ChannelDataEntity) -> Unit = { every { it.flags } returns SuplaChannelFlag.WEEKLY_SCHEDULE.rawValue }
+    testDetailType(
+      SuplaFunction.ACTION_TRIGGER,
+      StandardDetailType(listOf(DetailPage.ACTION_TRIGGER_GENERAL, DetailPage.ACTION_TRIGGER_SCHEDULE)),
+      flagsCallback
+    )
+  }
+
+  @Test
+  fun `should provide schedule detail for gate`() {
+    testDetailType(
+      SuplaFunction.CONTROLLING_THE_GATE,
+      StandardDetailType(listOf(DetailPage.GATE_GENERAL, DetailPage.GATE_SCHEDULE))
+    ) { channel ->
+      every { channel.flags } returns SuplaChannelFlag.WEEKLY_SCHEDULE.rawValue
+    }
   }
 
   @Test
@@ -392,5 +469,22 @@ class ProvideChannelDetailTypeUseCaseTest {
     } else {
       assertThat(detailType).isEqualTo(result)
     }
+  }
+
+  private fun testBinarySensorDetailType(children: List<ChannelChildEntity>, expectedPages: List<DetailPage>) {
+    // given
+    val channel: ChannelEntity = mockk {
+      every { manufacturerId } returns 0
+      every { productId } returns 0
+    }
+    val channelData: ChannelDataEntity = mockk()
+    every { channelData.function } returns SuplaFunction.BINARY_SENSOR
+    every { channelData.channelEntity } returns channel
+
+    // when
+    val detailType = useCase(ChannelWithChildren(channelData, children))
+
+    // then
+    assertThat(detailType).isEqualTo(StandardDetailType(expectedPages))
   }
 }

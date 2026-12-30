@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onSizeChanged
@@ -54,6 +55,7 @@ import org.supla.android.R
 import org.supla.android.core.ui.theme.Distance
 import org.supla.android.core.ui.theme.SuplaTheme
 import org.supla.android.features.details.windowdetail.base.data.RoofWindowState
+import org.supla.android.features.details.windowdetail.base.data.ValueDestination
 import org.supla.android.features.details.windowdetail.base.data.WindowGroupedValue
 import org.supla.android.features.details.windowdetail.base.ui.MoveState
 import org.supla.core.shared.extensions.guardLet
@@ -71,7 +73,7 @@ private val WINDOW_DIMENS = object {
 }
 
 private val windowShadowRadius = 4.dp
-private val windowPaint = Paint().asFrameworkPaint().apply {
+private val windowPaint = Paint().nativePaint.apply {
   style = android.graphics.Paint.Style.FILL
   strokeCap = android.graphics.Paint.Cap.SQUARE
 }
@@ -104,7 +106,7 @@ fun RoofWindowView(
               if (windowDimens.canvasRect.contains(point)) {
                 moveState.value = moveState.value.copy(
                   initialPoint = Offset(event.x, event.y),
-                  initialVerticalPercentage = windowState.position.value
+                  initialVerticalPercentage = windowState.position.value(ValueDestination.WINDOW) ?: 0f
                 )
               }
             }
@@ -115,7 +117,7 @@ fun RoofWindowView(
                 ?.let { position -> onPositionChanging?.let { it(position) } }
             }
             MotionEvent.ACTION_UP -> {
-              onPositionChanged?.let { it(windowState.position.value) }
+              onPositionChanged?.let { it(windowState.position.value(ValueDestination.WINDOW) ?: 0f) }
               moveState.value = moveState.value.copy(initialPoint = null)
             }
           }
@@ -397,4 +399,4 @@ private fun Camera.asDynamic(windowDimens: RoofWindowDimens, roofWindowState: Ro
 }
 
 val RoofWindowState.openedOffset: Float
-  get() = MAX_OPENED_OFFSET.times(100f.minus(position.value)).div(100f)
+  get() = MAX_OPENED_OFFSET.times(100f.minus(position.value(ValueDestination.WINDOW) ?: 0f)).div(100f)

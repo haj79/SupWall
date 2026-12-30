@@ -26,7 +26,6 @@ import org.supla.android.core.storage.ApplicationPreferences
 import org.supla.android.core.ui.BaseViewModel
 import org.supla.android.core.ui.ViewEvent
 import org.supla.android.data.model.temperature.TemperatureCorrection
-import org.supla.android.data.source.local.calendar.DayOfWeek
 import org.supla.android.data.source.local.calendar.QuarterOfHour
 import org.supla.android.data.source.remote.ChannelConfigType
 import org.supla.android.data.source.remote.ConfigResult
@@ -36,27 +35,28 @@ import org.supla.android.data.source.remote.hvac.SuplaChannelWeeklyScheduleConfi
 import org.supla.android.data.source.remote.hvac.SuplaHvacMode
 import org.supla.android.data.source.remote.hvac.SuplaScheduleProgram
 import org.supla.android.data.source.remote.hvac.ThermostatSubfunction
-import org.supla.android.data.source.remote.isAutomaticTimeSyncDisabled
 import org.supla.android.di.FORMATTER_THERMOMETER
 import org.supla.android.events.ChannelConfigEventsManager
 import org.supla.android.events.DeviceConfigEventsManager
 import org.supla.android.events.LoadingTimeoutManager
 import org.supla.android.extensions.subscribeBy
+import org.supla.android.features.details.schedule.DelayedWeeklyScheduleConfigSubject
 import org.supla.android.features.details.thermostatdetail.schedule.data.ProgramSettingsData
-import org.supla.android.features.details.thermostatdetail.schedule.data.ThermostatScheduleDetailEntryBoxValue
+import org.supla.android.features.details.thermostatdetail.schedule.extensions.toWeeklyScheduleConfigChange
 import org.supla.android.features.details.thermostatdetail.schedule.extensions.viewProgramBoxesList
-import org.supla.android.features.details.thermostatdetail.schedule.extensions.viewScheduleBoxesMap
 import org.supla.android.lib.SuplaConst.SUPLA_CHANNELFNC_HVAC_DOMESTIC_HOT_WATER
 import org.supla.android.lib.SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT
 import org.supla.android.lib.SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT_HEAT_COOL
 import org.supla.android.tools.SuplaThreading
 import org.supla.android.ui.views.schedule.ScheduleDetailEntryBoxKey
-import org.supla.core.shared.extensions.forFalse
+import org.supla.android.ui.views.schedule.editor.ScheduleTableBox
+import org.supla.android.ui.views.schedule.editor.quartersSelectionData
+import org.supla.android.ui.views.schedule.editor.viewScheduleTableState
+import org.supla.core.shared.extensions.fromSuplaTemperature
 import org.supla.core.shared.extensions.guardLet
 import org.supla.core.shared.usecase.channel.valueformatter.DefaultValueFormatter
 import org.supla.core.shared.usecase.channel.valueformatter.ValueFormatter
 import timber.log.Timber
-import java.util.Calendar
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Named
@@ -123,24 +123,24 @@ class ScheduleDetailViewModel @Inject constructor(
   }
 
   override fun onScheduleTableReload() {
-    delayedWeeklyScheduleConfigSubject.emit(currentState())
+    delayedWeeklyScheduleConfigSubject.emit(currentState().toWeeklyScheduleConfigChange())
     updateState { it.copy(changing = false, lastInteractionTime = System.currentTimeMillis()) }
   }
 
   override fun onScheduleTableTouched(key: ScheduleDetailEntryBoxKey) {
     currentState().let { state ->
-      if (state.activeProgram == null) {
-        return // No active program, so nothing to change.
-      }
+      val activeProgram = state.editorState.activeProgram ?: return // No active program, so nothing to change.
 
-      if (state.scheduleTableState.schedule[key] == null || state.scheduleTableState.schedule[key]?.program != state.activeProgram) {
+      if (state.editorState.scheduleTableState.schedule[key]?.singleProgram != activeProgram) {
         updateState { _ ->
           state.copy(
-            scheduleTableState = state.scheduleTableState.copy(
-              schedule = mutableMapOf<ScheduleDetailEntryBoxKey, ThermostatScheduleDetailEntryBoxValue>().also {
-                it.putAll(state.scheduleTableState.schedule)
-                it[key] = ThermostatScheduleDetailEntryBoxValue(singleProgram = state.activeProgram)
-              }
+            editorState = state.editorState.copy(
+              scheduleTableState = state.editorState.scheduleTableState.copy(
+                schedule = mutableMapOf<ScheduleDetailEntryBoxKey, ScheduleTableBox>().also {
+                  it.putAll(state.editorState.scheduleTableState.schedule)
+                  it[key] = ScheduleTableBox(activeProgram)
+                }
+              )
             ),
             changing = true,
             lastInteractionTime = System.currentTimeMillis()
@@ -148,7 +148,7 @@ class ScheduleDetailViewModel @Inject constructor(
         }
       }
 
-      delayedWeeklyScheduleConfigSubject.emit(currentState())
+      delayedWeeklyScheduleConfigSubject.emit(currentState().toWeeklyScheduleConfigChange())
     }
   }
 
@@ -156,14 +156,14 @@ class ScheduleDetailViewModel @Inject constructor(
     reloadConfig(currentState().remoteId)
   }
 
-  override fun changeProgram(program: SuplaScheduleProgram) {
+  override fun onScheduleProgramClick(program: SuplaScheduleProgram) {
     updateState {
-      it.copy(activeProgram = getProgramForChange(program, it))
+      it.copy(editorState = it.editorState.copy(activeProgram = getProgramForChange(program, it)))
     }
   }
 
   override fun onScheduleTableLongPress(key: ScheduleDetailEntryBoxKey?) {
-    updateState { it.copy(quarterSelection = it.quarterSelectionData(key)) }
+    updateState { it.copy(quarterSelection = it.editorState.quartersSelectionData(key)) }
   }
 
   override fun onQuartersSelectionDismiss() {
@@ -174,7 +174,7 @@ class ScheduleDetailViewModel @Inject constructor(
     updateState {
       val newProgram = getProgramForChange(program, it)
       it.copy(
-        activeProgram = newProgram,
+        editorState = it.editorState.copy(activeProgram = newProgram),
         quarterSelection = it.quarterSelection?.copy(activeProgram = newProgram)
       )
     }
@@ -203,25 +203,27 @@ class ScheduleDetailViewModel @Inject constructor(
     updateState { state ->
       state.quarterSelection?.let { selection ->
         val newState = state.copy(
-          scheduleTableState = state.scheduleTableState.copy(
-            schedule = mutableMapOf<ScheduleDetailEntryBoxKey, ThermostatScheduleDetailEntryBoxValue>().also {
-              it.putAll(state.scheduleTableState.schedule)
-              it[selection.entryKey] = selection.entryValue
-            }
+          editorState = state.editorState.copy(
+            scheduleTableState = state.editorState.scheduleTableState.copy(
+              schedule = mutableMapOf<ScheduleDetailEntryBoxKey, ScheduleTableBox>().also {
+                it.putAll(state.editorState.scheduleTableState.schedule)
+                it[selection.entryKey] = selection.entryValue
+              }
+            ),
+            activeProgram = state.quarterSelection.activeProgram
           ),
-          activeProgram = state.quarterSelection.activeProgram,
           quarterSelection = null,
           lastInteractionTime = System.currentTimeMillis()
         )
 
-        delayedWeeklyScheduleConfigSubject.emit(newState) // Sending changes to the server
+        delayedWeeklyScheduleConfigSubject.emit(newState.toWeeklyScheduleConfigChange()) // Sending changes to the server
 
         newState // Updating view state
       } ?: state.copy(quarterSelection = null)
     }
   }
 
-  override fun startProgramDialog(program: SuplaScheduleProgram) {
+  override fun onScheduleProgramLongClick(program: SuplaScheduleProgram) {
     if (program != SuplaScheduleProgram.OFF) {
       updateState { it.copy(programSettings = createProgramSettingData(it, program)) }
     }
@@ -231,15 +233,35 @@ class ScheduleDetailViewModel @Inject constructor(
     updateState { it.copy(programSettings = null) }
   }
 
+  override fun onProgramSettingsModeChange(mode: SuplaHvacMode) {
+    updateState { state ->
+      state.copy(
+        programSettings = state.programSettings?.let { settings ->
+          settings.copy(
+            selectedMode = mode,
+            temperatureCoolCorrect = isCoolTemperatureCorrect(
+              state,
+              mode,
+              settings.setpointTemperatureHeat,
+              settings.setpointTemperatureCool
+            )
+          )
+        }
+      )
+    }
+  }
+
   override fun onProgramSettingsSave() {
     updateState { state ->
       state.copy(
-        programs = state.updatedPrograms(state.channelFunction, thermometerValueFormatter),
-        activeProgram = state.programSettings?.program,
+        editorState = state.editorState.copy(
+          programs = state.updatedPrograms(state.channelFunction, thermometerValueFormatter),
+          activeProgram = state.programSettings?.program
+        ),
         programSettings = null,
         lastInteractionTime = System.currentTimeMillis()
       ).also {
-        delayedWeeklyScheduleConfigSubject.emit(it.copy())
+        delayedWeeklyScheduleConfigSubject.emit(it.toWeeklyScheduleConfigChange())
       }
     }
   }
@@ -307,12 +329,12 @@ class ScheduleDetailViewModel @Inject constructor(
   }
 
   private fun getProgramForChange(program: SuplaScheduleProgram, state: ScheduleDetailViewState): SuplaScheduleProgram? {
-    if (state.activeProgram == program) {
+    if (state.editorState.activeProgram == program) {
       return null // Deselect active program
     }
 
-    for (programConfiguration in state.programs) {
-      if (programConfiguration.program == program && programConfiguration.mode == SuplaHvacMode.NOT_SET) {
+    for ((_, _, program1, mode) in state.editorState.programs) {
+      if (program1 == program && mode == SuplaHvacMode.NOT_SET) {
         return null // Don't allow to set program with NOT_SET mode
       }
     }
@@ -374,7 +396,13 @@ class ScheduleDetailViewModel @Inject constructor(
             setpointTemperatureHeatString = textProvider(newTemperature),
             setpointTemperatureHeatMinusAllowed = newTemperature > it.configTemperatureMin,
             setpointTemperatureHeatPlusAllowed = newTemperature < it.configTemperatureMax,
-            temperatureHeatCorrect = temperatureCorrect
+            temperatureHeatCorrect = temperatureCorrect,
+            temperatureCoolCorrect = isCoolTemperatureCorrect(
+              it,
+              it.programSettings.selectedMode,
+              newTemperature,
+              setpointTemperatureCool ?: it.programSettings.setpointTemperatureCool
+            )
           )
         )
       }
@@ -396,8 +424,12 @@ class ScheduleDetailViewModel @Inject constructor(
           else -> it
         }
       }
-      val minTemperature = setpointTemperatureHeat ?: state.configTemperatureMin
-      val temperatureCorrect = newTemperature >= minTemperature && newTemperature <= state.configTemperatureMax
+      val temperatureCorrect = isCoolTemperatureCorrect(
+        state,
+        state.programSettings.selectedMode,
+        setpointTemperatureHeat ?: state.programSettings.setpointTemperatureHeat,
+        newTemperature
+      )
 
       updateState {
         it.copy(
@@ -414,7 +446,7 @@ class ScheduleDetailViewModel @Inject constructor(
   }
 
   private fun createProgramSettingData(state: ScheduleDetailViewState, program: SuplaScheduleProgram): ProgramSettingsData? {
-    for (programBox in state.programs) {
+    for (programBox in state.editorState.programs) {
       if (programBox.program == program) {
         val heatTemperature = state.alignTemperature(programBox.setpointTemperatureHeat)
         val coolTemperature = state.alignTemperature(programBox.setpointTemperatureCool)
@@ -430,7 +462,13 @@ class ScheduleDetailViewModel @Inject constructor(
           setpointTemperatureCoolMinusAllowed = coolTemperature > state.configTemperatureMin,
           setpointTemperatureHeatPlusAllowed = heatTemperature < state.configTemperatureMax,
           setpointTemperatureHeatMinusAllowed = heatTemperature > state.configTemperatureMin,
-          temperatureUnit = applicationPreferences.temperatureUnit
+          temperatureUnit = applicationPreferences.temperatureUnit,
+          temperatureCoolCorrect = isCoolTemperatureCorrect(
+            state,
+            programBox.modeForModify,
+            heatTemperature,
+            coolTemperature
+          )
         )
       }
     }
@@ -444,6 +482,26 @@ class ScheduleDetailViewModel @Inject constructor(
     SUPLA_CHANNELFNC_HVAC_THERMOSTAT_HEAT_COOL -> listOf(SuplaHvacMode.HEAT_COOL, SuplaHvacMode.HEAT, SuplaHvacMode.COOL)
     SUPLA_CHANNELFNC_HVAC_DOMESTIC_HOT_WATER -> listOf(SuplaHvacMode.HEAT)
     else -> listOf()
+  }
+
+  private fun isCoolTemperatureCorrect(
+    state: ScheduleDetailViewState,
+    mode: SuplaHvacMode,
+    heatTemperature: Float?,
+    coolTemperature: Float?
+  ): Boolean {
+    if (mode != SuplaHvacMode.HEAT_COOL) {
+      return coolTemperature == null || coolTemperature in state.configTemperatureMin..state.configTemperatureMax
+    }
+
+    val heat = heatTemperature ?: return false
+    val cool = coolTemperature ?: return false
+    val difference = cool - heat
+
+    return difference > 0 &&
+      state.heatCoolOffsetMin?.let { difference >= it } != false &&
+      state.heatCoolOffsetMax?.let { difference <= it } != false &&
+      cool in state.configTemperatureMin..state.configTemperatureMax
   }
 
   private fun reloadConfig(remoteId: Int) {
@@ -464,8 +522,6 @@ class ScheduleDetailViewModel @Inject constructor(
       return
     }
 
-    val calendar = Calendar.getInstance()
-
     updateState {
       if (it.changing) {
         Timber.d("update skipped because of changing")
@@ -482,16 +538,14 @@ class ScheduleDetailViewModel @Inject constructor(
       it.copy(
         loadingState = it.loadingState.changingLoading(false, dateProvider),
         channelFunction = channelFunction,
-        scheduleTableState = it.scheduleTableState.copy(
-          schedule = data.weeklyScheduleConfig.viewScheduleBoxesMap(),
-          currentDayOfWeek = data.deviceConfig.isAutomaticTimeSyncDisabled()
-            .forFalse(DayOfWeek.from(calendar.get(Calendar.DAY_OF_WEEK) - 1)),
-          currentHour = data.deviceConfig.isAutomaticTimeSyncDisabled()
-            .forFalse(calendar.get(Calendar.HOUR_OF_DAY)),
+        editorState = it.editorState.copy(
+          scheduleTableState = data.weeklyScheduleConfig.viewScheduleTableState(data.deviceConfig, dateProvider),
+          programs = data.weeklyScheduleConfig.viewProgramBoxesList(thermostatFunction, thermometerValueFormatter)
         ),
-        programs = data.weeklyScheduleConfig.viewProgramBoxesList(thermostatFunction, thermometerValueFormatter),
         configTemperatureMin = minTemperature,
         configTemperatureMax = maxTemperature,
+        heatCoolOffsetMin = data.defaultConfig.temperatures.heatCoolOffsetMin?.fromSuplaTemperature(),
+        heatCoolOffsetMax = data.defaultConfig.temperatures.heatCoolOffsetMax?.fromSuplaTemperature(),
         thermostatFunction = thermostatFunction
       )
     }

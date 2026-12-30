@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package org.supla.android.ui.views.spinner
 /*
  Copyright (C) AC SOFTWARE SP. Z O.O.
@@ -31,7 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.MaterialTheme
@@ -67,16 +65,18 @@ fun <T> Spinner(
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
   fillMaxWidth: Boolean = false,
+  selectedOption: T? = null,
   onOptionSelected: (selectedId: T) -> Unit
 ) {
   var expanded by remember { mutableStateOf(false) }
   val firstOptionText = options[options.keys.first()] ?: ""
-  var selectedOptionText by remember(options) { mutableStateOf(firstOptionText) }
+  var selectedOptionText by remember(options, selectedOption) {
+    mutableStateOf(selectedOption?.let { options[it] } ?: firstOptionText)
+  }
 
   Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    Text(
-      text = label.uppercase(),
-      style = MaterialTheme.typography.bodySmall,
+    Label(
+      text = label,
       modifier = Modifier.padding(horizontal = 12.dp),
       color = colorResource(id = R.color.on_surface_variant)
     )
@@ -116,9 +116,8 @@ fun <T : SpinnerItem> Spinner(
 
   Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
     options.label?.let {
-      Text(
-        text = stringResource(id = it).uppercase(),
-        style = MaterialTheme.typography.bodySmall,
+      Label(
+        text = stringResource(id = it),
         color = labelTextColor,
         modifier = Modifier.padding(horizontal = 12.dp),
       )

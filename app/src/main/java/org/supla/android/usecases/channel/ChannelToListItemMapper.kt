@@ -35,7 +35,11 @@ import org.supla.android.ui.lists.ListItem
 import org.supla.android.ui.lists.onlineState
 import org.supla.android.ui.views.list.ListItemStatus
 import org.supla.android.usecases.icon.GetChannelIconUseCase
+import org.supla.core.shared.data.model.channel.SuplaChannelFlag
+import org.supla.core.shared.data.model.channel.suplaFlags
+import org.supla.core.shared.data.model.function.actiontrigger.ActionTriggerValue
 import org.supla.core.shared.data.model.general.SuplaFunction
+import org.supla.core.shared.extensions.forTrue
 import org.supla.core.shared.infrastructure.localizedString
 import org.supla.core.shared.usecase.GetCaptionUseCase
 import org.supla.core.shared.usecase.GetChannelActionStringUseCase
@@ -63,6 +67,7 @@ class ChannelToListItemMapper @Inject constructor(
     when (channelWithChildren.function) {
       SuplaFunction.HUMIDITY_AND_TEMPERATURE -> toDoubleValueItem(channelWithChildren)
       SuplaFunction.THERMOSTAT_HEATPOL_HOMEPLUS -> toHeatpolThermostatItem(channelWithChildren)
+      SuplaFunction.ACTION_TRIGGER -> toActionTriggerItem(channelWithChildren)
       SuplaFunction.HVAC_THERMOSTAT,
       SuplaFunction.HVAC_DOMESTIC_HOT_WATER,
       SuplaFunction.HVAC_THERMOSTAT_HEAT_COOL -> toThermostatItem(channelWithChildren)
@@ -139,8 +144,10 @@ class ChannelToListItemMapper @Inject constructor(
 
   private fun toDoubleValueItem(
     channelWithChildren: ChannelWithChildren
-  ): ListItem.DoubleValueItem =
-    ListItem.DoubleValueItem(
+  ): ListItem.DoubleValueItem {
+    val flags = channelWithChildren.flags.suplaFlags
+
+    return ListItem.DoubleValueItem(
       remoteId = channelWithChildren.remoteId,
       profileId = channelWithChildren.profileId,
       function = channelWithChildren.function,
@@ -155,11 +162,12 @@ class ChannelToListItemMapper @Inject constructor(
       processing = false,
       estimatedTimerEndDate = channelWithChildren.channel.channelExtendedValueEntity?.getSuplaValue()?.TimerStateValue?.countdownEndsAt,
       infoSupported = channelWithChildren.showInfo,
-      leftButtonString = getChannelActionStringUseCase.leftButton(channelWithChildren.function)?.let { localizedString(it) },
-      rightButtonString = getChannelActionStringUseCase.rightButton(channelWithChildren.function)?.let { localizedString(it) },
+      leftButtonString = getChannelActionStringUseCase.leftButton(channelWithChildren.function, flags)?.let { localizedString(it) },
+      rightButtonString = getChannelActionStringUseCase.rightButton(channelWithChildren.function, flags)?.let { localizedString(it) },
       secondIcon = getChannelIconUseCase(channelWithChildren, IconType.SECOND),
       secondValue = getChannelValueStringUseCase.valueOrNull(channelWithChildren, ListSecondValue, withUnit = false)
     )
+  }
 
   private fun toHeatpolThermostatItem(channelWithChildren: ChannelWithChildren): ListItem.HeatpolThermostatItem {
     val channel = channelWithChildren.channel
@@ -212,8 +220,33 @@ class ChannelToListItemMapper @Inject constructor(
     )
   }
 
-  private fun toChannelItem(channelWithChildren: ChannelWithChildren): ListItem.DefaultItem =
-    ListItem.DefaultItem(
+  private fun toActionTriggerItem(channelWithChildren: ChannelWithChildren): ListItem.DefaultItem {
+    val value = channelWithChildren.channel.channelValueEntity.asAtValue()
+    val flags = SuplaChannelFlag.from(channelWithChildren.flags)
+
+    return ListItem.ActionTriggerItem(
+      remoteId = channelWithChildren.remoteId,
+      profileId = channelWithChildren.profileId,
+      function = channelWithChildren.function,
+      locationCaption = channelWithChildren.channel.locationEntity.caption,
+      locationId = channelWithChildren.channel.locationEntity.remoteId,
+      status = ListItemStatus.Channel(channelWithChildren.onlineState),
+      captionProvider = getCaptionUseCase(channelWithChildren.channel.shareable),
+      userCaption = channelWithChildren.caption,
+      icon = getChannelIconUseCase(channelWithChildren),
+      issues = getChannelIssuesForListUseCase(channelWithChildren.shareable),
+      estimatedTimerEndDate = channelWithChildren.channel.channelExtendedValueEntity?.getSuplaValue()?.TimerStateValue?.countdownEndsAt,
+      infoSupported = channelWithChildren.showInfo,
+      leftButtonString = getChannelActionStringUseCase.leftButton(channelWithChildren.function, flags)?.let { localizedString(it) },
+      rightButtonString = getChannelActionStringUseCase.rightButton(channelWithChildren.function, flags)?.let { localizedString(it) },
+      indicatorType = value.status.online.forTrue { value.indicatorType } ?: ActionTriggerValue.IndicatorType.NONE
+    )
+  }
+
+  private fun toChannelItem(channelWithChildren: ChannelWithChildren): ListItem.DefaultItem {
+    val flags = channelWithChildren.flags.suplaFlags
+
+    return ListItem.DefaultItem(
       remoteId = channelWithChildren.remoteId,
       profileId = channelWithChildren.profileId,
       function = channelWithChildren.function,
@@ -228,7 +261,8 @@ class ChannelToListItemMapper @Inject constructor(
       processing = downloadEventsManager.getLastChannelDownloadState(channelWithChildren.remoteId).inProgress,
       estimatedTimerEndDate = channelWithChildren.channel.channelExtendedValueEntity?.getSuplaValue()?.TimerStateValue?.countdownEndsAt,
       infoSupported = channelWithChildren.showInfo,
-      leftButtonString = getChannelActionStringUseCase.leftButton(channelWithChildren.function)?.let { localizedString(it) },
-      rightButtonString = getChannelActionStringUseCase.rightButton(channelWithChildren.function)?.let { localizedString(it) }
+      leftButtonString = getChannelActionStringUseCase.leftButton(channelWithChildren.function, flags)?.let { localizedString(it) },
+      rightButtonString = getChannelActionStringUseCase.rightButton(channelWithChildren.function, flags)?.let { localizedString(it) }
     )
+  }
 }

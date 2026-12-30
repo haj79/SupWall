@@ -39,11 +39,7 @@ fun SwitchGeneralScreen(
 ) {
   ViewModelHost(
     viewModel = viewModel,
-    onCreate = {
-      viewModel.onViewCreated(item.remoteId)
-      viewModel.loadData(item.remoteId, item.itemType)
-    },
-    onResume = { viewModel.loadData(item.remoteId, item.itemType) }
+    onCreate = { viewModel.onViewCreated(item.remoteId, item.itemType, item.deviceId) }
   ) { state ->
     viewModel.View(
       state = state,

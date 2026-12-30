@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,29 +40,35 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.supla.android.R
 import org.supla.android.core.ui.theme.Distance
+import org.supla.android.extensions.ucFirst
+import org.supla.android.ui.extensions.isPhoneLandscape
 import org.supla.android.ui.views.buttons.Button
 import org.supla.android.ui.views.buttons.OutlinedButton
 
 @Composable
 fun Dialog(
   modifier: Modifier = Modifier,
-  usePlatformDefaultWidth: Boolean = true,
+  usePlatformDefaultWidth: Boolean = !LocalConfiguration.current.isPhoneLandscape,
   horizontalAlignment: Alignment.Horizontal = Alignment.Start,
   onDismiss: () -> Unit,
   content: @Composable ColumnScope.() -> Unit
 ) {
   Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = usePlatformDefaultWidth)) {
     Card(
-      modifier = modifier,
+      modifier = Modifier
+        .widthIn(max = 580.dp)
+        .then(modifier),
       colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
       shape = RoundedCornerShape(dimensionResource(id = R.dimen.radius_default))
     ) {
@@ -85,61 +93,127 @@ fun DialogHeader(title: String) =
   )
 
 @Composable
-fun DialogButtonsRow(content: @Composable RowScope.() -> Unit) =
+fun DialogButtonsRow(
+  spacing: Dp = Distance.small,
+  padding: PaddingValues = PaddingValues(all = Distance.default),
+  content: @Composable RowScope.() -> Unit
+) =
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .padding(all = dimensionResource(id = R.dimen.distance_default)),
+      .padding(padding),
     content = content,
-    horizontalArrangement = Arrangement.spacedBy(16.dp),
+    horizontalArrangement = Arrangement.spacedBy(spacing),
     verticalAlignment = Alignment.CenterVertically
   )
 
 @Composable
 fun DialogButtonsColumn(
   spacing: Dp = Distance.small,
+  padding: PaddingValues = PaddingValues(all = Distance.default),
   content: @Composable ColumnScope.() -> Unit
 ) =
   Column(
     modifier = Modifier
       .fillMaxWidth()
-      .padding(all = dimensionResource(id = R.dimen.distance_default)),
+      .padding(padding),
     content = content,
     verticalArrangement = Arrangement.spacedBy(spacing),
     horizontalAlignment = Alignment.CenterHorizontally
   )
 
 @Composable
-fun DialogDoubleButtons(
+fun DialogButtons(
   onNegativeClick: () -> Unit,
   onPositiveClick: () -> Unit,
   processing: Boolean = false,
   positiveEnabled: Boolean = true,
   @StringRes negativeTextRes: Int = R.string.cancel,
-  @StringRes positiveTextRes: Int = R.string.ok
-) =
-  DialogButtonsRow {
-    OutlinedButton(
-      onClick = onNegativeClick,
-      text = stringResource(id = negativeTextRes),
-      modifier = Modifier.weight(1f),
-      enabled = processing.not()
-    )
+  @StringRes positiveTextRes: Int = R.string.ok,
+  padding: PaddingValues = PaddingValues(all = Distance.default)
+) {
+  if (LocalConfiguration.current.isPhoneLandscape) {
+    DialogButtonsRow(padding = padding) {
+      DialogNegativeButton(
+        onClick = onNegativeClick,
+        modifier = Modifier.weight(1f),
+        enabled = !processing,
+        textRes = negativeTextRes
+      )
 
-    if (processing) {
-      Box(modifier = Modifier.weight(1f)) {
-        CircularProgressIndicator(
-          modifier = Modifier
-            .align(Alignment.Center)
-            .size(32.dp)
+      if (processing) {
+        Box(modifier = Modifier.weight(1f)) {
+          CircularProgressIndicator(
+            modifier = Modifier
+              .align(Alignment.Center)
+              .size(32.dp)
+          )
+        }
+      } else {
+        DialogPositiveButton(
+          onClick = onPositiveClick,
+          modifier = Modifier.weight(1f),
+          enabled = positiveEnabled,
+          textRes = positiveTextRes
         )
       }
-    } else {
-      Button(
-        onClick = onPositiveClick,
-        text = stringResource(id = positiveTextRes),
-        enabled = positiveEnabled,
-        modifier = Modifier.weight(1f)
+    }
+  } else {
+    DialogButtonsColumn(padding = padding) {
+      if (processing) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+          CircularProgressIndicator(
+            modifier = Modifier
+              .align(Alignment.Center)
+              .size(32.dp)
+          )
+        }
+      } else {
+        DialogPositiveButton(
+          onClick = onPositiveClick,
+          modifier = Modifier.fillMaxWidth(),
+          enabled = positiveEnabled,
+          textRes = positiveTextRes
+        )
+      }
+
+      DialogNegativeButton(
+        onClick = onNegativeClick,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !processing,
+        textRes = negativeTextRes
       )
     }
   }
+}
+
+@Composable
+fun DialogNegativeButton(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  @StringRes textRes: Int = R.string.cancel,
+) =
+  OutlinedButton(
+    onClick = onClick,
+    text = stringResource(id = textRes).ucFirst(),
+    modifier = modifier,
+    enabled = enabled,
+    singleLine = true
+  )
+
+@Composable
+fun DialogPositiveButton(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  @StringRes textRes: Int = R.string.ok
+) =
+  Button(
+    onClick = onClick,
+    text = stringResource(id = textRes).ucFirst(),
+    enabled = enabled,
+    modifier = modifier,
+    singleLine = true,
+    textOverflow = TextOverflow.Ellipsis
+  )

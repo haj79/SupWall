@@ -100,7 +100,7 @@ abstract class WidgetCommandWorkerBase(
   protected abstract fun valueWithUnit(): Boolean
 
   private fun performUpdate(widgetIds: IntArray, isManualUpdate: Boolean): Result {
-    isManualUpdate.forTrue { vibrationHelper.vibrate() }
+    isManualUpdate.forTrue { vibrationHelper.widgetVibrate() }
 
     if (!ensureNetworkAvailable()) {
       Timber.d("Widget update skipped because of unavailable network (widgetIds: $widgetIds)")
@@ -177,8 +177,6 @@ abstract class WidgetCommandWorkerBase(
       showToastLong(R.string.widget_command_no_connection)
       return Result.failure()
     }
-
-    vibrationHelper.vibrate()
 
     return performAction(widgetAction, configuration)
   }
@@ -262,6 +260,8 @@ abstract class WidgetCommandWorkerBase(
 
   private fun handleUpdateResult(result: SingleCall.Result, configuration: WidgetConfiguration) =
     when (result) {
+      SingleCall.Result.LocalNetworkPermissionNeeded ->
+        showToast(applicationContext.getString(R.string.local_network_permission_settings_message), Toast.LENGTH_LONG)
       is SingleCall.Result.AccessError ->
         showToast(
           applicationContext.resources.getString(R.string.widget_command_no_access, result.code),

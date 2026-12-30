@@ -105,7 +105,7 @@
   <string name="wizard_iodevice_notfound">Δεν βρέθηκε καμία συσκευή! Βεβαιωθείτε ότι η συσκευή την οποία θέλετε να ρυθμίσετε βρίσκετε στη λειτουργία διαμόρφωσης και στη συνέχεια προσπαθήστε ξανά. ΣΗΜΑΝΤΙΚΟ - Ορισμένες εκδόσεις του Android απαιτούν ενεργοποίηση του GPS προτού να επιτρέψουν στην εφαρμογή την αναζήτηση στο δίκτυο Wi-Fi, οπότε βεβαιωθείτε αν έχετε ενεργοποιημένο το GPS.</string>
 
 
-  <string name="wizard_done">Η διαμόρφωση της συσκευής ολοκληρώθηκε με επιτυχία :)</string>
+  <string name="wizard_done">Οι ρυθμίσεις μεταφέρθηκαν στη συσκευή I/O.</string>
   <string name="wizard_iodev_data">Τα στοιχεία της συσκευής</string>
   <string name="wizard_iodev_name">Ονομασία</string>
   <string name="wizard_iodev_laststate">Προηγούμενη κατάσταση</string>
@@ -373,7 +373,7 @@
   <string name="dgf_too_long_operation_warning">Τμήματα του γυαλιού εκτίθενται για περισσότερο από 20 ώρες, γεγονός που μπορεί να επηρεάσει αρνητικά τη διάρκεια ζωής τους. Συνιστάται η κάλυψη όλων των τμημάτων για τουλάχιστον 4 ώρες προκειμένου να αναγεννηθούν.</string>
   <string name="dgf_planned_regeneration_in_progress">Η προγραμματισμένη αναγέννηση βρίσκεται σε εξέλιξη.</string>
   <string name="dgf_regeneration_after20h">Η αναγέννηση βρίσκεται σε εξέλιξη μετά από 20 ώρες εργασίας.</string>
-  <string name="wizard_done_explentations">Εάν η συσκευή σας δεν εμφανίζεται στην εφαρμογή, επαναλάβετε αυτήν τη διαδικασία προσθήκης ξανά και διαβάστε την ενότητα \"Προηγούμενη κατάσταση\" που εμφανίζεται παραπάνω. Περιέχει πληροφορίες για να προσδιορίσετε γιατί η συσκευή δεν συνδέθηκε στο διακομιστή. Το μήνυμα \"Το SSID δεν βρέθηκε\" σημαίνει ότι το όνομα δικτύου Wi-Fi 2,4 GHz που εισαγάγατε δεν βρέθηκε ή το δίκτυο είναι εκτός εμβέλειας.</string>
+  <string name="wizard_done_explentations">Εάν η συσκευή σας δεν εμφανίζεται στην εφαρμογή, εκτελέστε ξανά τον οδηγό προσθήκης συσκευής και διαβάστε την «Προηγούμενη κατάσταση» που εμφανίζεται παραπάνω. Περιέχει πληροφορίες που βοηθούν να προσδιορίσετε γιατί η συσκευή δεν συνδέθηκε στον διακομιστή. Το μήνυμα «SSID not found» σημαίνει ότι το επιλεγμένο δίκτυο Wi-Fi 2,4 GHz είναι εκτός εμβέλειας ή ότι το όνομά του είναι λανθασμένο.</string>
   <string name="incorrect_password">Λανθασμένος κωδικός πρόσβασης</string>
   <string name="channel_name">Όνομα καναλιού</string>
   <string name="incorrect_email_or_password">Λάθος διεύθυνση ηλεκτρονικού ταχυδρομείου ή κωδικός πρόσβασης</string>
@@ -465,6 +465,14 @@
   <string name="settings_notifications">Ειδοποιήσεις</string>
   <string name="settings_localization">Τοποθεσία (ακριβής)</string>
   <string name="settings_permissions">Δικαιώματα</string>
+  <string name="settings_local_network">Τοπικό δίκτυο</string>
+  <string name="settings_appearance">Εμφάνιση</string>
+  <string name="settings_channel_list">Λίστα καναλιών</string>
+  <string name="settings_security">Ασφάλεια</string>
+  <string name="settings_integrations">Ενσωματώσεις</string>
+  <string name="settings_channel_height_compact">Συμπαγές</string>
+  <string name="settings_channel_height_standard">Τυπικό</string>
+  <string name="settings_channel_height_large">Μεγάλο</string>
 
   <string name="details_general">Γενικά</string>
   <string name="details_schedule">Εβδομάδα</string>
@@ -474,6 +482,7 @@
   <string name="details_history">Ιστορία</string>
   <string name="details_timer_wrong_time">Ο χρόνος πρέπει να είναι μεγαλύτερος από 0</string>
   <string name="details_timer_text">Καθορίστε την ώρα που θα πρέπει να είναι η συσκευή:</string>
+  <string name="details_timer_disabled_forced_mode">Ο χρονοδιακόπτης αντίστροφης μέτρησης είναι απενεργοποιημένος στη λειτουργία αναγκαστικής ενεργοποίησης/απενεργοποίησης</string>
   <string name="details_timer_turn_on_for">Ενεργοποιημένο</string>
   <string name="details_timer_turn_off_for">Απενεργοποιημένο</string>
   <string name="details_timer_info">Η συσκευή θα είναι  %1$s %2$s, και στη συνέχεια θα %3$s</string>
@@ -518,11 +527,11 @@
   <string name="thermostat_thermometer_error">Σφάλμα ανάγνωσης θερμοκρασίας</string>
   <string name="thermostat_clock_error">Σφάλμα ρολογιού</string>
   <string name="channel_not_supported">Μη υποστηριζόμενη λειτουργία</string>
-  <string name="thermostat_detail_program_current">Τρέχον:</string>
-  <string name="thermostat_detail_program_next">Επόμενο:</string>
+  <string name="program_info_current">Τρέχον:</string>
+  <string name="program_info_next">Επόμενο:</string>
   <string name="time_just_minutes">%1$d λεπτά</string>
   <string name="time_hours_and_minutes">%1$d ώρες %2$d λεπτά</string>
-  <string name="thermostat_detail_program_time">μέσω %1$s</string>
+  <string name="program_info_time">μέσω %1$s</string>
 
   <string name="history_range_label">Περιοχή</string>
   <string name="history_range_current_day">Ημέρα</string>
@@ -598,6 +607,11 @@
   <string name="shading_system_extension">Επέκταση:</string>
   <string name="status_initializing">Θέση σε λειτουργία…</string>
   <string name="status_try_again">Δοκιμάστε ξανά</string>
+  <string name="status_lock_settings_unavailable">Δεν ήταν δυνατή η ανάγνωση των δεδομένων που απαιτούνται για την εκκίνηση της εφαρμογής. Αν το πρόβλημα παρουσιαστεί ξανά, επανεκκινήστε το τηλέφωνό σας.</string>
+  <string name="status_local_network_permission_needed">Επιτρέψτε την πρόσβαση στο τοπικό δίκτυο για να συνδεθείτε σε αυτόν τον διακομιστή SUPLA.</string>
+  <string name="status_allow_local_network">Να επιτρέπεται η πρόσβαση στο τοπικό δίκτυο</string>
+  <string name="status_open_app_settings">Άνοιγμα ρυθμίσεων εφαρμογής</string>
+  <string name="local_network_permission_settings_message">Λείπει η άδεια πρόσβασης. Ελέγξτε το προφίλ σας στην εφαρμογή SUPLA!</string>
   <string name="lock_screen_hello">Καλώς ήρθατε πίσω!</string>
   <string name="lock_screen_enter_pin">Εισαγωγή ΡΙΝ</string>
   <string name="pin_setup_header">Ορίστε το PIN σας</string>
@@ -643,6 +657,7 @@
   <string name="channel_caption_pump_switch">Διακόπτης αντλίας</string>
   <string name="channel_caption_heat_or_cold_sourc_switch">Διακόπτης πηγής θερμότητας ή κρύου</string>
   <string name="details_list">Λίστα</string>
+  <string name="details_buttons">Κουμπιά</string>
   <string name="thermostat_detail_main_thermostat">Κύριος θερμοστάτης</string>
   <string name="thermostat_detail_other_thermostats">Εξαρτώμενοι θερμοστάτες</string>
   <string name="thermostat_battery_cover_open">Το κάλυμμα της μπαταρίας είναι ανοιχτό</string>
@@ -658,7 +673,6 @@
   <string name="channel_btn_stop">Σταμάτημα</string>
   <string name="android_auto_action">Ενέργεια: %1$s</string>
   <string name="android_auto_empty_header">Απαιτείται διαμόρφωση</string>
-  <string name="android_auto_empty_refresh">Ανανέωση</string>
   <string name="android_auto_empty_message">Ρυθμίστε το Android Auto στην εφαρμογή SUPLA μόνο όταν το όχημα είναι σταθμευμένο.</string>
   <string name="add_wizard_step_1_qr_info"><![CDATA[Εάν έχετε κωδικό QR, χρησιμοποιήστε τον σαρωτή. Για συσκευές χωρίς κωδικό QR, πατήστε <b>Επόμενο</b> για να συνεχίσετε.]]></string>
   <string name="add_wizard_network_name">Όνομα δικτύου</string>
@@ -673,6 +687,8 @@
   <string name="add_wizard_network_manual_connect">Συνδέθηκα χειροκίνητα στο δίκτυο, συνεχίστε.</string>
   <string name="add_wizard_add_more">Πρόσθεσε κι άλλα</string>
   <string name="add_wizard_repeat">Προσπάθησε ξανά</string>
+  <string name="add_wizard_location_permission_needed">Επιτρέψτε την πρόσβαση στην ακριβή τοποθεσία, ώστε η SUPLA να μπορεί να αναγνωρίζει δίκτυα Wi-Fi κατά τη διαμόρφωση.</string>
+  <string name="add_wizard_local_network_permission_needed">Επιτρέψτε την πρόσβαση στο τοπικό δίκτυο, ώστε η SUPLA να μπορεί να συνδεθεί στη συσκευή κατά τη διαμόρφωση.</string>
   <string name="add_wizard_password_clarification">Η εγγραφή νέων συσκευών στο Cloud είναι απενεργοποιημένη. Ενεργοποιήστε την χειροκίνητα ή δώστε τον κωδικό πρόσβασης του λογαριασμού σας για να την ενεργοποιήσει αυτόματα ο οδηγός κατά την εγγραφή νέων συσκευών.</string>
   <string name="add_wizard_password_rules">Ο κωδικός πρόσβασης πρέπει να έχει μήκος τουλάχιστον 8 χαρακτήρες και να περιέχει τουλάχιστον ένα κεφαλαίο, ένα πεζό γράμμα και έναν αριθμό.</string>
   <string name="add_wizard_password_set_title">Ορισμός κωδικού πρόσβασης συσκευής</string>
@@ -747,6 +763,20 @@
 
   <string name="menu_nfc">NFC</string>
   <string name="settings_nfc_label">NFC</string>
+  <string name="schedules_list_title">Χρονοδιαγράμματα</string>
+  <string name="schedule_name">Όνομα προγράμματος</string>
+  <string name="schedule_default_caption">Πρόγραμμα ID%1$s</string>
+  <string name="schedule_last_execution">Τελευταία εκτέλεση: %1$s</string>
+  <string name="schedule_next_execution">Επόμενη εκτέλεση: %1$s</string>
+  <string name="schedules_login_required">Απαιτείται σύνδεση</string>
+  <string name="schedule_change_error_device_disabled">Δεν είναι δυνατή η αλλαγή της κατάστασης του προγράμματος επειδή η συσκευή είναι απενεργοποιημένη.</string>
+  <string name="schedule_change_error_no_upcoming_execution">Το πρόγραμμα δεν έχει προγραμματισμένη επόμενη εκτέλεση. Ελέγξτε τις ημερομηνίες έναρξης και λήξης.</string>
+  <string name="schedule_change_error_invalid_timing">Ο κανόνας επανάληψης ή η ημερομηνία εκτέλεσης του προγράμματος δεν είναι έγκυρα. Ελέγξτε τις ρυθμίσεις του.</string>
+  <string name="schedule_change_error_invalid_configuration">Η διαμόρφωση ή η ενέργεια του προγράμματος δεν είναι έγκυρη. Ελέγξτε τις ρυθμίσεις του.</string>
+  <string name="schedule_change_error_forbidden">Δεν έχετε δικαίωμα να αλλάξετε αυτό το πρόγραμμα.</string>
+  <string name="schedule_change_error_not_found">Αυτό το πρόγραμμα ή η συσκευή του δεν είναι πλέον διαθέσιμα. Ανανεώστε τη λίστα και δοκιμάστε ξανά.</string>
+  <string name="schedule_change_error_valve_manually_closed">Αυτή η βαλβίδα έκλεισε χειροκίνητα. Ανοίξτε τη χειροκίνητα πριν δοκιμάσετε ξανά.</string>
+  <string name="schedule_change_error_generic">Δεν ήταν δυνατή η αλλαγή της κατάστασης του προγράμματος. Δοκιμάστε ξανά.</string>
   <string name="nfc_list_add">Προσθήκη ετικέτας NFC</string>
   <string name="edit_nfc_tag_name">Όνομα ετικέτας</string>
   <string name="call_nfc_action_calling">Εκτέλεση ενέργειας</string>
@@ -829,6 +859,21 @@
   <string name="general_search">Αναζήτηση</string>
   <string name="general_open_drawer">Άνοιγμα μενού</string>
   <string name="general_back">Πίσω</string>
+  <string name="general_lock">Κλείδωμα</string>
+  <string name="general_unlock">Ξεκλείδωμα</string>
+  <string name="general_locked">Κλειδωμένο</string>
+  <string name="general_unlocked">Ξεκλειδωμένο</string>
+  <string name="at_allow_temporary_unlock">Να επιτρέπεται το προσωρινό ξεκλείδωμα</string>
+  <string name="at_locked_temporary_unlock_allowed">Κλειδωμένο (προσωρινό ξεκλείδωμα)</string>
+  <string name="action_trigger_schedule_temporary_unlock_duration">Διάρκεια προσωρινού ξεκλειδώματος</string>
+  <string name="action_trigger_schedule_default_temporary_unlock_duration">Προεπιλογή</string>
+  <string name="action_trigger_schedule_other_temporary_unlock_duration">Προσαρμοσμένο</string>
+  <string name="action_trigger_schedule_button_mode">Λειτουργία κουμπιού</string>
+  <string name="action_trigger_unlock_dialog_title">Ξεκλείδωμα κουμπιού</string>
+  <string name="action_trigger_unlock_temporarily">Προσωρινό ξεκλείδωμα</string>
+  <string name="action_trigger_temporary_unlocked">προσωρινά ξεκλείδωτο</string>
+  <string name="channel_caption_action_trigger">Κουμπί</string>
+  <string name="action_trigger_list_related_title">Σχετικά κουμπιά</string>
   <string name="toolbar_search_hint">Πληκτρολογήστε τουλάχιστον 2 χαρακτήρες…</string>
   <string name="details_timer_select_program">Επιλέξτε πρόγραμμα</string>
   <string name="details_recuperator_ventilation">Αερισμός</string>
@@ -845,7 +890,7 @@
   <string name="general_current_day">Τρέχουσα ημέρα</string>
   <string name="general_current_month">Τρέχων μήνας</string>
   <string name="general_current_week">Τρέχουσα εβδομάδα</string>
-  <string name="impulse_counter_settings_counter_status">Τρέχουσα ένδειξη μετρητή</string>
+  <string name="impulse_counter_settings_counter_status">Ένδειξη μετρητή</string>
   <string name="general_current_year">Τρέχον έτος</string>
   <string name="details_em_on_list_balance">Μέθοδος εξισορρόπησης ενέργειας</string>
   <string name="details_em_on_list_value">Εύρος δεδομένων</string>
@@ -858,4 +903,37 @@
   <string name="wizard_result_certificate_pin_mismatch">Το πιστοποιητικό της συσκευής διαφέρει από το αναμενόμενο. Ενημερώστε την εφαρμογή και το λογισμικό της συσκευής και δοκιμάστε ξανά.</string>
   <string name="wizard_result_certificate_unsupported_security">Η συσκευή χρησιμοποιεί μη υποστηριζόμενες ρυθμίσεις ασφαλείας. Ενημερώστε το λογισμικό της συσκευής και δοκιμάστε ξανά.</string>
   <string name="wizard_result_certificate_different_names">Η συσκευή έχει λανθασμένο πιστοποιητικό - τα ονόματα δεν ταιριάζουν (πιστοποιητικό: %1$s, συσκευή: %2$s)</string>
+  <string name="schedule_program_default">Προεπιλογή</string>
+  <string name="schedule_program_turn_on_seconds">Ενεργοποίηση για %1$ds</string>
+  <string name="schedule_program_turn_off_seconds">Απενεργοποίηση για %1$ds</string>
+  <string name="schedule_program_cycle">Κύκλος</string>
+  <string name="schedule_program_force_on">Εξαναγκασμός ON</string>
+  <string name="schedule_program_force_off">Εξαναγκασμός OFF</string>
+  <string name="relay_schedule_program_operation_type">Τύπος λειτουργίας</string>
+  <string name="relay_schedule_program_mode_start_on">Ενεργοποίηση μία φορά</string>
+  <string name="relay_schedule_program_mode_start_off">Απενεργοποίηση μία φορά</string>
+  <string name="relay_schedule_program_mode_forced_on">Εξαναγκασμένη ενεργοποίηση</string>
+  <string name="relay_schedule_program_mode_forced_off">Εξαναγκασμένη απενεργοποίηση</string>
+  <string name="relay_schedule_program_mode_automatic">Αυτόματα</string>
+  <string name="relay_schedule_program_first_duration">Πρώτη διάρκεια (%1$s)</string>
+  <string name="relay_schedule_program_second_duration">Δεύτερη διάρκεια (%1$s)</string>
+  <string name="channel_current_state_left">Απομένει: %1$s (%2$d δευτ.)</string>
+  <string name="binary_sensor_state_opened">ανοιχτό</string>
+  <string name="binary_sensor_state_closed">κλειστό</string>
+  <string name="binary_sensor_state_flood_detected">εντοπίστηκε πλημμύρα</string>
+  <string name="binary_sensor_state_no_flood">δεν υπάρχει πλημμύρα</string>
+  <string name="binary_sensor_state_no_motion">χωρίς κίνηση</string>
+  <string name="binary_sensor_state_motion_detected">εντοπίστηκε κίνηση</string>
+  <string name="binary_sensor_state_threat_detected">εντοπίστηκε κίνδυνος</string>
+  <string name="binary_sensor_state_no_alarm">χωρίς συναγερμό</string>
+  <string name="binary_sensor_state_armed">οπλισμένο</string>
+  <string name="binary_sensor_state_disarmed">αφοπλισμένο</string>
+  <string name="binary_sensor_state_mail_present">υπάρχει αλληλογραφία</string>
+  <string name="binary_sensor_state_no_mail">δεν υπάρχει αλληλογραφία</string>
+  <string name="binary_sensor_state_card_present">υπάρχει κάρτα</string>
+  <string name="binary_sensor_state_no_card">δεν υπάρχει κάρτα</string>
+  <string name="binary_sensor_state_level_reached">επιτεύχθηκε το επίπεδο</string>
+  <string name="binary_sensor_state_level_not_reached">δεν επιτεύχθηκε το επίπεδο</string>
+  <string name="binary_sensor_state_active">ενεργό</string>
+  <string name="binary_sensor_state_inactive">ανενεργό</string>
 </resources>

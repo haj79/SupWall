@@ -1,8 +1,4 @@
 package org.supla.android.core.branding
-
-import org.supla.android.R
-import org.supla.android.ui.AppBar
-
 /*
 Copyright (C) AC SOFTWARE SP. Z O.O.
 
@@ -21,6 +17,8 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
+import org.supla.android.R
+
 object Configuration {
   object Menu {
     const val DEVICES_OPTION_VISIBLE = true
@@ -38,7 +36,7 @@ object Configuration {
   }
 
   object Toolbar {
-    val LOGO_INSTEAD_OFF_APP_NAME: AppBar.Title? = null
+    val LOGO_INSTEAD_OFF_APP_NAME: Boolean = false
   }
 
   object About {

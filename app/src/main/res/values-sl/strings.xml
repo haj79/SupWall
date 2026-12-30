@@ -105,7 +105,7 @@
   <string name="wizard_iodevice_notfound">Ni najdenih naprav! Prepričajte se, da je naprava, ki jo želite konfigurirati, v konfiguracijskem načinu in poskusite znova. POMEMBNO - Nekatere različice Androida zahtevajo, da je vklopljen GPS, kar aplikacijam omogoča iskanje po omrežju Wi-Fi, zato preverite tudi, ali je vklopljen GPS.</string>
 
 
-  <string name="wizard_done">Konfiguracija naprave je bila uspešna :)</string>
+  <string name="wizard_done">Nastavitve so bile prenesene na napravo I/O.</string>
     <string name="wizard_iodev_data">Podatki o napravi</string>
   <string name="wizard_iodev_name">Ime</string>
   <string name="wizard_iodev_laststate">Prejšnji status</string>
@@ -373,7 +373,7 @@
   <string name="dgf_too_long_operation_warning">Stekleni deli so izpostavljeni več kot 20 ur, kar lahko negativno vpliva na njihovo življenjsko dobo. Priporočljivo je, da vse dele prekrijete za najmanj 4 ure, da se obnovijo.</string>
   <string name="dgf_planned_regeneration_in_progress">Načrtovana obnova je v teku.</string>
   <string name="dgf_regeneration_after20h">Obnova je v teku po 20 urah dela.</string>
-  <string name="wizard_done_explentations">Če se naprava ne prikaže v aplikaciji, ponovite ta postopek dodajanja še enkrat in preberite \"Prejšnje stanje\", prikazano zgoraj. Vsebuje informacije, na podlagi katerih je mogoče ugotoviti, zakaj naprava ni vzpostavila povezave s strežnikom. Sporočilo »SSID not found« pomeni, da vnesenega imena 2,4 GHz Wi-Fi omrežja ni bilo mogoče najti ali pa je omrežje izven dosega.</string>
+  <string name="wizard_done_explentations">Če se naprava ne prikaže v aplikaciji, znova zaženite čarovnika za dodajanje naprave in preberite zgoraj prikazano »Prejšnje stanje«. Vsebuje informacije, ki pomagajo ugotoviti, zakaj se naprava ni mogla povezati s strežnikom. Sporočilo »SSID not found« pomeni, da je izbrano omrežje Wi-Fi 2,4 GHz zunaj dosega ali pa je ime omrežja napačno.</string>
   <string name="incorrect_email_or_password">Napačen e-naslov ali geslo</string>
   <string name="incorrect_password">Napačno geslo</string>
   <string name="channel_name">Ime kanala</string>
@@ -467,6 +467,14 @@
   <string name="settings_notifications">Obvestila</string>
   <string name="settings_localization">Lokacija (točna)</string>
   <string name="settings_permissions">Dovoljenja</string>
+  <string name="settings_local_network">Lokalno omrežje</string>
+  <string name="settings_appearance">Videz</string>
+  <string name="settings_channel_list">Seznam kanalov</string>
+  <string name="settings_security">Varnost</string>
+  <string name="settings_integrations">Integracije</string>
+  <string name="settings_channel_height_compact">Kompaktno</string>
+  <string name="settings_channel_height_standard">Standardno</string>
+  <string name="settings_channel_height_large">Veliko</string>
 
   <string name="details_general">Splošno</string>
   <string name="details_schedule">Teden</string>
@@ -476,6 +484,7 @@
   <string name="details_history">Zgodovina</string>
   <string name="details_timer_wrong_time">Čas mora biti večji od 0</string>
   <string name="details_timer_text">Določite čas, ko naj bo naprava:</string>
+  <string name="details_timer_disabled_forced_mode">Odštevalnik časa je onemogočen v načinu prisilnega vklopa/izklopa.</string>
   <string name="details_timer_turn_on_for">Vklopljena</string>
   <string name="details_timer_turn_off_for">Izklopljena</string>
   <string name="details_timer_info">Naprava bo %1$s  %2$s, nato pa bo %3$s</string>
@@ -520,11 +529,11 @@
   <string name="thermostat_thermometer_error">Napaka pri odčitavanju temperature</string>
   <string name="thermostat_clock_error">Napaka ure</string>
   <string name="channel_not_supported">Nepodprta funkcija</string>
-  <string name="thermostat_detail_program_current">Trenutno:</string>
-  <string name="thermostat_detail_program_next">Naslednje:</string>
+  <string name="program_info_current">Trenutno:</string>
+  <string name="program_info_next">Naslednje:</string>
   <string name="time_just_minutes">%1$d min.</string>
   <string name="time_hours_and_minutes">%1$d ur %2$d min.</string>
-  <string name="thermostat_detail_program_time">prek %1$s</string>
+  <string name="program_info_time">prek %1$s</string>
 
   <string name="history_range_label">Območje</string>
   <string name="history_range_current_day">Dan</string>
@@ -600,6 +609,11 @@
   <string name="shading_system_extension">Razvijanje:</string>
   <string name="status_initializing">Prižiganje…</string>
   <string name="status_try_again">Poskusi ponovno</string>
+  <string name="status_lock_settings_unavailable">Podatkov, potrebnih za zagon aplikacije, ni bilo mogoče prebrati. Če se težava ponovi, znova zaženi telefon.</string>
+  <string name="status_local_network_permission_needed">Dovoli dostop do lokalnega omrežja, da se povežeš s tem strežnikom SUPLA.</string>
+  <string name="status_allow_local_network">Dovoli dostop do lokalnega omrežja</string>
+  <string name="status_open_app_settings">Odpri nastavitve aplikacije</string>
+  <string name="local_network_permission_settings_message">Manjka dovoljenje. Preverite svoj profil v aplikaciji SUPLA!</string>
   <string name="lock_screen_hello">Dobrodošli nazaj!</string>
   <string name="lock_screen_enter_pin">Vnesite kodo PIN</string>
   <string name="pin_setup_header">Opredelite svojo kodo PIN</string>
@@ -645,6 +659,7 @@
   <string name="channel_caption_pump_switch">Stikalo črpalke</string>
   <string name="channel_caption_heat_or_cold_sourc_switch">Stikalo za vir toplote ali hladu</string>
   <string name="details_list">Seznam</string>
+  <string name="details_buttons">Gumbi</string>
   <string name="thermostat_detail_main_thermostat">Glavni termostat</string>
   <string name="thermostat_detail_other_thermostats">Odvisni termostati</string>
   <string name="thermostat_battery_cover_open">Odprt pokrov baterije</string>
@@ -659,7 +674,6 @@
   <string name="channel_btn_stop">Ustavi</string>
   <string name="android_auto_action">Dejanje: %1$s</string>
   <string name="android_auto_empty_header">Zahtevana je konfiguracija</string>
-  <string name="android_auto_empty_refresh">Osveži</string>
   <string name="android_auto_empty_message">Android Auto v aplikaciji SUPLA nastavite le, ko je avto parkiran.</string>
   <string name="add_wizard_step_1_qr_info"><![CDATA[Če imate QR kodo, uporabite skener. Za naprave brez QR kode pritisnite <b>Naprej</b> za nadaljevanje.]]></string>
   <string name="add_wizard_network_name">Ime omrežja</string>
@@ -674,6 +688,8 @@
   <string name="add_wizard_network_manual_connect">Ročno sem se povezal z omrežjem, nadaljujte.</string>
   <string name="add_wizard_add_more">Dodaj več</string>
   <string name="add_wizard_repeat">Poskusite znova</string>
+  <string name="add_wizard_location_permission_needed">Dovolite dostop do natančne lokacije, da lahko SUPLA med nastavitvijo prepozna omrežja Wi-Fi.</string>
+  <string name="add_wizard_local_network_permission_needed">Dovolite dostop do lokalnega omrežja, da se lahko SUPLA med nastavitvijo poveže z napravo.</string>
   <string name="add_wizard_password_clarification">Registracija novih naprav v oblaku je onemogočena. Omogočite jo ročno ali vnesite geslo svojega računa, da jo čarovnik samodejno omogoči med registracijo novih naprav.</string>
   <string name="add_wizard_password_rules">Geslo mora biti dolgo vsaj 8 znakov in vsebovati vsaj eno veliko, eno malo črko in eno številko.</string>
   <string name="add_wizard_password_set_title">Nastavi geslo naprave</string>
@@ -754,6 +770,20 @@
 
   <string name="menu_nfc">NFC</string>
   <string name="settings_nfc_label">NFC</string>
+  <string name="schedules_list_title">Urniki</string>
+  <string name="schedule_name">Ime urnika</string>
+  <string name="schedule_default_caption">Urnik ID%1$s</string>
+  <string name="schedule_last_execution">Zadnja izvedba: %1$s</string>
+  <string name="schedule_next_execution">Naslednja izvedba: %1$s</string>
+  <string name="schedules_login_required">Potrebna je prijava</string>
+  <string name="schedule_change_error_device_disabled">Stanja urnika ni mogoče spremeniti, ker je naprava izklopljena.</string>
+  <string name="schedule_change_error_no_upcoming_execution">Urnik nima načrtovanih prihodnjih izvedb. Preverite začetni in končni datum.</string>
+  <string name="schedule_change_error_invalid_timing">Pravilo ponavljanja ali datum izvedbe urnika ni veljaven. Preverite nastavitve urnika.</string>
+  <string name="schedule_change_error_invalid_configuration">Konfiguracija ali dejanje urnika ni veljavno. Preverite nastavitve.</string>
+  <string name="schedule_change_error_forbidden">Nimate dovoljenja za spreminjanje tega urnika.</string>
+  <string name="schedule_change_error_not_found">Ta urnik ali njegova naprava ni več na voljo. Osvežite seznam in poskusite znova.</string>
+  <string name="schedule_change_error_valve_manually_closed">Ta ventil je bil zaprt ročno. Preden poskusite znova, ga odprite ročno.</string>
+  <string name="schedule_change_error_generic">Stanja urnika ni bilo mogoče spremeniti. Poskusite znova.</string>
   <string name="nfc_list_add">Dodaj oznako NFC</string>
   <string name="edit_nfc_tag_name">Ime oznake</string>
   <string name="call_nfc_action_calling">Izvajanje dejanja</string>
@@ -836,6 +866,21 @@
   <string name="general_search">Iskanje</string>
   <string name="general_open_drawer">Odpri meni</string>
   <string name="general_back">Nazaj</string>
+  <string name="general_lock">Zakleni</string>
+  <string name="general_unlock">Odkleni</string>
+  <string name="general_locked">Zaklenjeno</string>
+  <string name="general_unlocked">Odklenjeno</string>
+  <string name="at_allow_temporary_unlock">Dovoli začasno odklepanje</string>
+  <string name="at_locked_temporary_unlock_allowed">Zaklenjeno (začasno odklepanje)</string>
+  <string name="action_trigger_schedule_temporary_unlock_duration">Trajanje začasnega odklepanja</string>
+  <string name="action_trigger_schedule_default_temporary_unlock_duration">Privzeto</string>
+  <string name="action_trigger_schedule_other_temporary_unlock_duration">Po meri</string>
+  <string name="action_trigger_schedule_button_mode">Način gumba</string>
+  <string name="action_trigger_unlock_dialog_title">Odkleni gumb</string>
+  <string name="action_trigger_unlock_temporarily">Začasno odkleni</string>
+  <string name="action_trigger_temporary_unlocked">začasno odklenjeno</string>
+  <string name="channel_caption_action_trigger">Gumb</string>
+  <string name="action_trigger_list_related_title">Povezani gumbi</string>
   <string name="toolbar_search_hint">Vnesite vsaj 2 znaka…</string>
   <string name="details_timer_select_program">Izberite program</string>
   <string name="details_recuperator_ventilation">Prezračevanje</string>
@@ -852,7 +897,7 @@
   <string name="general_current_day">Trenutni dan</string>
   <string name="general_current_month">Trenutni mesec</string>
   <string name="general_current_week">Trenutni teden</string>
-  <string name="impulse_counter_settings_counter_status">Trenutno stanje števca</string>
+  <string name="impulse_counter_settings_counter_status">Odčitek števca</string>
   <string name="general_current_year">Trenutno leto</string>
   <string name="details_em_on_list_balance">Metoda uravnoteženja energije</string>
   <string name="details_em_on_list_value">Obseg podatkov</string>
@@ -865,4 +910,37 @@
   <string name="wizard_result_certificate_pin_mismatch">Potrdilo naprave se razlikuje od pričakovanega. Posodobite aplikacijo in programsko opremo naprave, nato poskusite znova.</string>
   <string name="wizard_result_certificate_unsupported_security">Naprava uporablja nepodprte varnostne nastavitve. Posodobite programsko opremo naprave in poskusite znova.</string>
   <string name="wizard_result_certificate_different_names">Naprava ima napačno potrdilo - imena se ne ujemajo (potrdilo: %1$s, naprava: %2$s)</string>
+  <string name="schedule_program_default">Privzeto</string>
+  <string name="schedule_program_turn_on_seconds">Vklopi za %1$ds</string>
+  <string name="schedule_program_turn_off_seconds">Izklopi za %1$ds</string>
+  <string name="schedule_program_cycle">Cikel</string>
+  <string name="schedule_program_force_on">Prisili VKLOP</string>
+  <string name="schedule_program_force_off">Prisili IZKLOP</string>
+  <string name="relay_schedule_program_operation_type">Vrsta operacije</string>
+  <string name="relay_schedule_program_mode_start_on">Vklopi enkrat</string>
+  <string name="relay_schedule_program_mode_start_off">Izklopi enkrat</string>
+  <string name="relay_schedule_program_mode_forced_on">Prisilno vklopljeno</string>
+  <string name="relay_schedule_program_mode_forced_off">Prisilno izklopljeno</string>
+  <string name="relay_schedule_program_mode_automatic">Samodejno</string>
+  <string name="relay_schedule_program_first_duration">Prvo trajanje (%1$s)</string>
+  <string name="relay_schedule_program_second_duration">Drugo trajanje (%1$s)</string>
+  <string name="channel_current_state_left">Preostali čas: %1$s (%2$d s)</string>
+  <string name="binary_sensor_state_opened">odprto</string>
+  <string name="binary_sensor_state_closed">zaprto</string>
+  <string name="binary_sensor_state_flood_detected">zaznana poplava</string>
+  <string name="binary_sensor_state_no_flood">ni poplave</string>
+  <string name="binary_sensor_state_no_motion">ni gibanja</string>
+  <string name="binary_sensor_state_motion_detected">zaznano gibanje</string>
+  <string name="binary_sensor_state_threat_detected">zaznana nevarnost</string>
+  <string name="binary_sensor_state_no_alarm">ni alarma</string>
+  <string name="binary_sensor_state_armed">oboroženo</string>
+  <string name="binary_sensor_state_disarmed">razoroženo</string>
+  <string name="binary_sensor_state_mail_present">pošta je prisotna</string>
+  <string name="binary_sensor_state_no_mail">ni pošte</string>
+  <string name="binary_sensor_state_card_present">kartica je prisotna</string>
+  <string name="binary_sensor_state_no_card">ni kartice</string>
+  <string name="binary_sensor_state_level_reached">raven dosežena</string>
+  <string name="binary_sensor_state_level_not_reached">raven ni dosežena</string>
+  <string name="binary_sensor_state_active">aktivno</string>
+  <string name="binary_sensor_state_inactive">neaktivno</string>
 </resources>

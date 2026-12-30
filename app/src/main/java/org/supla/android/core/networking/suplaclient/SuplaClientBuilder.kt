@@ -26,7 +26,6 @@ import org.supla.android.db.room.measurements.MeasurementsDatabase
 import org.supla.android.events.ChannelConfigEventsManager
 import org.supla.android.events.DeviceConfigEventsManager
 import org.supla.android.events.OnlineEventsManager
-import org.supla.android.events.UpdateEventsManager
 import org.supla.android.features.channelscleanup.RemoveHiddenChannelsManager
 import org.supla.android.features.scenescleanup.RemoveHiddenScenesManager
 import org.supla.android.lib.SuplaClient
@@ -56,14 +55,13 @@ import javax.inject.Singleton
 @Singleton
 class SuplaClientBuilder @Inject constructor(private val dependencies: SuplaClientDependencies) {
 
-  fun build(context: Context, oneTimePassword: String?): SuplaClient =
-    SuplaClient(context, oneTimePassword, dependencies)
+  internal fun buildAndStart(context: Context, oneTimePassword: String?): SuplaClientApi =
+    SuplaClient(context, oneTimePassword, dependencies).apply { start() }
 }
 
 @Singleton
 data class SuplaClientDependencies @Inject constructor(
   val profileRepository: ProfileRepository,
-  val updateEventsManager: UpdateEventsManager,
   val channelConfigEventsManager: ChannelConfigEventsManager,
   val deviceConfigEventsManager: DeviceConfigEventsManager,
   val encryptedPreferences: EncryptedPreferences,

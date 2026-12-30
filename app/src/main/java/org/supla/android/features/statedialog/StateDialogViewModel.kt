@@ -34,7 +34,6 @@ import org.supla.android.data.source.ProfileRepository
 import org.supla.android.data.source.local.entity.complex.ChannelDataEntity
 import org.supla.android.data.source.local.entity.complex.shareable
 import org.supla.android.data.source.local.entity.custom.ChannelWithChildren
-import org.supla.android.data.source.remote.channel.SuplaChannelFlag
 import org.supla.android.events.OnlineEventsManager
 import org.supla.android.extensions.subscribeBy
 import org.supla.android.lib.SuplaChannelState
@@ -44,9 +43,10 @@ import org.supla.android.ui.dialogs.AuthorizationDialogState
 import org.supla.android.ui.dialogs.AuthorizationReason
 import org.supla.android.ui.dialogs.authorize.AuthorizationModelState
 import org.supla.android.ui.dialogs.authorize.BaseAuthorizationViewModelScope
-import org.supla.android.usecases.channel.ReadChannelWithChildrenTreeUseCase
+import org.supla.android.usecases.channel.ReadChannelWithChildrenUseCase
 import org.supla.android.usecases.client.AuthorizeUseCase
 import org.supla.android.usecases.client.LoginUseCase
+import org.supla.core.shared.data.model.channel.SuplaChannelFlag
 import org.supla.core.shared.extensions.forTrue
 import org.supla.core.shared.extensions.guardLet
 import org.supla.core.shared.infrastructure.LocalizedString
@@ -62,8 +62,8 @@ private const val REFRESH_INTERVAL_MS = 4000
 
 @HiltViewModel
 class StateDialogViewModel @Inject constructor(
-  private val readChannelWithChildrenTreeUseCase: ReadChannelWithChildrenTreeUseCase,
   private val getChannelDefaultCaptionUseCase: GetChannelDefaultCaptionUseCase,
+  private val readChannelWithChildrenUseCase: ReadChannelWithChildrenUseCase,
   private val onlineEventsManager: OnlineEventsManager,
   private val getCaptionUseCase: GetCaptionUseCase,
   private val dateProvider: DateProvider,
@@ -183,7 +183,7 @@ class StateDialogViewModel @Inject constructor(
 
   fun showDialog(channelRemoteId: Int) {
     subscribe(
-      readChannelWithChildrenTreeUseCase(channelRemoteId).firstElement(),
+      readChannelWithChildrenUseCase(channelRemoteId).firstElement(),
       onSuccess = { showDialog(it.channels) },
       onError = defaultErrorHandler("showDialog($channelRemoteId)")
     )

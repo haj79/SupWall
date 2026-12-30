@@ -23,7 +23,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -85,12 +84,14 @@ import org.supla.android.ui.views.ChannelOfflineView
 import org.supla.android.ui.views.buttons.IconButton
 import org.supla.android.ui.views.card.SummaryCardData
 import org.supla.core.shared.usecase.channel.valueformatter.NO_VALUE_TEXT
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun ElectricityMeterMetricsView(
   state: ElectricityMeterState,
   modifier: Modifier = Modifier,
-  onIntroductionClose: () -> Unit = {}
+  onIntroductionClose: () -> Unit = {},
+  topPadding: Dp = Distance.default
 ) {
   val horizontalScrollState = rememberScrollState()
   val verticalScrollState = rememberScrollState()
@@ -111,7 +112,7 @@ fun ElectricityMeterMetricsView(
       EnergySummaryBox(
         state.totalForwardActiveEnergy,
         state.totalReversedActiveEnergy,
-        modifier = Modifier.padding(start = Distance.default, top = Distance.default, end = Distance.default),
+        modifier = Modifier.padding(start = Distance.default, top = topPadding, end = Distance.default),
         labelSuffix = stringResource(id = R.string.details_em_total_suffix)
       )
       EnergySummaryBox(
@@ -486,7 +487,7 @@ private fun ((SuplaElectricityMeasurementType) -> Unit).click(type: SuplaElectri
 private fun Info(scrollState: ScrollState, onClose: () -> Unit, modifier: Modifier = Modifier) {
   val offset = remember { Animatable(100.dp.toPx()) }
   LaunchedEffect("Swipe animation") {
-    delay(2000)
+    delay(2000.milliseconds)
     while (true) {
       launch {
         scrollState.animateScrollBy(
@@ -497,7 +498,7 @@ private fun Info(scrollState: ScrollState, onClose: () -> Unit, modifier: Modifi
       launch {
         offset.animateTo((-100).dp.toPx(), animationSpec = tween(durationMillis = 750, easing = CubicBezierEasing(0.5f, 0.0f, 0.3f, 1.0f)))
       }
-      delay(750)
+      delay(750.milliseconds)
       launch {
         scrollState.animateScrollBy(
           (-100).dp.toPx(),
@@ -507,7 +508,7 @@ private fun Info(scrollState: ScrollState, onClose: () -> Unit, modifier: Modifi
       launch {
         offset.animateTo(100.dp.toPx(), animationSpec = tween(durationMillis = 750, easing = CubicBezierEasing(0.5f, 0.0f, 0.3f, 1.0f)))
       }
-      delay(2000)
+      delay(2000.milliseconds)
     }
   }
 

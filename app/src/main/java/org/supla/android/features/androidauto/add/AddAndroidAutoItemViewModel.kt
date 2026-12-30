@@ -29,7 +29,6 @@ import org.supla.android.data.source.AndroidAutoItemRepository
 import org.supla.android.data.source.ChannelGroupRepository
 import org.supla.android.data.source.SceneRepository
 import org.supla.android.data.source.local.entity.AndroidAutoItemEntity
-import org.supla.android.events.UpdateEventsManager
 import org.supla.android.extensions.subscribeBy
 import org.supla.android.lib.actions.ActionId
 import org.supla.android.lib.actions.SubjectType
@@ -53,7 +52,6 @@ class AddAndroidAutoItemViewModel @Inject constructor(
   private val channelGroupRepository: ChannelGroupRepository,
   override val getChannelIconUseCase: GetChannelIconUseCase,
   override val getSceneIconUseCase: GetSceneIconUseCase,
-  private val updateEventsManager: UpdateEventsManager,
   override val getCaptionUseCase: GetCaptionUseCase,
   private val sceneRepository: SceneRepository,
   threading: SuplaThreading
@@ -238,10 +236,7 @@ class AddAndroidAutoItemViewModel @Inject constructor(
       }.flatMapCompletable { androidAutoItemRepository.insert(it) }
       .attach()
       .subscribeBy(
-        onComplete = {
-          updateEventsManager.updateAndroidAuto()
-          sendEvent(AddAndroidAutoItemViewEvent.Close)
-        }
+        onComplete = { sendEvent(AddAndroidAutoItemViewEvent.Close) }
       )
       .disposeBySelf()
   }
@@ -256,10 +251,7 @@ class AddAndroidAutoItemViewModel @Inject constructor(
     androidAutoItemRepository.delete(id)
       .attach()
       .subscribeBy(
-        onComplete = {
-          updateEventsManager.updateAndroidAuto()
-          sendEvent(AddAndroidAutoItemViewEvent.Close)
-        }
+        onComplete = { sendEvent(AddAndroidAutoItemViewEvent.Close) }
       )
       .disposeBySelf()
   }

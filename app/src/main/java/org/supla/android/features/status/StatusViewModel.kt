@@ -19,27 +19,30 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.disposables.Disposable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.supla.android.R
-import org.supla.android.core.networking.suplaclient.SuplaClientEvent
+import org.supla.android.core.networking.suplaclient.LocalNetworkPermission
 import org.supla.android.core.networking.suplaclient.SuplaClientProvider
-import org.supla.android.core.networking.suplaclient.SuplaClientState
 import org.supla.android.core.networking.suplaclient.SuplaClientStateHolder
+import org.supla.android.core.permissions.PermissionsHelper
 import org.supla.android.core.ui.BaseViewModel
 import org.supla.android.core.ui.ViewEvent
 import org.supla.android.data.source.ProfileRepository
 import org.supla.android.extensions.subscribeBy
 import org.supla.android.lib.SuplaConst.SUPLA_RESULT_HOST_NOT_FOUND
+import org.supla.android.lib.SuplaRegisterError
 import org.supla.android.tools.SuplaThreading
 import org.supla.android.ui.dialogs.AuthorizationDialogState
 import org.supla.android.ui.dialogs.AuthorizationReason
 import org.supla.android.ui.dialogs.authorize.AuthorizationModelState
 import org.supla.android.ui.dialogs.authorize.BaseAuthorizationViewModelScope
 import org.supla.android.usecases.client.AuthorizeUseCase
-import org.supla.android.usecases.client.DisconnectUseCase
 import org.supla.android.usecases.client.LoginUseCase
+import org.supla.core.shared.data.model.suplaclient.SuplaClientEvent
+import org.supla.core.shared.data.model.suplaclient.SuplaClientState
 import org.supla.core.shared.infrastructure.LocalizedString
 import org.supla.core.shared.infrastructure.localizedString
 import timber.log.Timber
@@ -48,7 +51,7 @@ import javax.inject.Inject
 @HiltViewModel
 class StatusViewModel @Inject constructor(
   private val suplaClientStateHolder: SuplaClientStateHolder,
-  private val disconnectUseCase: DisconnectUseCase,
+  private val permissionsHelper: PermissionsHelper,
   override val suplaClientProvider: SuplaClientProvider,
   override val profileRepository: ProfileRepository,
   override val loginUseCase: LoginUseCase,
@@ -71,25 +74,25 @@ class StatusViewModel @Inject constructor(
           when (state) {
             SuplaClientState.Connected -> sendEvent(StatusViewEvent.NavigateToMain)
             is SuplaClientState.Finished -> handleErrorState(state)
-            SuplaClientState.Initialization ->
+            is SuplaClientState.Initialization ->
               updateState {
                 it.copy(
                   viewType = StatusViewState.ViewType.CONNECTING,
-                  stateText = StatusViewStateText.INITIALIZING
+                  stateText = StatusViewStateText.INITIALIZING,
+                  errorDescription = null
                 )
               }
-            is SuplaClientState.Connecting ->
+            SuplaClientState.InitializationFailed ->
               updateState {
                 it.copy(
-                  viewType = StatusViewState.ViewType.CONNECTING,
-                  stateText = if (state.reason == SuplaClientState.Reason.NoNetwork) {
-                    StatusViewStateText.AWAITING_NETWORK
-                  } else {
-                    StatusViewStateText.CONNECTING
-                  }
+                  viewType = StatusViewState.ViewType.INITIALIZATION_ERROR,
+                  errorDescription = localizedString(R.string.status_lock_settings_unavailable)
                 )
               }
+            is SuplaClientState.Starting -> showConnecting(state.reason)
+            is SuplaClientState.Connecting -> showConnecting(state.reason)
             is SuplaClientState.Disconnecting,
+            is SuplaClientState.SwitchingProfile,
             SuplaClientState.Locking ->
               updateState {
                 it.copy(
@@ -107,13 +110,28 @@ class StatusViewModel @Inject constructor(
     stateDisposable?.dispose()
   }
 
+  fun onResume() {
+    if (isWaitingForLocalNetworkPermission() &&
+      LocalNetworkPermission.status(permissionsHelper) == LocalNetworkPermission.Status.Granted
+    ) {
+      onLocalNetworkPermissionGranted()
+    }
+  }
+
   override fun onCancelAndGoToProfilesClick() {
     disconnectAndOpenProfiles()
   }
 
   override fun onTryAgain() {
-    suplaClientStateHolder.handleEvent(SuplaClientEvent.Initialized)
+    suplaClientStateHolder.handleEvent(SuplaClientEvent.RetryRequested)
   }
+
+  fun onLocalNetworkPermissionGranted() {
+    suplaClientStateHolder.handleEvent(SuplaClientEvent.LocalNetworkPermissionGranted)
+  }
+
+  private fun isWaitingForLocalNetworkPermission(): Boolean =
+    suplaClientStateHolder.stateOrNull() == SuplaClientState.Finished(SuplaClientState.Reason.LocalNetworkPermissionNeeded)
 
   override fun updateAuthorizationDialogState(updater: (AuthorizationDialogState?) -> AuthorizationDialogState?) {
     updateState { it.copy(authorizationDialogState = updater(it.authorizationDialogState)) }
@@ -133,18 +151,36 @@ class StatusViewModel @Inject constructor(
   }
 
   override fun onAuthorize(userName: String, password: String) {
-    login(userName, password)
+    login(password)
+  }
+
+  private fun showConnecting(reason: SuplaClientState.Reason?) {
+    updateState {
+      it.copy(
+        viewType = StatusViewState.ViewType.CONNECTING,
+        stateText = if (reason == SuplaClientState.Reason.NoNetwork) {
+          StatusViewStateText.AWAITING_NETWORK
+        } else {
+          StatusViewStateText.CONNECTING
+        }
+      )
+    }
   }
 
   private fun handleErrorState(state: SuplaClientState.Finished) {
-    if (state.reason is SuplaClientState.Reason.RegisterError && state.reason.shouldAuthorize()) {
+    val reason = state.reason
+    if (reason is SuplaClientState.Reason.RegisterError && reason.shouldAuthorize()) {
       showAuthorizationDialog()
     }
 
     updateState {
       it.copy(
-        viewType = StatusViewState.ViewType.ERROR,
-        errorDescription = state.reason?.let { error -> getErrorDescription(error) }
+        viewType = if (reason == SuplaClientState.Reason.LocalNetworkPermissionNeeded) {
+          StatusViewState.ViewType.LOCAL_NETWORK_PERMISSION_NEEDED
+        } else {
+          StatusViewState.ViewType.ERROR
+        },
+        errorDescription = reason?.let(::getErrorDescription)
       )
     }
   }
@@ -152,13 +188,17 @@ class StatusViewModel @Inject constructor(
   private fun getErrorDescription(reason: SuplaClientState.Reason): LocalizedString? {
     return when (reason) {
       is SuplaClientState.Reason.ConnectionError ->
-        if (reason.error.Code == SUPLA_RESULT_HOST_NOT_FOUND) {
+        if (reason.code == SUPLA_RESULT_HOST_NOT_FOUND) {
           localizedString(R.string.err_hostnotfound)
         } else {
           null
         }
-      is SuplaClientState.Reason.RegisterError -> reason.error.codeToString(true)
+      is SuplaClientState.Reason.RegisterError -> SuplaRegisterError.codeToString(reason.code, authDialog = true)
+      SuplaClientState.Reason.LocalNetworkPermissionNeeded -> localizedString(R.string.status_local_network_permission_needed)
+      SuplaClientState.Reason.ClientStartFailed -> localizedString(R.string.status_unknown_err)
       SuplaClientState.Reason.NoNetwork,
+      SuplaClientState.Reason.LockSettingsUnavailable,
+      SuplaClientState.Reason.ProfileSwitchFailed,
       SuplaClientState.Reason.VersionError,
       SuplaClientState.Reason.AppInBackground,
       SuplaClientState.Reason.AddWizardStarted -> null
@@ -166,17 +206,17 @@ class StatusViewModel @Inject constructor(
   }
 
   private fun disconnectAndOpenProfiles() {
-    disconnectUseCase()
+    Completable.create { emitter ->
+      suplaClientStateHolder.handleEvent(
+        SuplaClientEvent.DisconnectRequested { error ->
+          if (error == null) emitter.onComplete() else emitter.tryOnError(error)
+        }
+      )
+    }
       .attachSilent()
       .subscribeBy(
         onComplete = { sendEvent(StatusViewEvent.NavigateToProfiles) },
-        onError = {
-          Timber.i("Disconnecting broken.")
-
-          if (it !is InterruptedException) {
-            Timber.e(it, "Could not disconnect Supla client!")
-          }
-        }
+        onError = { Timber.e(it, "Could not disconnect Supla client!") }
       )
       .disposeBySelf()
   }
@@ -194,6 +234,6 @@ data class StatusViewState(
   override val authorizationDialogState: AuthorizationDialogState? = null
 ) : AuthorizationModelState() {
   enum class ViewType {
-    CONNECTING, ERROR
+    CONNECTING, ERROR, INITIALIZATION_ERROR, LOCAL_NETWORK_PERMISSION_NEEDED
   }
 }

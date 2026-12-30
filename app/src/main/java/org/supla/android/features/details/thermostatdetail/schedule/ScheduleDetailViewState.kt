@@ -18,25 +18,19 @@ package org.supla.android.features.details.thermostatdetail.schedule
  */
 
 import org.supla.android.R
-import org.supla.android.core.networking.suplaclient.DelayableState
 import org.supla.android.core.ui.ViewState
-import org.supla.android.data.source.local.calendar.QuarterOfHour
 import org.supla.android.data.source.remote.hvac.SuplaHvacMode
 import org.supla.android.data.source.remote.hvac.SuplaScheduleProgram
-import org.supla.android.data.source.remote.hvac.SuplaWeeklyScheduleEntry
 import org.supla.android.data.source.remote.hvac.SuplaWeeklyScheduleProgram
 import org.supla.android.data.source.remote.hvac.ThermostatSubfunction
 import org.supla.android.events.LoadingTimeoutManager
 import org.supla.android.extensions.toSuplaTemperature
 import org.supla.android.features.details.thermostatdetail.schedule.data.ProgramSettingsData
-import org.supla.android.features.details.thermostatdetail.schedule.data.QuartersSelectionData
 import org.supla.android.features.details.thermostatdetail.schedule.data.ScheduleDetailProgramBox
-import org.supla.android.features.details.thermostatdetail.schedule.data.ThermostatScheduleDetailEntryBoxValue
 import org.supla.android.lib.SuplaConst
-import org.supla.android.ui.views.schedule.ScheduleDetailEntryBoxKey
-import org.supla.android.ui.views.schedule.ScheduleTableState
+import org.supla.android.ui.views.schedule.editor.QuartersSelectionData
+import org.supla.android.ui.views.schedule.editor.WeeklyScheduleEditorState
 import org.supla.core.shared.data.model.general.SuplaFunction
-import org.supla.core.shared.extensions.guardLet
 import org.supla.core.shared.usecase.channel.valueformatter.ValueFormatter
 
 private const val DEFAULT_HEAT_TEMPERATURE = 21f
@@ -52,35 +46,24 @@ data class ScheduleDetailViewState(
   val thermostatFunction: ThermostatSubfunction? = null,
   val configTemperatureMin: Float = 0f,
   val configTemperatureMax: Float = 0f,
+  val heatCoolOffsetMin: Float? = null,
+  val heatCoolOffsetMax: Float? = null,
 
-  val activeProgram: SuplaScheduleProgram? = null,
-  val programs: List<ScheduleDetailProgramBox> = emptyList(),
-  val scheduleTableState: ScheduleTableState<ThermostatScheduleDetailEntryBoxValue> = ScheduleTableState(),
+  val editorState: WeeklyScheduleEditorState<ScheduleDetailProgramBox> = WeeklyScheduleEditorState(),
   val quarterSelection: QuartersSelectionData? = null,
   val programSettings: ProgramSettingsData? = null,
-  val showHelp: Boolean = false,
-  override val sent: Boolean = false
-) : ViewState(), DelayableState {
-
-  fun quarterSelectionData(forKey: ScheduleDetailEntryBoxKey?): QuartersSelectionData? {
-    val (key) = guardLet(forKey) { return null }
-    val (value) = guardLet(scheduleTableState.schedule[forKey]) { return null }
-
-    return QuartersSelectionData(
-      entryKey = key.copy(),
-      entryValue = value.copy(),
-      activeProgram = activeProgram
-    )
-  }
+  val showHelp: Boolean = false
+) : ViewState() {
 
   fun updatedPrograms(function: Int, thermometerValueFormatter: ValueFormatter): List<ScheduleDetailProgramBox> =
     programSettings?.let { programToUpdate ->
       mutableListOf<ScheduleDetailProgramBox>().apply {
-        for (program in programs) {
+        for (program in editorState.programs) {
           if (program.program == programToUpdate.program) {
+            val mode = programToUpdate.selectedMode
             val icon = when (function) {
-              SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT_HEAT_COOL if program.mode == SuplaHvacMode.HEAT -> R.drawable.ic_heat
-              SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT_HEAT_COOL if program.mode == SuplaHvacMode.COOL -> R.drawable.ic_cool
+              SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT_HEAT_COOL if mode == SuplaHvacMode.HEAT -> R.drawable.ic_heat
+              SuplaConst.SUPLA_CHANNELFNC_HVAC_THERMOSTAT_HEAT_COOL if mode == SuplaHvacMode.COOL -> R.drawable.ic_cool
               else -> null
             }
 
@@ -88,7 +71,7 @@ data class ScheduleDetailViewState(
               channelFunction = function,
               thermostatFunction = thermostatFunction!!,
               program = programToUpdate.program,
-              mode = programToUpdate.selectedMode,
+              mode = mode,
               setpointTemperatureHeat = programToUpdate.setpointTemperatureHeat,
               setpointTemperatureCool = programToUpdate.setpointTemperatureCool,
               valueFormatter = thermometerValueFormatter,
@@ -101,10 +84,10 @@ data class ScheduleDetailViewState(
           }
         }
       }
-    } ?: programs
+    } ?: editorState.programs
 
   fun suplaPrograms(): List<SuplaWeeklyScheduleProgram> = mutableListOf<SuplaWeeklyScheduleProgram>().apply {
-    for (program in programs) {
+    for (program in editorState.programs) {
       if (program.program == SuplaScheduleProgram.OFF) {
         continue
       }
@@ -119,15 +102,6 @@ data class ScheduleDetailViewState(
     }
   }
 
-  fun suplaSchedule(): List<SuplaWeeklyScheduleEntry> = mutableListOf<SuplaWeeklyScheduleEntry>().apply {
-    for (entry in scheduleTableState.schedule) {
-      add(SuplaWeeklyScheduleEntry(entry.key.dayOfWeek, entry.key.hour.toInt(), QuarterOfHour.FIRST, entry.value.firstQuarterProgram))
-      add(SuplaWeeklyScheduleEntry(entry.key.dayOfWeek, entry.key.hour.toInt(), QuarterOfHour.SECOND, entry.value.secondQuarterProgram))
-      add(SuplaWeeklyScheduleEntry(entry.key.dayOfWeek, entry.key.hour.toInt(), QuarterOfHour.THIRD, entry.value.thirdQuarterProgram))
-      add(SuplaWeeklyScheduleEntry(entry.key.dayOfWeek, entry.key.hour.toInt(), QuarterOfHour.FOURTH, entry.value.fourthQuarterProgram))
-    }
-  }
-
   fun alignTemperature(temperature: Float?): Float {
     val temperatureToAlign = temperature
       ?: if (channelFunction == SuplaFunction.HVAC_DOMESTIC_HOT_WATER.value) DEFAULT_WATER_TEMPERATURE else DEFAULT_HEAT_TEMPERATURE
@@ -139,7 +113,4 @@ data class ScheduleDetailViewState(
       temperatureToAlign
     }
   }
-
-  override fun sentState(): DelayableState = copy(sent = true)
-  override fun delayableCopy(): DelayableState = copy()
 }

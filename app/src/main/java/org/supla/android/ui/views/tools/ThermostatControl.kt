@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInteropFilter
@@ -100,10 +101,10 @@ private val configTemperatureFont = FontFamily(Font(R.font.quicksand_regular))
 
 private val controlCirclePath = Path()
 private val controlCircleHelperPath = Path()
-private val controlCirclePaint = Paint().asFrameworkPaint().apply {
+private val controlCirclePaint = Paint().nativePaint.apply {
   style = android.graphics.Paint.Style.FILL
 }
-private val temperatureCirclePaint = Paint().asFrameworkPaint().apply {
+private val temperatureCirclePaint = Paint().nativePaint.apply {
   style = android.graphics.Paint.Style.FILL
 }
 private val shaderColors = mutableListOf(Color(0xFFD2D2D2), Color.White, Color.White, Color(0xFFD2D2D2))
@@ -436,7 +437,12 @@ private fun DrawScope.drawSetPoint(
   val angle = START_ANGLE + SWEEP_ANGLE.times(config.value)
   val centerPoint = getPositionOnCircle(angle, radius, center).run {
     if (config.canMove(initialPoint, this, center, radius)) {
-      getNearestCirclePoint(movingPoint!!, center, radius, minAlpha, maxAlpha, config.positionObserver!!)
+      val movingDistance = movingPoint.distanceTo(center)
+      if (movingDistance?.isFinite() == true && movingDistance > 0f) {
+        getNearestCirclePoint(movingPoint!!, center, radius, minAlpha, maxAlpha, config.positionObserver!!)
+      } else {
+        this
+      }
     } else {
       this
     }

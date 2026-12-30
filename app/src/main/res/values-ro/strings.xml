@@ -107,7 +107,7 @@
   <string name="wizard_iodevice_notfound">Nu s-au găsit dispozitive! Asigurați-vă că dispozitivul pe care doriți să îl configurați este în modul de configurare și apoi încercați din nou. IMPORTANT – Unele versiuni de Android necesită activarea GPS-ului pentru a permite aplicațiilor să caute în rețeaua Wi-Fi, deci asigurați-vă că GPS-ul este activat.</string>
 
 
-  <string name="wizard_done">Configurația dispozitivului a fost terminată cu succes :)</string>
+  <string name="wizard_done">Setările au fost transferate pe dispozitivul I/O.</string>
   <string name="wizard_iodev_data">Datele dispozitivului</string>
   <string name="wizard_iodev_name">Numele</string>
   <string name="wizard_iodev_laststate">Starea precedentă</string>
@@ -375,7 +375,7 @@
   <string name="dgf_too_long_operation_warning">Secțiunile de sticlă sunt expuse mai mult de 20 de ore, ceea ce poate avea un impact negativ asupra longevității lor. Se recomandă acoperirea tuturor secțiunilor minim 4 ore pentru regenerarea acestora.</string>
   <string name="dgf_planned_regeneration_in_progress">Regenerarea planificată este în curs.</string>
   <string name="dgf_regeneration_after20h">Regenerarea este în desfășurare, inițiată după 20 de ore de funcționare.</string>
-  <string name="wizard_done_explentations">Dacă dispozitivul nu apare în aplicație, repeta această procedură de adăugare din nou și citiți „Starea anterioară” prezentată mai sus. Conține informație care face posibilă determinarea motivului pentru care dispozitivul nu a reușit să se conecteze la server. Mesajul „SSID not found” înseamnă că denumirea introdusă a rețelei Wi-Fi de 2,4 GHz nu a fost  găsită sau rețeaua este în afara razei de acțiune.</string>
+  <string name="wizard_done_explentations">Dacă dispozitivul nu apare în aplicație, porniți din nou expertul de adăugare a dispozitivului și consultați „Starea anterioară” afișată mai sus. Aceasta conține informații care ajută la stabilirea motivului pentru care dispozitivul nu s-a putut conecta la server. Mesajul „SSID not found” înseamnă că rețeaua Wi-Fi de 2,4 GHz selectată este în afara razei de acțiune sau că numele rețelei este incorect.</string>
   <string name="incorrect_email_or_password">Adresă de e-mail sau parolă greșită</string>
   <string name="incorrect_password">Parolă incorectă</string>
   <string name="channel_name">Denumirea canalului</string>
@@ -471,6 +471,14 @@
   <string name="settings_notifications">Mesaje</string>
   <string name="settings_localization">Locație (exactă)</string>
   <string name="settings_permissions">Drepturi</string>
+  <string name="settings_local_network">Rețea locală</string>
+  <string name="settings_appearance">Aspect</string>
+  <string name="settings_channel_list">Listă de canale</string>
+  <string name="settings_security">Securitate</string>
+  <string name="settings_integrations">Integrări</string>
+  <string name="settings_channel_height_compact">Compact</string>
+  <string name="settings_channel_height_standard">Standard</string>
+  <string name="settings_channel_height_large">Mare</string>
 
   <string name="details_general">Generale</string>
   <string name="details_schedule">Săptămână</string>
@@ -480,6 +488,7 @@
   <string name="details_history">Istoric</string>
   <string name="details_timer_wrong_time">Timpul trebuie să fie mai mare decât 0</string>
   <string name="details_timer_text">Specificați ora la care dispozitivul ar trebui să fie:</string>
+  <string name="details_timer_disabled_forced_mode">Temporizatorul cu numărătoare inversă este dezactivat în modul de pornire/oprire forțată.</string>
   <string name="details_timer_turn_on_for">Activat</string>
   <string name="details_timer_turn_off_for">Dezactivat</string>
   <string name="details_timer_info">Dispozitivul va fi  %1$s pentru %2$s, și apoi se va %3$s</string>
@@ -524,11 +533,11 @@
   <string name="thermostat_thermometer_error">Eroare de citire a temperaturii</string>
   <string name="thermostat_clock_error">Eroare de ceas</string>
   <string name="channel_not_supported">Funcție nesuportată</string>
-  <string name="thermostat_detail_program_current">În prezent:</string>
-  <string name="thermostat_detail_program_next">Următorul:</string>
+  <string name="program_info_current">În prezent:</string>
+  <string name="program_info_next">Următorul:</string>
   <string name="time_just_minutes">%1$d min.</string>
   <string name="time_hours_and_minutes">%1$d godz. %2$d min.</string>
-  <string name="thermostat_detail_program_time">prin %1$s</string>
+  <string name="program_info_time">prin %1$s</string>
 
   <string name="history_range_label">Domeniu:</string>
   <string name="history_range_current_day">Ziua</string>
@@ -604,6 +613,11 @@
   <string name="shading_system_extension">Extindere:</string>
   <string name="status_initializing">Pornire…</string>
   <string name="status_try_again">Încearcă din nou</string>
+  <string name="status_lock_settings_unavailable">Nu s-au putut citi datele necesare pentru pornirea aplicației. Dacă problema se repetă, repornește telefonul.</string>
+  <string name="status_local_network_permission_needed">Permite accesul la rețeaua locală pentru a te conecta la acest server SUPLA.</string>
+  <string name="status_allow_local_network">Permite accesul la rețeaua locală</string>
+  <string name="status_open_app_settings">Deschide setările aplicației</string>
+  <string name="local_network_permission_settings_message">Lipsește o permisiune. Verifică-ți profilul în aplicația SUPLA!</string>
   <string name="lock_screen_hello">Bine ați revenit!</string>
   <string name="lock_screen_enter_pin">Introduceți codul PIN</string>
   <string name="pin_setup_header">Definiți codul PIN</string>
@@ -649,6 +663,7 @@
   <string name="channel_caption_pump_switch">Comutator pompă</string>
   <string name="channel_caption_heat_or_cold_sourc_switch">Comutator pentru sursă de căldură sau rece</string>
   <string name="details_list">Listă</string>
+  <string name="details_buttons">Butoane</string>
   <string name="thermostat_detail_main_thermostat">Termostat principal</string>
   <string name="thermostat_detail_other_thermostats">Termostate dependente</string>
   <string name="thermostat_battery_cover_open">Deschideți capacul bateriei</string>
@@ -663,7 +678,6 @@
   <string name="channel_btn_stop">Oprește</string>
   <string name="android_auto_action">Acțiune: %1$s</string>
   <string name="android_auto_empty_header">Configurare necesară</string>
-  <string name="android_auto_empty_refresh">Actualizează</string>
   <string name="android_auto_empty_message">Configurați Android Auto în aplicația SUPLA numai când mașina este parcată.</string>
   <string name="add_wizard_step_1_qr_info"><![CDATA[Dacă aveți un cod QR, utilizați scanerul. Pentru dispozitivele fără un cod QR, apăsați <b>Următorul</b> pentru a continua.]]></string>
   <string name="add_wizard_network_name">Nume rețea</string>
@@ -678,6 +692,8 @@
   <string name="add_wizard_network_manual_connect">M-am conectat manual la rețea, continuați.</string>
   <string name="add_wizard_add_more">Adaugă mai mult</string>
   <string name="add_wizard_repeat">Încearcă din nou</string>
+  <string name="add_wizard_location_permission_needed">Permite accesul la locația exactă pentru ca SUPLA să poată identifica rețelele Wi-Fi în timpul configurării.</string>
+  <string name="add_wizard_local_network_permission_needed">Permite accesul la rețeaua locală pentru ca SUPLA să se poată conecta la dispozitiv în timpul configurării.</string>
   <string name="add_wizard_password_clarification">Înregistrarea dispozitivelor noi în Cloud este dezactivată. Activați-o manual sau furnizați parola contului dvs. pentru ca asistentul să o activeze automat pe durata înregistrării dispozitivelor noi.</string>
   <string name="add_wizard_password_rules">Parola trebuie să aibă cel puțin 8 caractere și să conțină cel puțin o literă mare, o literă mică și o cifră.</string>
   <string name="add_wizard_password_set_title">Setați parola dispozitivului</string>
@@ -755,6 +771,20 @@
 
   <string name="menu_nfc">NFC</string>
   <string name="settings_nfc_label">NFC</string>
+  <string name="schedules_list_title">Programări</string>
+  <string name="schedule_name">Numele programării</string>
+  <string name="schedule_default_caption">Programare ID%1$s</string>
+  <string name="schedule_last_execution">Ultima executare: %1$s</string>
+  <string name="schedule_next_execution">Următoarea executare: %1$s</string>
+  <string name="schedules_login_required">Este necesară autentificarea</string>
+  <string name="schedule_change_error_device_disabled">Starea programării nu poate fi modificată deoarece dispozitivul este dezactivat.</string>
+  <string name="schedule_change_error_no_upcoming_execution">Programarea nu are execuții viitoare. Verificați datele de început și de sfârșit.</string>
+  <string name="schedule_change_error_invalid_timing">Regula de repetare sau data de execuție a programării nu este validă. Verificați setările.</string>
+  <string name="schedule_change_error_invalid_configuration">Configurația sau acțiunea programării nu este validă. Verificați setările.</string>
+  <string name="schedule_change_error_forbidden">Nu aveți permisiunea de a modifica această programare.</string>
+  <string name="schedule_change_error_not_found">Această programare sau dispozitivul asociat nu mai este disponibil. Reîmprospătați lista și încercați din nou.</string>
+  <string name="schedule_change_error_valve_manually_closed">Această supapă a fost închisă manual. Deschideți-o manual înainte de a încerca din nou.</string>
+  <string name="schedule_change_error_generic">Programarea nu a putut fi modificată. Încercați din nou.</string>
   <string name="nfc_list_add">Adaugă etichetă NFC</string>
   <string name="edit_nfc_tag_name">Nume etichetă</string>
   <string name="call_nfc_action_calling">Se execută acțiunea</string>
@@ -837,6 +867,21 @@
   <string name="general_search">Căutare</string>
   <string name="general_open_drawer">Deschide meniul</string>
   <string name="general_back">Înapoi</string>
+  <string name="general_lock">Blochează</string>
+  <string name="general_unlock">Deblochează</string>
+  <string name="general_locked">Blocat</string>
+  <string name="general_unlocked">Deblocat</string>
+  <string name="at_allow_temporary_unlock">Permite deblocarea temporară</string>
+  <string name="at_locked_temporary_unlock_allowed">Blocat (deblocare temporară)</string>
+  <string name="action_trigger_schedule_temporary_unlock_duration">Durata deblocării temporare</string>
+  <string name="action_trigger_schedule_default_temporary_unlock_duration">Implicit</string>
+  <string name="action_trigger_schedule_other_temporary_unlock_duration">Personalizat</string>
+  <string name="action_trigger_schedule_button_mode">Modul butonului</string>
+  <string name="action_trigger_unlock_dialog_title">Deblochează butonul</string>
+  <string name="action_trigger_unlock_temporarily">Deblochează temporar</string>
+  <string name="action_trigger_temporary_unlocked">deblocat temporar</string>
+  <string name="channel_caption_action_trigger">Buton</string>
+  <string name="action_trigger_list_related_title">Butoane asociate</string>
   <string name="toolbar_search_hint">Introduceți cel puțin 2 caractere…</string>
   <string name="details_timer_select_program">Selectați un program</string>
   <string name="details_recuperator_ventilation">Ventilație</string>
@@ -853,7 +898,7 @@
   <string name="general_current_day">Ziua curentă</string>
   <string name="general_current_month">Luna curentă</string>
   <string name="general_current_week">Săptămâna curentă</string>
-  <string name="impulse_counter_settings_counter_status">Citirea curentă a contorului</string>
+  <string name="impulse_counter_settings_counter_status">Citirea contorului</string>
   <string name="general_current_year">Anul curent</string>
   <string name="details_em_on_list_balance">Metodă de echilibrare a energiei</string>
   <string name="details_em_on_list_value">Interval de date</string>
@@ -866,4 +911,37 @@
   <string name="wizard_result_certificate_pin_mismatch">Certificatul dispozitivului diferă de cel așteptat. Actualizați aplicația și software-ul dispozitivului, apoi încercați din nou.</string>
   <string name="wizard_result_certificate_unsupported_security">Dispozitivul utilizează setări de securitate neacceptate. Actualizați software-ul dispozitivului și încercați din nou.</string>
   <string name="wizard_result_certificate_different_names">Dispozitivul are un certificat incorect - numele nu se potrivesc (certificat: %1$s, dispozitiv: %2$s)</string>
+  <string name="schedule_program_default">Implicit</string>
+  <string name="schedule_program_turn_on_seconds">Pornește pentru %1$ds</string>
+  <string name="schedule_program_turn_off_seconds">Oprește pentru %1$ds</string>
+  <string name="schedule_program_cycle">Ciclu</string>
+  <string name="schedule_program_force_on">Forțează PORNIT</string>
+  <string name="schedule_program_force_off">Forțează OPRIT</string>
+  <string name="relay_schedule_program_operation_type">Tipul operației</string>
+  <string name="relay_schedule_program_mode_start_on">Pornește o dată</string>
+  <string name="relay_schedule_program_mode_start_off">Oprește o dată</string>
+  <string name="relay_schedule_program_mode_forced_on">Pornire forțată</string>
+  <string name="relay_schedule_program_mode_forced_off">Oprire forțată</string>
+  <string name="relay_schedule_program_mode_automatic">Automat</string>
+  <string name="relay_schedule_program_first_duration">Prima durată (%1$s)</string>
+  <string name="relay_schedule_program_second_duration">A doua durată (%1$s)</string>
+  <string name="channel_current_state_left">Timp rămas: %1$s (%2$d s)</string>
+  <string name="binary_sensor_state_opened">deschis</string>
+  <string name="binary_sensor_state_closed">închis</string>
+  <string name="binary_sensor_state_flood_detected">inundație detectată</string>
+  <string name="binary_sensor_state_no_flood">fără inundație</string>
+  <string name="binary_sensor_state_no_motion">fără mișcare</string>
+  <string name="binary_sensor_state_motion_detected">mișcare detectată</string>
+  <string name="binary_sensor_state_threat_detected">pericol detectat</string>
+  <string name="binary_sensor_state_no_alarm">fără alarmă</string>
+  <string name="binary_sensor_state_armed">armat</string>
+  <string name="binary_sensor_state_disarmed">dezarmat</string>
+  <string name="binary_sensor_state_mail_present">corespondență prezentă</string>
+  <string name="binary_sensor_state_no_mail">fără corespondență</string>
+  <string name="binary_sensor_state_card_present">card prezent</string>
+  <string name="binary_sensor_state_no_card">fără card</string>
+  <string name="binary_sensor_state_level_reached">nivel atins</string>
+  <string name="binary_sensor_state_level_not_reached">nivel neatins</string>
+  <string name="binary_sensor_state_active">activ</string>
+  <string name="binary_sensor_state_inactive">inactiv</string>
 </resources>

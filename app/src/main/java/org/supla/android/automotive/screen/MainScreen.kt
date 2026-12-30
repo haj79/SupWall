@@ -33,11 +33,13 @@ import androidx.car.app.model.Template
 import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.coroutineScope
 import io.reactivex.rxjava3.disposables.CompositeDisposable
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.supla.android.R
 import org.supla.android.core.infrastructure.DateProvider
 import org.supla.android.core.infrastructure.TextToSpeechHelper
@@ -46,7 +48,6 @@ import org.supla.android.core.storage.ApplicationPreferences
 import org.supla.android.data.source.AndroidAutoItemRepository
 import org.supla.android.data.source.local.entity.AndroidAutoItemEntity
 import org.supla.android.data.source.local.entity.complex.AndroidAutoDataEntity
-import org.supla.android.events.UpdateEventsManager
 import org.supla.android.extensions.subscribeBy
 import org.supla.android.extensions.ucFirst
 import org.supla.android.images.ImageCache
@@ -56,6 +57,7 @@ import org.supla.android.tools.SuplaThreading
 import org.supla.android.usecases.icon.GetChannelIconUseCase
 import org.supla.android.usecases.icon.GetSceneIconUseCase
 import timber.log.Timber
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 
 class MainScreen(
@@ -65,14 +67,12 @@ class MainScreen(
   private val singleCallProvider: SingleCallProvider,
   private val preferences: ApplicationPreferences,
   private val threading: SuplaThreading,
-  updateEventsManager: UpdateEventsManager,
   dateProvider: DateProvider,
   carContext: CarContext
 ) : Screen(carContext) {
 
-  private val coroutineScope = CoroutineScope(Dispatchers.Main)
-
   private val state = MainScreenState()
+  private val tileActions = mutableMapOf<Long, Job>()
 
   private val disposables = CompositeDisposable()
 
@@ -84,7 +84,6 @@ class MainScreen(
     }
 
     override fun onResume(owner: LifecycleOwner) {
-      load()
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
@@ -94,31 +93,20 @@ class MainScreen(
   }
 
   init {
+    observeAndroidAutoItems()
     lifecycle.addObserver(observer)
-
-    disposables.add(
-      updateEventsManager.observeScenesUpdate()
-        .subscribeOn(threading.schedulers.io)
-        .observeOn(threading.schedulers.ui)
-        .subscribe { load() }
-    )
-    disposables.add(
-      updateEventsManager.observeAndroidAutoUpdates()
-        .subscribeOn(threading.schedulers.io)
-        .observeOn(threading.schedulers.ui)
-        .subscribe { load() }
-    )
   }
 
-  private fun load() {
+  private fun observeAndroidAutoItems() {
     state.loading = true
     invalidate()
     disposables.add(
-      androidAutoItemRepository.findAll().firstOrError()
+      androidAutoItemRepository.findAll()
+        .throttleLatest(5, TimeUnit.SECONDS, true)
         .subscribeOn(threading.schedulers.io)
         .observeOn(threading.schedulers.ui)
         .subscribeBy(
-          onSuccess = { items ->
+          onNext = { items ->
             state.items = items
             state.loading = false
             invalidate()
@@ -137,12 +125,6 @@ class MainScreen(
       MessageTemplate.Builder(carContext.getString(R.string.android_auto_empty_message))
         .setIcon(CarIcon.ALERT)
         .setHeader(createHeader(R.string.android_auto_empty_header).build())
-        .addAction(
-          Action.Builder()
-            .setTitle(carContext.getString(R.string.android_auto_empty_refresh))
-            .setOnClickListener { load() }
-            .build()
-        )
         .build()
     } else {
       GridTemplate.Builder()
@@ -175,13 +157,10 @@ class MainScreen(
         }
       }
 
-      if (state.errors.contains(item.androidAutoItemEntity.id)) {
-        state.errors[item.androidAutoItemEntity.id]?.let { gridItem.setText(it) }
-      } else if (state.executing.contains(item.androidAutoItemEntity.id)) {
-        gridItem.setText(carContext.getString(R.string.android_auto_executing))
-      } else {
-        gridItem.setText(carContext.getString(item.androidAutoItemEntity.subjectType.nameRes).ucFirst())
-      }
+      val status = state.actionStatuses[item.androidAutoItemEntity.id]
+      val text = status?.let(carContext::getString)
+        ?: carContext.getString(item.androidAutoItemEntity.subjectType.nameRes).ucFirst()
+      gridItem.setText(text)
 
       gridItem.setOnClickListener { executeAction(item) }
 
@@ -192,42 +171,48 @@ class MainScreen(
   }
 
   private fun executeAction(item: AndroidAutoDataEntity) {
-    coroutineScope.launch {
-      state.executing.add(item.androidAutoItemEntity.id)
+    val tile = item.androidAutoItemEntity
+    val tileId = tile.id
+    if (state.actionStatuses[tileId] == R.string.android_auto_executing) return
 
-      launch(Dispatchers.IO) {
-        val result =
-          singleCallProvider.provide(item.androidAutoItemEntity.profileId).executeAction(
-            ActionParameters(
-              action = item.androidAutoItemEntity.action,
-              subjectType = item.androidAutoItemEntity.subjectType,
-              subjectId = item.androidAutoItemEntity.subjectId
-            )
+    tileActions[tileId]?.cancel()
+    tileActions[tileId] = lifecycle.coroutineScope.launch {
+      state.actionStatuses[tileId] = R.string.android_auto_executing
+      invalidate()
+
+      val result = withContext(Dispatchers.IO) {
+        singleCallProvider.provide(tile.profileId).executeAction(
+          ActionParameters(
+            action = tile.action,
+            subjectType = tile.subjectType,
+            subjectId = tile.subjectId
           )
+        )
+      }
 
-        if (result !is SingleCall.Result.Success) {
-          Timber.e("Action execution failed with result: `$result`")
-
-          val errorString = carContext.getString(getErrorMessage(result, item.androidAutoItemEntity))
-          state.errors[item.androidAutoItemEntity.id] = errorString
+      val message = if (result is SingleCall.Result.Success) {
+        R.string.widget_command_started
+      } else {
+        Timber.e("Action execution failed with result: `$result`")
+        getErrorMessage(result, tile).also { error ->
           if (preferences.playAndroidAuto) {
-            textToSpeechHelper.speak(errorString)
+            textToSpeechHelper.speak(carContext.getString(error))
           }
         }
-
-        invalidate()
-
-        delay(5.seconds)
-
-        state.executing.remove(item.androidAutoItemEntity.id)
-        state.errors.remove(item.androidAutoItemEntity.id)
-        invalidate()
       }
+      state.actionStatuses[tileId] = message
+      invalidate()
+
+      delay(3.seconds)
+      state.actionStatuses.remove(tileId)
+      tileActions.remove(tileId)
+      invalidate()
     }
   }
 
   private fun getErrorMessage(result: SingleCall.Result, item: AndroidAutoItemEntity): Int {
     return when (result) {
+      SingleCall.Result.LocalNetworkPermissionNeeded -> R.string.local_network_permission_settings_message
       SingleCall.Result.Offline -> R.string.channel_offline
       SingleCall.Result.NotFound -> R.string.channel_not_found
       SingleCall.Result.Inactive -> if (item.subjectType.isScene) R.string.scene_inactive else R.string.android_auto_error
@@ -239,6 +224,5 @@ class MainScreen(
 private data class MainScreenState(
   var items: List<AndroidAutoDataEntity> = emptyList(),
   var loading: Boolean = true,
-  val executing: MutableList<Long> = mutableListOf(),
-  val errors: MutableMap<Long, String> = mutableMapOf()
+  val actionStatuses: MutableMap<Long, Int> = mutableMapOf()
 )

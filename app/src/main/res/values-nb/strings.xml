@@ -108,7 +108,7 @@
   <string name="wizard_iodevice_notfound">Ingen enheter ble funnet! Sjekk om enheten du ønsker å konfigurere er satt i konfigurasjonsmodus, og prøv på nytt. VIKTIG – noen Android versjoner krever at GPS funksjonen er skrudd på for å gjøre det mulig for applikasjonene å søke gjennom trådløse nettverk, husk derfor å sjekke at også GPS er på.</string>
 
 
-  <string name="wizard_done">Konfigurering av enheten ble vellykket :)</string>
+  <string name="wizard_done">Innstillingene er overført til I/O-enheten.</string>
   <string name="wizard_iodev_data">Opplysninger om enheten</string>
   <string name="wizard_iodev_name">Navn</string>
   <string name="wizard_iodev_laststate">Forrige status</string>
@@ -376,7 +376,7 @@
   <string name="dgf_too_long_operation_warning">Glasspartiene er eksponert i mer enn 20 timer, noe som kan ha negativ innvirkning på levetiden. Det anbefales å dekke alle seksjoner i minimum 4 timer for å regenerere dem.</string>
   <string name="dgf_planned_regeneration_in_progress">Planlagt regenerering pågår.</string>
   <string name="dgf_regeneration_after20h">Regenerering pågår, startet etter 20 timers drift.</string>
-  <string name="wizard_done_explentations">Hvis enheten ikke vises i applikasjonen, gjenta denne tilleggsprosedyren igjen og les \"Forrige status\" vist ovenfor. Den inneholder informasjon som gjør det mulig å finne ut hvorfor enheten ikke klarte å koble til serveren. Meldingen \"SSID not found\" betyr at det angitte navnet på 2,4 GHz WiFi-nettverket ikke ble funnet eller at nettverket er utenfor rekkevidde.</string>
+  <string name="wizard_done_explentations">Hvis enheten ikke vises i appen, start veiviseren for å legge til en enhet på nytt, og les «Forrige status» som vises ovenfor. Den inneholder informasjon som kan hjelpe deg med å finne ut hvorfor enheten ikke kunne koble til serveren. Meldingen «SSID not found» betyr at det valgte 2,4 GHz Wi-Fi-nettverket er utenfor rekkevidde, eller at nettverksnavnet er feil.</string>
   <string name="incorrect_email_or_password">Feil e-postadresse eller passord</string>
   <string name="incorrect_password">Feil passord</string>
   <string name="channel_name">Kanalnavn</string>
@@ -469,6 +469,14 @@
   <string name="settings_notifications">Varsler</string>
   <string name="settings_localization">Sted (nøyaktig)</string>
   <string name="settings_permissions">Rettigheter:</string>
+  <string name="settings_local_network">Lokalt nettverk</string>
+  <string name="settings_appearance">Utseende</string>
+  <string name="settings_channel_list">Kanalliste</string>
+  <string name="settings_security">Sikkerhet</string>
+  <string name="settings_integrations">Integrasjoner</string>
+  <string name="settings_channel_height_compact">Kompakt</string>
+  <string name="settings_channel_height_standard">Standard</string>
+  <string name="settings_channel_height_large">Stor</string>
 
   <string name="details_general">Generelt</string>
   <string name="details_schedule">Uke</string>
@@ -478,6 +486,7 @@
   <string name="details_history">Historien</string>
   <string name="details_timer_wrong_time">Tiden må være større enn 0</string>
   <string name="details_timer_text">Angi tidspunktet når enheten skal være:</string>
+  <string name="details_timer_disabled_forced_mode">Nedtelling er deaktivert i tvungen på/av-modus.</string>
   <string name="details_timer_turn_on_for">Aktivert</string>
   <string name="details_timer_turn_off_for">Utelukket</string>
   <string name="details_timer_info">Enheten vil være %1$s i %2$s og deretter bli %3$s</string>
@@ -522,11 +531,11 @@
   <string name="thermostat_thermometer_error">Feil i temperaturavlesningen</string>
   <string name="thermostat_clock_error">Klokkefeil</string>
   <string name="channel_not_supported">Ikke-støttet funksjon</string>
-  <string name="thermostat_detail_program_current">Nåværende:</string>
-  <string name="thermostat_detail_program_next">Neste:</string>
+  <string name="program_info_current">Nåværende:</string>
+  <string name="program_info_next">Neste:</string>
   <string name="time_just_minutes">%1$d min.</string>
   <string name="time_hours_and_minutes">%1$d kl.%2$d  min.</string>
-  <string name="thermostat_detail_program_time">via %1$s</string>
+  <string name="program_info_time">via %1$s</string>
 
   <string name="history_range_label">Omfang</string>
   <string name="history_range_current_day">Dag</string>
@@ -602,6 +611,11 @@
   <string name="shading_system_extension">Utvidelse:</string>
   <string name="status_initializing">Idriftsettelse…</string>
   <string name="status_try_again">Prøv igjen</string>
+  <string name="status_lock_settings_unavailable">Kunne ikke lese dataene som trengs for å starte appen. Hvis problemet oppstår igjen, start telefonen på nytt.</string>
+  <string name="status_local_network_permission_needed">Tillat tilgang til det lokale nettverket for å koble til denne SUPLA-serveren.</string>
+  <string name="status_allow_local_network">Tillat tilgang til det lokale nettverket</string>
+  <string name="status_open_app_settings">Åpne appinnstillinger</string>
+  <string name="local_network_permission_settings_message">Tillatelse mangler. Sjekk profilen din i SUPLA-appen!</string>
   <string name="lock_screen_hello">Velkommen tilbake!</string>
   <string name="lock_screen_enter_pin">Angi PIN-kode</string>
   <string name="pin_setup_header">Definer PIN-koden din</string>
@@ -647,6 +661,7 @@
   <string name="channel_caption_pump_switch">Pumpebryter</string>
   <string name="channel_caption_heat_or_cold_sourc_switch">Bryter for varme- eller kuldekilde</string>
   <string name="details_list">Liste</string>
+  <string name="details_buttons">Knapper</string>
   <string name="thermostat_detail_main_thermostat">Hovedtermostat</string>
   <string name="thermostat_detail_other_thermostats">Avhengige termostater</string>
   <string name="thermostat_battery_cover_open">Åpne batteridekselet</string>
@@ -661,7 +676,6 @@
   <string name="channel_btn_stop">Stopp</string>
   <string name="android_auto_action">Handling: %1$s</string>
   <string name="android_auto_empty_header">Konfigurasjon kreves</string>
-  <string name="android_auto_empty_refresh">Oppdater</string>
   <string name="android_auto_empty_message">Konfigurer Android Auto i SUPLA-appen når det er trygt.</string>
   <string name="add_wizard_step_1_qr_info"><![CDATA[Hvis du har en QR-kode, bruk skanneren. For enheter uten QR-kode, trykk <b>Neste</b> for å fortsette.]]></string>
   <string name="add_wizard_network_name">Nettverksnavn</string>
@@ -676,6 +690,8 @@
   <string name="add_wizard_network_manual_connect">Jeg koblet til nettverket manuelt, fortsett.</string>
   <string name="add_wizard_add_more">Legg til mer</string>
   <string name="add_wizard_repeat">Prøv igjen</string>
+  <string name="add_wizard_location_permission_needed">Tillat tilgang til nøyaktig posisjon, slik at SUPLA kan identifisere Wi-Fi-nettverk under oppsettet.</string>
+  <string name="add_wizard_local_network_permission_needed">Tillat tilgang til det lokale nettverket, slik at SUPLA kan koble til enheten under oppsettet.</string>
   <string name="add_wizard_password_clarification">Registrering av nye enheter i skyen er deaktivert. Aktiver den manuelt eller oppgi kontopassordet ditt slik at veiviseren kan aktivere den automatisk under registrering av nye enheter.</string>
   <string name="add_wizard_password_rules">Passordet må være minst 8 tegn langt og inneholde minst én stor bokstav, én liten bokstav og ett tall.</string>
   <string name="add_wizard_password_set_title">Angi enhetspassord</string>
@@ -750,6 +766,20 @@
 
   <string name="menu_nfc">NFC</string>
   <string name="settings_nfc_label">NFC</string>
+  <string name="schedules_list_title">Tidsplaner</string>
+  <string name="schedule_name">Tidsplannavn</string>
+  <string name="schedule_default_caption">Tidsplan ID%1$s</string>
+  <string name="schedule_last_execution">Siste kjøring: %1$s</string>
+  <string name="schedule_next_execution">Neste kjøring: %1$s</string>
+  <string name="schedules_login_required">Innlogging kreves</string>
+  <string name="schedule_change_error_device_disabled">Statusen til tidsplanen kan ikke endres fordi enheten er deaktivert.</string>
+  <string name="schedule_change_error_no_upcoming_execution">Tidsplanen har ingen kommende kjøringer. Kontroller start- og sluttdatoen.</string>
+  <string name="schedule_change_error_invalid_timing">Gjentakelsesregelen eller kjøringsdatoen for tidsplanen er ugyldig. Kontroller tidsplaninnstillingene.</string>
+  <string name="schedule_change_error_invalid_configuration">Konfigurasjonen eller handlingen for tidsplanen er ugyldig. Kontroller innstillingene.</string>
+  <string name="schedule_change_error_forbidden">Du har ikke tillatelse til å endre denne tidsplanen.</string>
+  <string name="schedule_change_error_not_found">Denne tidsplanen eller enheten er ikke lenger tilgjengelig. Oppdater tidsplanlisten og prøv igjen.</string>
+  <string name="schedule_change_error_valve_manually_closed">Denne ventilen ble stengt manuelt. Åpne den manuelt før du prøver igjen.</string>
+  <string name="schedule_change_error_generic">Kunne ikke endre tidsplanen. Prøv igjen.</string>
   <string name="nfc_list_add">Legg til NFC-tag</string>
   <string name="edit_nfc_tag_name">Tagnavn</string>
   <string name="call_nfc_action_calling">Utfører handling</string>
@@ -832,6 +862,21 @@
   <string name="general_search">Søk</string>
   <string name="general_open_drawer">Åpne meny</string>
   <string name="general_back">Tilbake</string>
+  <string name="general_lock">Lås</string>
+  <string name="general_unlock">Lås opp</string>
+  <string name="general_locked">Låst</string>
+  <string name="general_unlocked">Ulåst</string>
+  <string name="at_allow_temporary_unlock">Tillat midlertidig opplåsing</string>
+  <string name="at_locked_temporary_unlock_allowed">Låst (midlertidig opplåsing)</string>
+  <string name="action_trigger_schedule_temporary_unlock_duration">Varighet for midlertidig opplåsing</string>
+  <string name="action_trigger_schedule_default_temporary_unlock_duration">Standard</string>
+  <string name="action_trigger_schedule_other_temporary_unlock_duration">Tilpasset</string>
+  <string name="action_trigger_schedule_button_mode">Knappmodus</string>
+  <string name="action_trigger_unlock_dialog_title">Lås opp knapp</string>
+  <string name="action_trigger_unlock_temporarily">Lås opp midlertidig</string>
+  <string name="action_trigger_temporary_unlocked">midlertidig låst opp</string>
+  <string name="channel_caption_action_trigger">Knapp</string>
+  <string name="action_trigger_list_related_title">Relaterte knapper</string>
   <string name="toolbar_search_hint">Skriv inn minst 2 tegn…</string>
   <string name="details_timer_select_program">Velg program</string>
   <string name="details_recuperator_ventilation">Ventilasjon</string>
@@ -848,7 +893,7 @@
   <string name="general_current_day">Nåværende dag</string>
   <string name="general_current_month">Nåværende måned</string>
   <string name="general_current_week">Nåværende uke</string>
-  <string name="impulse_counter_settings_counter_status">Nåværende målerstand</string>
+  <string name="impulse_counter_settings_counter_status">Måleravlesning</string>
   <string name="general_current_year">Nåværende år</string>
   <string name="details_em_on_list_balance">Metode for energibalansering</string>
   <string name="details_em_on_list_value">Dataområde</string>
@@ -861,4 +906,37 @@
   <string name="wizard_result_certificate_pin_mismatch">Enhetens sertifikat er forskjellig fra det forventede. Oppdater appen og enhetens programvare, og prøv igjen.</string>
   <string name="wizard_result_certificate_unsupported_security">Enheten bruker sikkerhetsinnstillinger som ikke støttes. Oppdater enhetens programvare og prøv igjen.</string>
   <string name="wizard_result_certificate_different_names">Enheten har feil sertifikat - navnene samsvarer ikke (sertifikat: %1$s, enhet: %2$s)</string>
+  <string name="schedule_program_default">Standard</string>
+  <string name="schedule_program_turn_on_seconds">Slå på i %1$ds</string>
+  <string name="schedule_program_turn_off_seconds">Slå av i %1$ds</string>
+  <string name="schedule_program_cycle">Syklus</string>
+  <string name="schedule_program_force_on">Tving PÅ</string>
+  <string name="schedule_program_force_off">Tving AV</string>
+  <string name="relay_schedule_program_operation_type">Operasjonstype</string>
+  <string name="relay_schedule_program_mode_start_on">Slå på én gang</string>
+  <string name="relay_schedule_program_mode_start_off">Slå av én gang</string>
+  <string name="relay_schedule_program_mode_forced_on">Tvunget på</string>
+  <string name="relay_schedule_program_mode_forced_off">Tvunget av</string>
+  <string name="relay_schedule_program_mode_automatic">Automatisk</string>
+  <string name="relay_schedule_program_first_duration">Første varighet (%1$s)</string>
+  <string name="relay_schedule_program_second_duration">Andre varighet (%1$s)</string>
+  <string name="channel_current_state_left">Gjenstår: %1$s (%2$d s)</string>
+  <string name="binary_sensor_state_opened">åpen</string>
+  <string name="binary_sensor_state_closed">lukket</string>
+  <string name="binary_sensor_state_flood_detected">oversvømmelse oppdaget</string>
+  <string name="binary_sensor_state_no_flood">ingen oversvømmelse</string>
+  <string name="binary_sensor_state_no_motion">ingen bevegelse</string>
+  <string name="binary_sensor_state_motion_detected">bevegelse oppdaget</string>
+  <string name="binary_sensor_state_threat_detected">fare oppdaget</string>
+  <string name="binary_sensor_state_no_alarm">ingen alarm</string>
+  <string name="binary_sensor_state_armed">tilkoblet</string>
+  <string name="binary_sensor_state_disarmed">frakoblet</string>
+  <string name="binary_sensor_state_mail_present">post til stede</string>
+  <string name="binary_sensor_state_no_mail">ingen post</string>
+  <string name="binary_sensor_state_card_present">kort til stede</string>
+  <string name="binary_sensor_state_no_card">ikke noe kort</string>
+  <string name="binary_sensor_state_level_reached">nivå nådd</string>
+  <string name="binary_sensor_state_level_not_reached">nivå ikke nådd</string>
+  <string name="binary_sensor_state_active">aktiv</string>
+  <string name="binary_sensor_state_inactive">inaktiv</string>
 </resources>

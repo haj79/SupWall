@@ -25,6 +25,7 @@ import org.supla.android.data.source.ProfileRepository
 import org.supla.android.data.source.remote.ChannelConfigType
 import org.supla.android.data.source.remote.ConfigResult
 import org.supla.android.data.source.remote.SuplaChannelConfig
+import org.supla.android.data.source.remote.actiontrigger.SuplaChannelActionTriggerConfig
 import org.supla.android.data.source.remote.container.SuplaChannelContainerConfig
 import org.supla.android.data.source.remote.gpm.SuplaChannelGeneralPurposeMeasurementConfig
 import org.supla.android.data.source.remote.gpm.SuplaChannelGeneralPurposeMeterConfig
@@ -50,35 +51,41 @@ class InsertChannelConfigUseCase @Inject constructor(
       return Completable.complete()
     }
 
+    ifLet(config as? SuplaChannelActionTriggerConfig) { (config) ->
+      return profileRepository.findActiveProfile().flatMapCompletable {
+        Timber.d("Saving config (remoteId: `${config.remoteId}`, function: `${config.func}`) - container")
+        channelConfigRepository.insertOrUpdate(it.id, config)
+      }
+    }
     ifLet(config as? SuplaChannelContainerConfig) { (config) ->
       return profileRepository.findActiveProfile().flatMapCompletable {
         Timber.d("Saving config (remoteId: `${config.remoteId}`, function: `${config.func}`) - container")
-        channelConfigRepository.insertOrUpdate(it.id!!, config)
+        channelConfigRepository.insertOrUpdate(it.id, config)
       }
     }
     ifLet(config as? SuplaChannelHvacConfig) { (config) ->
       return profileRepository.findActiveProfile().flatMapCompletable {
         Timber.d("Saving config (remoteId: `${config.remoteId}`, function: `${config.func}`) - hvac")
-        channelConfigRepository.insertOrUpdate(it.id!!, config)
+        channelConfigRepository.insertOrUpdate(it.id, config)
       }
     }
     ifLet(config as? SuplaChannelGeneralPurposeMeasurementConfig) { (config) ->
       return profileRepository.findActiveProfile().flatMapCompletable {
         Timber.d("Saving config (remoteId: `${config.remoteId}`, function: `${config.func}`) - measurement")
-        channelConfigRepository.insertOrUpdate(it.id!!, config)
+        channelConfigRepository.insertOrUpdate(it.id, config)
       }
     }
     // Order is important as the SuplaChannelFacadeBlindConfig is child of SuplaChannelRollerShutterConfig
     ifLet(config as? SuplaChannelFacadeBlindConfig) { (config) ->
       return profileRepository.findActiveProfile().flatMapCompletable {
         Timber.d("Saving config (remoteId: `${config.remoteId}`, function: `${config.func}`) - facade blind")
-        channelConfigRepository.insertOrUpdate(it.id!!, config)
+        channelConfigRepository.insertOrUpdate(it.id, config)
       }
     }
     ifLet(config as? SuplaChannelGeneralPurposeMeterConfig) { (config) ->
       return profileRepository.findActiveProfile().flatMapCompletable { profile ->
         Timber.d("Saving config (remoteId: `${config.remoteId}`, function: `${config.func}`) - meter")
-        channelConfigRepository.findChannelConfig(profile.id!!, config.remoteId, ChannelConfigType.GENERAL_PURPOSE_METER)
+        channelConfigRepository.findChannelConfig(profile.id, config.remoteId, ChannelConfigType.GENERAL_PURPOSE_METER)
           .flatMapCompletable { oldConfig ->
             if (shouldCleanupHistory(oldConfig, config)) {
               Timber.d("Cleaning history (remoteId: `${config.remoteId}`, function: `${config.func}`)")
@@ -107,11 +114,11 @@ class InsertChannelConfigUseCase @Inject constructor(
     Timber.w("Got config which cannot be stored (remoteId: `${config?.remoteId}`, function: `${config?.func}`)")
 
     ifLet(config) { (config) ->
-      // if could not store try to delete
+      // if it could not store try to delete
       if (shouldHandle(config)) {
         return profileRepository.findActiveProfile().flatMapCompletable {
           Timber.d("Saving config (remoteId: `${config.remoteId}`, function: `${config.func}`)")
-          channelConfigRepository.delete(it.id!!, config.remoteId)
+          channelConfigRepository.delete(it.id, config.remoteId)
         }
       }
     }

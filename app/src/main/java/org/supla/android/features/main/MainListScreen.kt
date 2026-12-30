@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package org.supla.android.features.main
 /*
  Copyright (C) AC SOFTWARE SP. Z O.O.
@@ -30,30 +28,29 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DrawerState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ResizeableNavigationBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import org.supla.android.R
 import org.supla.android.core.storage.LocalApplicationPreferences
 import org.supla.android.features.channellist.ChannelListScreen
 import org.supla.android.features.grouplist.GroupListScreen
+import org.supla.android.features.main.rate.RateAppDialog
 import org.supla.android.features.notificationinfo.NotificationInfoDialog
 import org.supla.android.features.scenelist.SceneListScreen
 import org.supla.android.features.supwall.SupWallScreen
@@ -63,11 +60,12 @@ import org.supla.android.main.LocalNavigator
 import org.supla.android.main.MainComposeNavigator
 import org.supla.android.main.scaffold.LocalScaffoldPadding
 import org.supla.android.main.scaffold.withLeftPanel
+import org.supla.android.main.topbar.HandleTopBarEvent
 import org.supla.android.main.topbar.LocalTopBarController
 import org.supla.android.main.topbar.NavigationType
-import org.supla.android.main.topbar.TopBarIcon
+import org.supla.android.main.topbar.TopBarAction
+import org.supla.android.main.topbar.TopBarEvent
 import org.supla.android.main.topbar.TopBarState
-import org.supla.android.main.topbar.topBarAction
 import org.supla.android.main.view.ChannelListLabel
 import org.supla.android.main.view.GroupListLabel
 import org.supla.android.main.view.LocalDrawerState
@@ -91,15 +89,21 @@ fun MainListScreen(
   viewModel: MainListViewModel = hiltViewModel()
 ) {
   val wideScreen = LocalWindowInfo.current.containerDpSize.width >= 600.dp && LocalWindowInfo.current.containerDpSize.height >= 500.dp
+  val topBarState = remember(viewModel) {
+    TopBarState(
+      title = localizedString(R.string.app_name),
+      navigationType = NavigationType.DRAWER,
+      actions = listOf(TopBarAction.ProfileSelect)
+    )
+  }
+
+  HandleTopBarEvent(TopBarEvent.OpenProfileSelector) { viewModel.showProfilesPopup() }
 
   CompositionLocalProvider(LocalDrawerState provides drawerState) {
     EventBasedViewModelHost(
       viewModel = viewModel,
-      topBarState = TopBarState(
-        title = localizedString(R.string.app_name),
-        navigationType = NavigationType.DRAWER,
-        action = topBarAction(TopBarIcon.Profiles, viewModel::showProfilesPopup)
-      ),
+      topBarState = topBarState,
+      onResume = viewModel::checkRateApp,
       eventHandler = { handleEvent(it, navigator) }
     ) {
       if (!wideScreen && LocalConfiguration.current.isPhoneLandscape) {
@@ -114,6 +118,15 @@ fun MainListScreen(
 
       viewModel.showNotificationInfo.collectAsState().value.ifTrue {
         NotificationInfo(viewModel)
+      }
+
+      viewModel.showRateAppDialog.collectAsState().value.ifTrue {
+        RateAppDialog(
+          onDismiss = viewModel::onDismissRateApp,
+          onRateNow = viewModel::onRateAppNow,
+          onRateLater = viewModel::onRateAppLater,
+          onNoThanks = viewModel::onRateAppNoThanks
+        )
       }
 
       viewModel.profileSelectionState.collectAsState().value?.let {
@@ -138,8 +151,7 @@ private fun PortraitPhoneView(
   val scrollBehavior = scrollBehaviors[LocalMainListTabController.current.tab]
 
   MainDrawer(
-    developerOptionsVisibleFlow = viewModel.developerOptionsVisible,
-    zWaveVisibleFlow = viewModel.zWaveAvailable,
+    stateFlow = viewModel.mainDrawerState,
     zWaveOpenCallback = { viewModel.showAuthorizationDialog(AuthorizationReason.ZWaveWizard) }
   ) {
     Scaffold(
@@ -165,8 +177,7 @@ private fun LandscapePhoneView(
   val scrollBehavior = scrollBehaviors[LocalMainListTabController.current.tab]
 
   MainDrawer(
-    developerOptionsVisibleFlow = viewModel.developerOptionsVisible,
-    zWaveVisibleFlow = viewModel.zWaveAvailable,
+    stateFlow = viewModel.mainDrawerState,
     zWaveOpenCallback = { viewModel.showAuthorizationDialog(AuthorizationReason.ZWaveWizard) }
   ) {
     Scaffold(
@@ -345,5 +356,6 @@ private fun NotificationInfo(viewModel: MainListViewModel) {
 private fun handleEvent(event: MainListViewEvent, navigator: MainComposeNavigator) {
   when (event) {
     MainListViewEvent.OpenZWaveWizard -> navigator.navigateToZWaveConfigurationWizard()
+    MainListViewEvent.OpenAppStore -> navigator.navigateToWeb("market://details?id=org.supla.android".toUri())
   }
 }

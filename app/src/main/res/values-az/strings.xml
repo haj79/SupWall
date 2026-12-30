@@ -401,7 +401,7 @@
   <string name="dgf_too_long_operation_warning">Şüşə bölmələr 20 saatdan çox işləyib, bu ömrünə mənfi təsir göstərə bilər. Bərpa üçün bütün bölmələri minimum 4 saat örtmək tövsiyə olunur.</string>
   <string name="dgf_planned_regeneration_in_progress">Planlaşdırılmış bərpa davam edir.</string>
   <string name="dgf_regeneration_after20h">20 saatlıq işdən sonra başlanan bərpa davam edir.</string>
-  <string name="wizard_done_explentations">Yeni I/O cihazınız Supla tətbiqində görünmürsə, “Add I/O Device” wizard-ını yenidən işə salın və səhifədəki “Previous State” məlumatına baxın. “SSID Not Found” 2.4 GHz şəbəkənin əhatə dairəsində olmadığını və ya adının düzgün olmadığını göstərir.</string>
+  <string name="wizard_done_explentations">Yeni I/O cihazınız Supla tətbiqində görünmürsə, cihaz əlavə etmək sehrbazını yenidən başladın və yuxarıda göstərilən “Previous State” məlumatını oxuyun. Bu məlumat cihazın serverə niyə qoşulmadığını müəyyən etməyə kömək edir. “SSID Not Found” mesajı seçilmiş 2,4 GHz Wi-Fi şəbəkəsinin əhatə dairəsində olmadığını və ya şəbəkə adının səhv olduğunu bildirir.</string>
   <string name="incorrect_email_or_password">Email ünvanı və ya şifrə yanlışdır</string>
   <string name="incorrect_password">Şifrə yanlışdır</string>
   <string name="channel_name">Kanal adı</string>
@@ -458,6 +458,14 @@
   <string name="settings_notifications">Bildirişlər</string>
   <string name="settings_localization">Yerləşdirmə (dəqiq)</string>
   <string name="settings_permissions">İcazələr</string>
+  <string name="settings_local_network">Yerli şəbəkə</string>
+  <string name="settings_appearance">Görünüş</string>
+  <string name="settings_channel_list">Kanal siyahısı</string>
+  <string name="settings_security">Təhlükəsizlik</string>
+  <string name="settings_integrations">İnteqrasiyalar</string>
+  <string name="settings_channel_height_compact">Yığcam</string>
+  <string name="settings_channel_height_standard">Standart</string>
+  <string name="settings_channel_height_large">Böyük</string>
 
   <string name="details_general">Ümumi</string>
   <string name="details_schedule">Həftə</string>
@@ -467,6 +475,7 @@
   <string name="details_history">Tarixçə</string>
   <string name="details_timer_wrong_time">Vaxt 0-dan böyük olmalıdır</string>
   <string name="details_timer_text">Cihaz nə qədər işləməlidir:</string>
+  <string name="details_timer_disabled_forced_mode">Geri sayım taymeri məcburi açıq/söndürülmüş rejimdə deaktivdir</string>
   <string name="details_timer_turn_on_for">İşə salındı</string>
   <string name="details_timer_turn_off_for">Söndürüldü</string>
   <string name="details_timer_info">Cihaz %1$s müddətinə %2$s olacaq, sonra %3$s olacaq</string>
@@ -512,11 +521,11 @@
   <string name="thermostat_thermometer_error">Temperatur oxuma xətası</string>
   <string name="thermostat_clock_error">Saat xətası</string>
   <string name="channel_not_supported">Dəstəklənməyən funksiya</string>
-  <string name="thermostat_detail_program_current">Hazırda:</string>
-  <string name="thermostat_detail_program_next">Növbəti:</string>
+  <string name="program_info_current">Hazırda:</string>
+  <string name="program_info_next">Növbəti:</string>
   <string name="time_just_minutes">%1$d dəq.</string>
   <string name="time_hours_and_minutes">%1$d saat %2$d dəq.</string>
-  <string name="thermostat_detail_program_time">%1$s üçün</string>
+  <string name="program_info_time">%1$s üçün</string>
 
   <string name="history_range_label">Aralıq</string>
   <string name="history_range_last_day">Son 24 saat</string>
@@ -598,6 +607,11 @@
   <string name="shading_system_extension">Uzantı:</string>
   <string name="status_initializing">Başlanır…</string>
   <string name="status_try_again">Yenidən cəhd et</string>
+  <string name="status_lock_settings_unavailable">Tətbiqi işə salmaq üçün lazım olan məlumatları oxumaq mümkün olmadı. Problem təkrarlanarsa, telefonunuzu yenidən başladın.</string>
+  <string name="status_local_network_permission_needed">Bu SUPLA serverinə qoşulmaq üçün yerli şəbəkəyə girişə icazə verin.</string>
+  <string name="status_allow_local_network">Yerli şəbəkəyə girişə icazə ver</string>
+  <string name="status_open_app_settings">Tətbiq ayarlarını aç</string>
+  <string name="local_network_permission_settings_message">İcazə yoxdur. SUPLA-da profilinizi yoxlayın!</string>
   <string name="lock_screen_hello">Xoş gəlmisiniz!</string>
   <string name="lock_screen_enter_pin">PIN daxil edin</string>
   <string name="pin_setup_header">PIN kodunuzu təyin edin</string>
@@ -660,6 +674,7 @@
   <string name="channel_caption_pump_switch">Nasos açarı</string>
   <string name="channel_caption_heat_or_cold_sourc_switch">İstilik və ya soyutma mənbəyi açarı</string>
   <string name="details_list">Siyahı</string>
+  <string name="details_buttons">Düymələr</string>
   <string name="thermostat_detail_main_thermostat">Əsas termostat</string>
   <string name="thermostat_detail_other_thermostats">Asılı termostatlar</string>
   <string name="thermostat_battery_cover_open">Batareya qapağı açıqdır</string>
@@ -734,7 +749,6 @@
   <string name="channel_btn_stop">Dayandır</string>
   <string name="android_auto_action">Əməliyyat: %1$s</string>
   <string name="android_auto_empty_header">Konfiqurasiya tələb olunur</string>
-  <string name="android_auto_empty_refresh">Yenilə</string>
   <string name="android_auto_empty_message">Android Auto-nu SUPLA tətbiqində yalnız avtomobil park vəziyyətində olanda qurun.</string>
   <string name="android_auto_executing" translatable="false">İcra olunur…</string>
   <string name="android_auto_delete_title" translatable="false">Element silinir</string>
@@ -761,6 +775,8 @@
   <string name="add_wizard_network_manual_connect">Şəbəkəyə əl ilə qoşuldum, davam et.</string>
   <string name="add_wizard_add_more">Daha əlavə et</string>
   <string name="add_wizard_repeat">Yenidən cəhd et</string>
+  <string name="add_wizard_location_permission_needed">Quraşdırma zamanı SUPLA-nın Wi-Fi şəbəkələrini müəyyən edə bilməsi üçün dəqiq məkan məlumatlarına girişə icazə verin.</string>
+  <string name="add_wizard_local_network_permission_needed">Quraşdırma zamanı SUPLA-nın cihaza qoşula bilməsi üçün yerli şəbəkəyə girişə icazə verin.</string>
   <string name="add_wizard_password_clarification">Buludda yeni cihazların qeydiyyatı deaktivdir. Bunu əl ilə aktiv edin və ya sehrbazın yeni cihaz qeydiyyatı zamanı avtomatik aktiv etməsi üçün hesab şifrənizi təqdim edin.</string>
   <string name="add_wizard_password_rules">Şifrə ən azı 8 simvol olmalı, ən azı bir böyük hərf, bir kiçik hərf və bir rəqəm içerməlidir.</string>
   <string name="add_wizard_password_set_title">Cihaz şifrəsini təyin et</string>
@@ -841,6 +857,20 @@
 
   <string name="menu_nfc">NFC</string>
   <string name="settings_nfc_label">NFC</string>
+  <string name="schedules_list_title">Cədvəllər</string>
+  <string name="schedule_name">Cədvəlin adı</string>
+  <string name="schedule_default_caption">Cədvəl ID%1$s</string>
+  <string name="schedule_last_execution">Son icra: %1$s</string>
+  <string name="schedule_next_execution">Növbəti icra: %1$s</string>
+  <string name="schedules_login_required">Daxil olmaq tələb olunur</string>
+  <string name="schedule_change_error_device_disabled">Cihaz söndürüldüyü üçün cədvəlin vəziyyətini dəyişmək mümkün deyil.</string>
+  <string name="schedule_change_error_no_upcoming_execution">Cədvəlin qarşıdan gələn icrası yoxdur. Başlanğıc və bitmə tarixlərini yoxlayın.</string>
+  <string name="schedule_change_error_invalid_timing">Təkrarlanma qaydası və ya icra tarixi yanlışdır. Cədvəl parametrlərini yoxlayın.</string>
+  <string name="schedule_change_error_invalid_configuration">Cədvəlin konfiqurasiyası və ya əməli yanlışdır. Parametrləri yoxlayın.</string>
+  <string name="schedule_change_error_forbidden">Bu cədvəli dəyişmək üçün icazəniz yoxdur.</string>
+  <string name="schedule_change_error_not_found">Bu cədvəl və ya onun cihazı artıq əlçatan deyil. Siyahını yeniləyib yenidən cəhd edin.</string>
+  <string name="schedule_change_error_valve_manually_closed">Bu klapan əl ilə bağlanıb. Yenidən cəhd etməzdən əvvəl klapanı əl ilə açın.</string>
+  <string name="schedule_change_error_generic">Cədvəlin vəziyyətini dəyişmək mümkün olmadı. Yenidən cəhd edin.</string>
   <string name="nfc_list_add">NFC teqi əlavə et</string>
   <string name="edit_nfc_tag_name">Teq adı</string>
   <string name="call_nfc_action_calling">Əməliyyat icra olunur</string>
@@ -916,6 +946,21 @@
   <string name="general_search">Axtar</string>
   <string name="general_open_drawer">Menyunu aç</string>
   <string name="general_back">Geri</string>
+  <string name="general_lock">Kilidlə</string>
+  <string name="general_unlock">Kilidi aç</string>
+  <string name="general_locked">Kilidli</string>
+  <string name="general_unlocked">Kilidi açılmış</string>
+  <string name="at_allow_temporary_unlock">Müvəqqəti kilidin açılmasına icazə ver</string>
+  <string name="at_locked_temporary_unlock_allowed">Kilidli (müvəqqəti açılma)</string>
+  <string name="action_trigger_schedule_temporary_unlock_duration">Müvəqqəti kilidin açılma müddəti</string>
+  <string name="action_trigger_schedule_default_temporary_unlock_duration">Standart</string>
+  <string name="action_trigger_schedule_other_temporary_unlock_duration">Fərdi</string>
+  <string name="action_trigger_schedule_button_mode">Düymə rejimi</string>
+  <string name="action_trigger_unlock_dialog_title">Düymənin kilidini aç</string>
+  <string name="action_trigger_unlock_temporarily">Müvəqqəti olaraq kilidi aç</string>
+  <string name="action_trigger_temporary_unlocked">müvəqqəti olaraq kiliddən açılıb</string>
+  <string name="channel_caption_action_trigger">Düymə</string>
+  <string name="action_trigger_list_related_title">Əlaqəli düymələr</string>
   <string name="toolbar_search_hint">Ən azı 2 simvol daxil edin…</string>
   <string name="details_timer_select_program">Proqram seçin</string>
   <string name="details_recuperator_ventilation">Ventilyasiya</string>
@@ -932,7 +977,7 @@
   <string name="general_current_day">Cari gün</string>
   <string name="general_current_month">Cari ay</string>
   <string name="general_current_week">Cari həftə</string>
-  <string name="impulse_counter_settings_counter_status">Cari sayğac göstəricisi</string>
+  <string name="impulse_counter_settings_counter_status">Sayğac göstəricisi</string>
   <string name="general_current_year">Cari il</string>
   <string name="details_em_on_list_balance">Enerji balanslama üsulu</string>
   <string name="details_em_on_list_value">Məlumat aralığı</string>
@@ -945,4 +990,37 @@
   <string name="wizard_result_certificate_pin_mismatch">Cihaz sertifikatı gözləniləndən fərqlidir. Tətbiqi və cihazın proqram təminatını yeniləyin, sonra yenidən cəhd edin.</string>
   <string name="wizard_result_certificate_unsupported_security">Cihaz dəstəklənməyən təhlükəsizlik parametrlərindən istifadə edir. Cihazın proqram təminatını yeniləyin və yenidən cəhd edin.</string>
   <string name="wizard_result_certificate_different_names">Cihazın sertifikatı yanlışdır - adlar eyni deyil (sertifikat: %1$s, cihaz: %2$s)</string>
+  <string name="schedule_program_default">Standart</string>
+  <string name="schedule_program_turn_on_seconds">%1$ds yandır</string>
+  <string name="schedule_program_turn_off_seconds">%1$ds söndür</string>
+  <string name="schedule_program_cycle">Dövr</string>
+  <string name="schedule_program_force_on">Məcburi ON</string>
+  <string name="schedule_program_force_off">Məcburi OFF</string>
+  <string name="relay_schedule_program_operation_type">Əməliyyat növü</string>
+  <string name="relay_schedule_program_mode_start_on">Bir dəfə yandır</string>
+  <string name="relay_schedule_program_mode_start_off">Bir dəfə söndür</string>
+  <string name="relay_schedule_program_mode_forced_on">Məcburi yandırma</string>
+  <string name="relay_schedule_program_mode_forced_off">Məcburi söndürmə</string>
+  <string name="relay_schedule_program_mode_automatic">Avtomatik</string>
+  <string name="relay_schedule_program_first_duration">Birinci müddət (%1$s)</string>
+  <string name="relay_schedule_program_second_duration">İkinci müddət (%1$s)</string>
+  <string name="channel_current_state_left">Qalıb: %1$s (%2$d san.)</string>
+  <string name="binary_sensor_state_opened">Açıq</string>
+  <string name="binary_sensor_state_closed">Bağlı</string>
+  <string name="binary_sensor_state_flood_detected">Daşqın aşkarlandı</string>
+  <string name="binary_sensor_state_no_flood">Daşqın yoxdur</string>
+  <string name="binary_sensor_state_no_motion">Hərəkət yoxdur</string>
+  <string name="binary_sensor_state_motion_detected">Hərəkət aşkarlandı</string>
+  <string name="binary_sensor_state_threat_detected">Təhlükə aşkarlandı</string>
+  <string name="binary_sensor_state_no_alarm">Həyəcan yoxdur</string>
+  <string name="binary_sensor_state_armed">Mühafizə aktivdir</string>
+  <string name="binary_sensor_state_disarmed">Mühafizə deaktivdir</string>
+  <string name="binary_sensor_state_mail_present">Poçt var</string>
+  <string name="binary_sensor_state_no_mail">Poçt yoxdur</string>
+  <string name="binary_sensor_state_card_present">Kart var</string>
+  <string name="binary_sensor_state_no_card">Kart yoxdur</string>
+  <string name="binary_sensor_state_level_reached">Səviyyəyə çatılıb</string>
+  <string name="binary_sensor_state_level_not_reached">Səviyyəyə çatılmayıb</string>
+  <string name="binary_sensor_state_active">Aktiv</string>
+  <string name="binary_sensor_state_inactive">Qeyri-aktiv</string>
 </resources>

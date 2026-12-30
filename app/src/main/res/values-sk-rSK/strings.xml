@@ -108,7 +108,7 @@
   <string name="wizard_iodevice_notfound">Nenašli sa žiadne zariadenia! Skontrolujte, či zariadenie, ktoré chcete konfigurovať, pracuje v konfiguračnom režime, a potom to skúste znova. DÔLEŽITÉ – Niektoré verzie systému Android vyžadujú, aby bolo aktivované GPS s cieľom umožniť aplikáciám vyhľadávať Wi-Fi site. Preto skontrolujte, že je GPS spustené.</string>
 
 
-  <string name="wizard_done">Konfigurácia zariadenia bola úspešne dokončená :)</string>
+  <string name="wizard_done">Nastavenia boli prenesené do zariadenia I/O.</string>
   <string name="wizard_iodev_data">Údaje zariadenia</string>
   <string name="wizard_iodev_name">Názov</string>
   <string name="wizard_iodev_laststate">Predchádzajúci status</string>
@@ -376,7 +376,7 @@
   <string name="dgf_too_long_operation_warning">Zasklenie je odhalené viac ako 20 hodín, čo môže mať negatívny vplyv na jeho životnosť. Odporúča sa všetky úseky pokryť minimálne 4 hodiny, aby sa zregenerovali.</string>
   <string name="dgf_planned_regeneration_in_progress">Prebieha plánovaná regenerácia.</string>
   <string name="dgf_regeneration_after20h">Prebieha regenerácia, ktorá bola spustená po 20 h prevádzky.</string>
-  <string name="wizard_done_explentations">Ak sa zariadenie v aplikácii nezobrazí, zopakujte postup pridávania znova a prečítajte si „Predchádzajúci status” zobrazený vyššie. Obsahuje informácie, na základe ktorých vieme určiť, prečo sa zariadeniu nepodarilo pripojiť k serveru. Hlásenie “SSID Not Found” znamená, že zadaný názov Wi-Fi siete 2,4 GHz nebol nájdený alebo je sieť mimo dosahu.</string>
+  <string name="wizard_done_explentations">Ak sa zariadenie v aplikácii nezobrazí, znova spustite sprievodcu pridaním zariadenia a prečítajte si vyššie zobrazený „Predchádzajúci stav“. Obsahuje informácie, ktoré pomáhajú zistiť, prečo sa zariadenie nemohlo pripojiť k serveru. Hlásenie „SSID not found“ znamená, že vybraná Wi-Fi sieť 2,4 GHz je mimo dosahu alebo je jej názov nesprávny.</string>
   <string name="incorrect_email_or_password">Nesprávna e-mailová adresa alebo heslo</string>
   <string name="incorrect_password">Nesprávne heslo</string>
   <string name="channel_name">Názov kanála</string>
@@ -470,6 +470,14 @@
   <string name="settings_notifications">Upozornenia</string>
   <string name="settings_localization">Lokalizácia (presná)</string>
   <string name="settings_permissions">Oprávnenia</string>
+  <string name="settings_local_network">Miestna sieť</string>
+  <string name="settings_appearance">Vzhľad</string>
+  <string name="settings_channel_list">Zoznam kanálov</string>
+  <string name="settings_security">Zabezpečenie</string>
+  <string name="settings_integrations">Integrácie</string>
+  <string name="settings_channel_height_compact">Kompaktný</string>
+  <string name="settings_channel_height_standard">Štandardný</string>
+  <string name="settings_channel_height_large">Veľký</string>
 
   <string name="details_general">Všeobecné</string>
   <string name="details_schedule">Týždeň</string>
@@ -479,6 +487,7 @@
   <string name="details_history">História</string>
   <string name="details_timer_wrong_time">Čas musí byť väčší ako 0</string>
   <string name="details_timer_text">Zadajte čas, kedy má byť zariadenie:</string>
+  <string name="details_timer_disabled_forced_mode">Odpočítavací časovač je v režime núteného zapnutia/vypnutia vypnutý.</string>
   <string name="details_timer_turn_on_for">Zapnuté</string>
   <string name="details_timer_turn_off_for">Vypnuté</string>
   <string name="details_timer_info">Zariadenie bude %1$s na  %2$s, a potom sa %3$s</string>
@@ -523,11 +532,11 @@
   <string name="thermostat_thermometer_error">Chyba pri čítaní teploty</string>
   <string name="thermostat_clock_error">Chyba hodín</string>
   <string name="channel_not_supported">Nepodporovaná funkcia</string>
-  <string name="thermostat_detail_program_current">Aktuálne:</string>
-  <string name="thermostat_detail_program_next">Následne:</string>
+  <string name="program_info_current">Aktuálne:</string>
+  <string name="program_info_next">Následne:</string>
   <string name="time_just_minutes">%1$d min.</string>
   <string name="time_hours_and_minutes">%1$d hod. %2$d min.</string>
-  <string name="thermostat_detail_program_time">na %1$s</string>
+  <string name="program_info_time">na %1$s</string>
 
   <string name="history_range_label">Rozsah</string>
   <string name="history_range_current_day">Deň</string>
@@ -603,6 +612,11 @@
   <string name="shading_system_extension">Rozvinutie:</string>
   <string name="status_initializing">Zapínanie…</string>
   <string name="status_try_again">Skúsiť znovu</string>
+  <string name="status_lock_settings_unavailable">Nepodarilo sa prečítať údaje potrebné na spustenie aplikácie. Ak sa problém zopakuje, reštartujte telefón.</string>
+  <string name="status_local_network_permission_needed">Povoľte prístup k miestnej sieti, aby ste sa mohli pripojiť k tomuto serveru SUPLA.</string>
+  <string name="status_allow_local_network">Povoliť prístup k miestnej sieti</string>
+  <string name="status_open_app_settings">Otvoriť nastavenia aplikácie</string>
+  <string name="local_network_permission_settings_message">Chýba povolenie. Skontrolujte svoj profil v aplikácii SUPLA!</string>
   <string name="lock_screen_hello">Vitajte späť!</string>
   <string name="lock_screen_enter_pin">Zadať PIN</string>
   <string name="pin_setup_header">Definovať PIN kód</string>
@@ -648,6 +662,7 @@
   <string name="channel_caption_pump_switch">Spínač čerpadla</string>
   <string name="channel_caption_heat_or_cold_sourc_switch">Prepínač pre zdroj tepla alebo chladu</string>
   <string name="details_list">Zoznam</string>
+  <string name="details_buttons">Tlačidlá</string>
   <string name="thermostat_detail_main_thermostat">Hlavný termostat</string>
   <string name="thermostat_detail_other_thermostats">Závislé termostaty</string>
   <string name="thermostat_battery_cover_open">Otvorte kryt batérie</string>
@@ -662,7 +677,6 @@
   <string name="channel_btn_stop">Zastaviť</string>
   <string name="android_auto_action">Činnosť: %1$s</string>
   <string name="android_auto_empty_header">Vyžaduje sa konfigurácia</string>
-  <string name="android_auto_empty_refresh">Obnoviť</string>
   <string name="android_auto_empty_message">Nastavte Android Auto v aplikácii SUPLA len vtedy, keď je auto zaparkované.</string>
   <string name="add_wizard_step_1_qr_info"><![CDATA[Ak máte QR kód, použite skener. Pre zariadenia bez QR kódu stlačte <b>Ďalej</b> pre pokračovanie.]]></string>
   <string name="add_wizard_network_name">Názov siete</string>
@@ -677,6 +691,8 @@
   <string name="add_wizard_network_manual_connect">Pripojil som sa k sieti ručne, pokračujte.</string>
   <string name="add_wizard_add_more">Pridať ďalšie</string>
   <string name="add_wizard_repeat">Skúsiť znova</string>
+  <string name="add_wizard_location_permission_needed">Povoľte prístup k presnej polohe, aby SUPLA mohla pri nastavovaní rozpoznať siete Wi-Fi.</string>
+  <string name="add_wizard_local_network_permission_needed">Povoľte prístup k miestnej sieti, aby sa SUPLA mohla pri nastavovaní pripojiť k zariadeniu.</string>
   <string name="add_wizard_password_clarification">Registrácia nových zariadení v Cloude je vypnutá. Povoľte ju manuálne alebo zadajte heslo k vášmu účtu, aby ju sprievodca automaticky povolil počas registrácie nových zariadení.</string>
   <string name="add_wizard_password_rules">Heslo by malo mať aspoň 8 znakov a obsahovať minimálne jedno veľké, jedno malé písmeno a jednu číslicu.</string>
   <string name="add_wizard_password_set_title">Nastaviť heslo zariadenia</string>
@@ -755,6 +771,20 @@
 
   <string name="menu_nfc">NFC</string>
   <string name="settings_nfc_label">NFC</string>
+  <string name="schedules_list_title">Harmonogramy</string>
+  <string name="schedule_name">Názov harmonogramu</string>
+  <string name="schedule_default_caption">Harmonogram ID%1$s</string>
+  <string name="schedule_last_execution">Posledné vykonanie: %1$s</string>
+  <string name="schedule_next_execution">Najbližšie vykonanie: %1$s</string>
+  <string name="schedules_login_required">Vyžaduje sa prihlásenie</string>
+  <string name="schedule_change_error_device_disabled">Stav harmonogramu nemožno zmeniť, pretože zariadenie je vypnuté.</string>
+  <string name="schedule_change_error_no_upcoming_execution">Harmonogram nemá naplánované žiadne budúce spustenie. Skontrolujte dátum začiatku a konca.</string>
+  <string name="schedule_change_error_invalid_timing">Pravidlo opakovania alebo dátum spustenia harmonogramu nie je platný. Skontrolujte jeho nastavenia.</string>
+  <string name="schedule_change_error_invalid_configuration">Konfigurácia alebo akcia harmonogramu nie je platná. Skontrolujte jeho nastavenia.</string>
+  <string name="schedule_change_error_forbidden">Nemáte oprávnenie zmeniť tento harmonogram.</string>
+  <string name="schedule_change_error_not_found">Tento harmonogram alebo jeho zariadenie už nie sú dostupné. Obnovte zoznam harmonogramov a skúste to znova.</string>
+  <string name="schedule_change_error_valve_manually_closed">Tento ventil bol zatvorený manuálne. Pred ďalším pokusom ho otvorte manuálne.</string>
+  <string name="schedule_change_error_generic">Stav harmonogramu sa nepodarilo zmeniť. Skúste to znova.</string>
   <string name="nfc_list_add">Pridať NFC štítok</string>
   <string name="edit_nfc_tag_name">Názov štítku</string>
   <string name="call_nfc_action_calling">Vykonávanie akcie</string>
@@ -837,6 +867,21 @@
   <string name="general_search">Hľadať</string>
   <string name="general_open_drawer">Otvoriť menu</string>
   <string name="general_back">Späť</string>
+  <string name="general_lock">Zamknúť</string>
+  <string name="general_unlock">Odomknúť</string>
+  <string name="general_locked">Zamknutý</string>
+  <string name="general_unlocked">Odomknutý</string>
+  <string name="at_allow_temporary_unlock">Povoliť dočasné odomknutie</string>
+  <string name="at_locked_temporary_unlock_allowed">Zamknuté (dočasné odomknutie)</string>
+  <string name="action_trigger_schedule_temporary_unlock_duration">Trvanie dočasného odomknutia</string>
+  <string name="action_trigger_schedule_default_temporary_unlock_duration">Predvolené</string>
+  <string name="action_trigger_schedule_other_temporary_unlock_duration">Vlastné</string>
+  <string name="action_trigger_schedule_button_mode">Režim tlačidla</string>
+  <string name="action_trigger_unlock_dialog_title">Odomknúť tlačidlo</string>
+  <string name="action_trigger_unlock_temporarily">Dočasne odomknúť</string>
+  <string name="action_trigger_temporary_unlocked">dočasne odomknuté</string>
+  <string name="channel_caption_action_trigger">Tlačidlo</string>
+  <string name="action_trigger_list_related_title">Súvisiace tlačidlá</string>
   <string name="toolbar_search_hint">Zadajte aspoň 2 znaky…</string>
   <string name="details_timer_select_program">Vyberte program</string>
   <string name="details_recuperator_ventilation">Vetranie</string>
@@ -853,7 +898,7 @@
   <string name="general_current_day">Aktuálny deň</string>
   <string name="general_current_month">Aktuálny mesiac</string>
   <string name="general_current_week">Aktuálny týždeň</string>
-  <string name="impulse_counter_settings_counter_status">Aktuálny stav merača</string>
+  <string name="impulse_counter_settings_counter_status">Stav merača</string>
   <string name="general_current_year">Aktuálny rok</string>
   <string name="details_em_on_list_balance">Metóda bilancovania energie</string>
   <string name="details_em_on_list_value">Rozsah dát</string>
@@ -866,4 +911,37 @@
   <string name="wizard_result_certificate_pin_mismatch">Certifikát zariadenia sa líši od očakávaného. Aktualizujte aplikáciu aj softvér zariadenia a skúste to znova.</string>
   <string name="wizard_result_certificate_unsupported_security">Zariadenie používa nepodporované nastavenia zabezpečenia. Aktualizujte softvér zariadenia a skúste to znova.</string>
   <string name="wizard_result_certificate_different_names">Zariadenie má nesprávny certifikát - názvy sa nezhodujú (certifikát: %1$s, zariadenie: %2$s)</string>
+  <string name="schedule_program_default">Predvolené</string>
+  <string name="schedule_program_turn_on_seconds">Zapnúť na %1$ds</string>
+  <string name="schedule_program_turn_off_seconds">Vypnúť na %1$ds</string>
+  <string name="schedule_program_cycle">Cyklus</string>
+  <string name="schedule_program_force_on">Vynútiť ZAP</string>
+  <string name="schedule_program_force_off">Vynútiť VYP</string>
+  <string name="relay_schedule_program_operation_type">Typ operácie</string>
+  <string name="relay_schedule_program_mode_start_on">Jednorazovo zapnúť</string>
+  <string name="relay_schedule_program_mode_start_off">Jednorazovo vypnúť</string>
+  <string name="relay_schedule_program_mode_forced_on">Vynútene zapnuté</string>
+  <string name="relay_schedule_program_mode_forced_off">Vynútene vypnuté</string>
+  <string name="relay_schedule_program_mode_automatic">Automaticky</string>
+  <string name="relay_schedule_program_first_duration">Prvé trvanie (%1$s)</string>
+  <string name="relay_schedule_program_second_duration">Druhé trvanie (%1$s)</string>
+  <string name="channel_current_state_left">Zostávajúci čas: %1$s (%2$d s)</string>
+  <string name="binary_sensor_state_opened">otvorené</string>
+  <string name="binary_sensor_state_closed">zatvorené</string>
+  <string name="binary_sensor_state_flood_detected">zistené zaplavenie</string>
+  <string name="binary_sensor_state_no_flood">bez zaplavenia</string>
+  <string name="binary_sensor_state_no_motion">bez pohybu</string>
+  <string name="binary_sensor_state_motion_detected">zistený pohyb</string>
+  <string name="binary_sensor_state_threat_detected">zistené nebezpečenstvo</string>
+  <string name="binary_sensor_state_no_alarm">bez alarmu</string>
+  <string name="binary_sensor_state_armed">zabezpečené</string>
+  <string name="binary_sensor_state_disarmed">zabezpečenie vypnuté</string>
+  <string name="binary_sensor_state_mail_present">pošta prítomná</string>
+  <string name="binary_sensor_state_no_mail">bez pošty</string>
+  <string name="binary_sensor_state_card_present">karta prítomná</string>
+  <string name="binary_sensor_state_no_card">bez karty</string>
+  <string name="binary_sensor_state_level_reached">úroveň dosiahnutá</string>
+  <string name="binary_sensor_state_level_not_reached">úroveň nedosiahnutá</string>
+  <string name="binary_sensor_state_active">aktívne</string>
+  <string name="binary_sensor_state_inactive">neaktívne</string>
 </resources>

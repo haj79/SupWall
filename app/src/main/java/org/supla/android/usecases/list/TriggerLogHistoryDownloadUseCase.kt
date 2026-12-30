@@ -28,8 +28,8 @@ import org.supla.android.data.source.ImpulseCounterLogRepository
 import org.supla.android.data.source.ProfileRepository
 import org.supla.android.data.source.local.entity.complex.ChannelDataEntity
 import org.supla.android.data.source.local.entity.custom.ChannelWithChildren
-import org.supla.android.data.source.remote.channel.SuplaChannelFlag
 import org.supla.android.usecases.channel.DownloadChannelMeasurementsUseCase
+import org.supla.core.shared.data.model.channel.SuplaChannelFlag
 import org.supla.core.shared.data.model.general.SuplaFunction
 import timber.log.Timber
 import java.util.Date
@@ -69,7 +69,7 @@ class TriggerLogHistoryDownloadUseCase @Inject constructor(
 
   suspend operator fun invoke() {
     val activeProfile = profileRepository.findActiveProfileKtx() ?: return
-    val profileId = activeProfile.id ?: return
+    val profileId = activeProfile.id
 
     val channels = mutableListOf<ChannelDataEntity>().apply {
       addAll(channelRepository.findChannelsBy(profileId, SuplaFunction.IC_GAS_METER))

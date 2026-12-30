@@ -21,16 +21,18 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.reactivex.rxjava3.core.Maybe
 import org.supla.android.R
 import org.supla.android.core.infrastructure.DateProvider
-import org.supla.android.core.networking.suplaclient.SuplaClientMessageHandlerWrapper
+import org.supla.android.core.networking.suplaclient.SuplaClientProvider
 import org.supla.android.core.shared.shareable
 import org.supla.android.core.storage.ApplicationPreferences
-import org.supla.android.core.ui.BaseViewModel
 import org.supla.android.core.ui.ViewEvent
 import org.supla.android.core.ui.ViewState
 import org.supla.android.data.model.general.ChannelDataBase
 import org.supla.android.data.model.general.ChannelState
 import org.supla.android.data.source.local.entity.custom.ChannelWithChildren
+import org.supla.android.data.source.remote.hvac.SuplaRelayMode
 import org.supla.android.data.source.runtime.ItemType
+import org.supla.android.events.ChannelConfigEventsManager
+import org.supla.android.events.DeviceConfigEventsManager
 import org.supla.android.events.DownloadEventsManager
 import org.supla.android.extensions.monthStart
 import org.supla.android.extensions.subscribeBy
@@ -38,11 +40,15 @@ import org.supla.android.features.details.detailbase.electricitymeter.Electricit
 import org.supla.android.features.details.detailbase.electricitymeter.ElectricityMeterState
 import org.supla.android.features.details.detailbase.impulsecounter.ImpulseCounterGeneralStateHandler
 import org.supla.android.features.details.detailbase.impulsecounter.ImpulseCounterState
+import org.supla.android.features.details.detailbase.relay.BaseRelayGeneralViewModel
+import org.supla.android.features.details.relayschedule.OperatingMode
 import org.supla.android.lib.actions.ActionId
 import org.supla.android.tools.SuplaThreading
 import org.supla.android.ui.lists.sensordata.RelatedChannelData
-import org.supla.android.ui.views.DeviceStateData
+import org.supla.android.ui.views.buttons.LockIconType
 import org.supla.android.ui.views.buttons.SwitchButtonState
+import org.supla.android.ui.views.channelstate.ChannelCurrentData
+import org.supla.android.ui.views.channelstate.ChannelProgramData
 import org.supla.android.usecases.channel.DownloadChannelMeasurementsUseCase
 import org.supla.android.usecases.channel.GetChannelStateUseCase
 import org.supla.android.usecases.channel.ReadChannelWithChildrenUseCase
@@ -51,6 +57,7 @@ import org.supla.android.usecases.channel.measurements.ImpulseCounterMeasurement
 import org.supla.android.usecases.channel.measurements.SummarizedMeasurements
 import org.supla.android.usecases.channel.measurements.electricitymeter.LoadElectricityMeterMeasurementsUseCase
 import org.supla.android.usecases.channel.measurements.impulsecounter.LoadImpulseCounterMeasurementsUseCase
+import org.supla.android.usecases.client.ExecuteRelayActionUseCase
 import org.supla.android.usecases.client.ExecuteSimpleActionUseCase
 import org.supla.android.usecases.group.ChannelGroupRelationDataEntityConvertible
 import org.supla.android.usecases.group.GroupWithChannels
@@ -62,7 +69,6 @@ import org.supla.core.shared.data.model.lists.ChannelIssueItem
 import org.supla.core.shared.extensions.forTrue
 import org.supla.core.shared.infrastructure.LocalizedString
 import org.supla.core.shared.infrastructure.localizedString
-import org.supla.core.shared.infrastructure.messaging.SuplaClientMessage
 import org.supla.core.shared.usecase.GetCaptionUseCase
 import org.supla.core.shared.usecase.channel.GetAllChannelIssuesUseCase
 import java.util.Date
@@ -76,53 +82,39 @@ class SwitchGeneralViewModel @Inject constructor(
   private val downloadChannelMeasurementsUseCase: DownloadChannelMeasurementsUseCase,
   private val impulseCounterGeneralStateHandler: ImpulseCounterGeneralStateHandler,
   private val readChannelWithChildrenUseCase: ReadChannelWithChildrenUseCase,
-  private val readGroupWithChannelsUseCase: ReadGroupWithChannelsUseCase,
-  private val executeSimpleActionUseCase: ExecuteSimpleActionUseCase,
   private val getAllChannelIssuesUseCase: GetAllChannelIssuesUseCase,
   private val downloadEventsManager: DownloadEventsManager,
-  private val dateProvider: DateProvider,
   private val preferences: ApplicationPreferences,
   override val getChannelStateUseCase: GetChannelStateUseCase,
   override val getChannelIconUseCase: GetChannelIconUseCase,
   override val getCaptionUseCase: GetCaptionUseCase,
-  suplaClientMessageHandlerWrapper: SuplaClientMessageHandlerWrapper,
+  readGroupWithChannelsUseCase: ReadGroupWithChannelsUseCase,
+  executeSimpleActionUseCase: ExecuteSimpleActionUseCase,
+  executeRelayActionUseCase: ExecuteRelayActionUseCase,
+  channelConfigEventsManager: ChannelConfigEventsManager,
+  deviceConfigEventsManager: DeviceConfigEventsManager,
+  suplaClientProvider: SuplaClientProvider,
+  dateProvider: DateProvider,
   threading: SuplaThreading
-) : BaseViewModel<SwitchGeneralViewState, SwitchGeneralViewEvent>(SwitchGeneralViewState(), threading),
+) : BaseRelayGeneralViewModel<SwitchGeneralViewState, SwitchGeneralViewEvent>(
+  SwitchGeneralViewState(),
+  readGroupWithChannelsUseCase,
+  executeSimpleActionUseCase,
+  executeRelayActionUseCase,
+  channelConfigEventsManager,
+  deviceConfigEventsManager,
+  suplaClientProvider,
+  dateProvider,
+  threading
+),
   SwitchGeneralScope,
   ChannelGroupRelationDataEntityConvertible {
 
-  private var remoteId = 0
-  private var itemType = ItemType.CHANNEL
+  private var isOn = false
 
-  init {
-    setupSuplaClientMessageHandler(suplaClientMessageHandlerWrapper)
-  }
-
-  fun onViewCreated(remoteId: Int) {
+  fun onViewCreated(remoteId: Int, itemType: ItemType, deviceId: Int = 0) {
     observeDownload(remoteId)
-  }
-
-  override fun handleSuplaMessage(message: SuplaClientMessage) {
-    (message as? SuplaClientMessage.ChannelDataChanged)?.let {
-      if (it.channelId == remoteId && itemType == ItemType.CHANNEL) {
-        loadData(remoteId, itemType)
-      }
-    }
-    (message as? SuplaClientMessage.GroupDataChanged)?.let {
-      if (it.groupId == remoteId && itemType == ItemType.GROUP) {
-        loadData(remoteId, itemType)
-      }
-    }
-  }
-
-  fun loadData(remoteId: Int, itemType: ItemType, cleanupDownloading: Boolean = false) {
-    this.remoteId = remoteId
-    this.itemType = itemType
-
-    when (itemType) {
-      ItemType.CHANNEL -> loadChannel(remoteId, cleanupDownloading)
-      ItemType.GROUP -> loadGroup(remoteId)
-    }
+    observeData(remoteId, itemType, deviceId)
   }
 
   fun forceTurnOn(remoteId: Int, itemType: ItemType) {
@@ -135,13 +127,12 @@ class SwitchGeneralViewModel @Inject constructor(
     if (state.flags.contains(SuplaRelayFlag.OVERCURRENT_RELAY_OFF)) {
       updateState { it.copy(showOvercurrentDialog = true) }
     } else {
-      performAction(ActionId.TURN_ON, state.itemType, state.remoteId)
+      performAction(ActionId.TURN_ON)
     }
   }
 
   override fun onTurnOff() {
-    val state = currentState()
-    performAction(ActionId.TURN_OFF, state.itemType, state.remoteId)
+    performAction(ActionId.TURN_OFF)
   }
 
   override fun onIntroductionClose() {
@@ -149,20 +140,23 @@ class SwitchGeneralViewModel @Inject constructor(
     updateState { it.copy(electricityMeterState = it.electricityMeterState?.copy(showIntroduction = false)) }
   }
 
+  override fun onForce() {
+    val state = currentState()
+    if (state.forceActive) {
+      performAction(forceDeactivationAction(state.flags.contains(SuplaRelayFlag.WEEKLY_SCHEDULE_ENABLED)))
+    } else {
+      val mode = if (isOn) SuplaRelayMode.FORCED_ON else SuplaRelayMode.FORCED_OFF
+      performRelayAction(mode)
+    }
+  }
+
   fun hideOvercurrentDialog() {
     updateState { it.copy(showOvercurrentDialog = false) }
   }
 
-  private fun performAction(actionId: ActionId, itemType: ItemType, remoteId: Int) {
-    executeSimpleActionUseCase(actionId, itemType.subjectType, remoteId)
-      .attach()
-      .subscribeBy(onError = defaultErrorHandler("performAction($actionId, $itemType, $remoteId)"))
-      .disposeBySelf()
-  }
-
-  private fun loadChannel(remoteId: Int, cleanupDownloading: Boolean) {
-    readChannelWithChildrenUseCase(remoteId)
-      .flatMap { channelWithChildren ->
+  override fun observeChannel(remoteId: Int, deviceId: Int) {
+    val channelWithMeasurements = readChannelWithChildrenUseCase(remoteId)
+      .switchMapMaybe { channelWithChildren ->
         channelWithChildren.isOrHasElectricityMeter.forTrue {
           loadElectricityMeterMeasurementsUseCase(
             profileId = channelWithChildren.profileId,
@@ -177,66 +171,69 @@ class SwitchGeneralViewModel @Inject constructor(
           }
           ?: Maybe.just(Pair<ChannelWithChildren, SummarizedMeasurements?>(channelWithChildren, null))
       }
-      .attachSilent()
-      .subscribeBy(
-        onSuccess = { (channelBase, measurements) -> handleChannel(channelBase, measurements, cleanupDownloading) },
-        onError = defaultErrorHandler("loadChannel($remoteId, $cleanupDownloading)")
-      )
-      .disposeBySelf()
+
+    observeChannel(channelWithMeasurements, remoteId, deviceId) { (channel, measurements), schedule ->
+      buildChannelState(channel, measurements, schedule)
+    }
   }
 
-  private fun handleChannel(data: ChannelWithChildren, measurements: SummarizedMeasurements?, cleanupDownloading: Boolean) {
-    updateState { state ->
-      data.let {
-        if ((data.isOrHasElectricityMeter || data.isOrHasImpulseCounter) && !state.initialDataLoadStarted) {
-          downloadChannelMeasurementsUseCase.invoke(data)
-        }
-      }
-
-      val downloading = when {
-        cleanupDownloading -> false
-        data.isOrHasElectricityMeter -> state.electricityMeterState?.currentMonthDownloading ?: false
-        data.isOrHasImpulseCounter -> state.impulseCounterState?.currentMonthDownloading ?: false
-        else -> false
-      }
-      val showButtons = data.function.switchWithButtons
-      val channelState = getChannelStateUseCase(data)
-
-      state.copy(
-        remoteId = data.remoteId,
-        itemType = ItemType.CHANNEL,
-        online = data.status.online,
-        flags = data.channel.channelValueEntity.asRelayValue().flags,
-        initialDataLoadStarted = true,
-        deviceStateData = DeviceStateData(
-          label = getDeviceStateLabel(data),
-          icon = getChannelIconUseCase(data),
-          value = getDeviceStateValue(data)
-        ),
-        channelIssues = getAllChannelIssuesUseCase(data.shareable),
-        leftButtonState = showButtons.forTrue {
-          SwitchButtonState(
-            icon = getChannelIconUseCase(data, channelStateValue = ChannelState.Value.OFF),
-            textRes = R.string.channel_btn_off,
-            pressed = channelState.value == ChannelState.Value.OFF
-          )
-        },
-        rightButtonState = showButtons.forTrue {
-          SwitchButtonState(
-            icon = getChannelIconUseCase(data, channelStateValue = ChannelState.Value.ON),
-            textRes = R.string.channel_btn_on,
-            pressed = channelState.value == ChannelState.Value.ON
-          )
-        },
-        electricityMeterState = electricityMeterGeneralStateHandler
-          .updateState(state.electricityMeterState, data, measurements)
-          ?.copy(currentMonthDownloading = downloading),
-        impulseCounterState = impulseCounterGeneralStateHandler
-          .updateState(state.impulseCounterState, data, measurements)
-          ?.copy(currentMonthDownloading = downloading),
-        scale = preferences.scale
-      )
+  private fun buildChannelState(
+    data: ChannelWithChildren,
+    measurements: SummarizedMeasurements?,
+    schedule: RelayScheduleContext
+  ): SwitchGeneralViewState {
+    if ((data.isOrHasElectricityMeter || data.isOrHasImpulseCounter) && !currentState().initialDataLoadStarted) {
+      downloadChannelMeasurementsUseCase.invoke(data)
     }
+    val state = currentState()
+
+    val showButtons = data.function.switchWithButtons
+    val channelState = getChannelStateUseCase(data)
+    val value = data.channel.channelValueEntity.asRelayValue()
+    val weeklyScheduleEnabled = value.weeklyScheduleEnabled
+    val forced = value.forced
+    isOn = channelState.value == ChannelState.Value.ON
+
+    return state.copy(
+      manualButtonDisabled = data.status.offline,
+      weeklyButtonDisabled = data.status.offline,
+      autoButtonDisabled = data.status.offline,
+      leftButtonDisabled = data.status.offline || forced,
+      rightButtonDisabled = data.status.offline || forced,
+      forceButtonDisabled = weeklyScheduleEnabled,
+      flags = value.flags,
+      initialDataLoadStarted = true,
+      deviceStateData = ChannelCurrentData(
+        label = getDeviceStateLabel(data),
+        icon = getChannelIconUseCase(data),
+        value = getDeviceStateValue(data)
+      ),
+      channelIssues = getAllChannelIssuesUseCase(data.shareable),
+      programInfo = schedule.programInfo(data.status.offline, value, data.hasActiveTimer()),
+      leftButtonState = showButtons.forTrue {
+        SwitchButtonState(
+          icon = getChannelIconUseCase(data, channelStateValue = ChannelState.Value.OFF),
+          textRes = R.string.channel_btn_off,
+          pressed = channelState.value == ChannelState.Value.OFF
+        )
+      },
+      rightButtonState = showButtons.forTrue {
+        SwitchButtonState(
+          icon = getChannelIconUseCase(data, channelStateValue = ChannelState.Value.ON),
+          textRes = R.string.channel_btn_on,
+          pressed = channelState.value == ChannelState.Value.ON
+        )
+      },
+      electricityMeterState = electricityMeterGeneralStateHandler.updateState(state.electricityMeterState, data, measurements)
+        ?.copy(currentMonthDownloading = state.electricityMeterState?.currentMonthDownloading ?: false),
+      impulseCounterState = impulseCounterGeneralStateHandler.updateState(state.impulseCounterState, data, measurements)
+        ?.copy(currentMonthDownloading = state.impulseCounterState?.currentMonthDownloading ?: false),
+      forceSupported = data.channel.forceSupported,
+      forceActive = data.channel.forceActive(value),
+      lockIconType = lockIconType(value),
+      operatingMode = OperatingMode(channelFlags = data.channel.flags, relayValue = value),
+      scale = preferences.scale
+    )
   }
 
   private fun getDeviceStateLabel(data: ChannelDataBase): LocalizedString {
@@ -286,36 +283,32 @@ class SwitchGeneralViewModel @Inject constructor(
         }
       }
       else -> {
-        with(currentState()) {
-          loadData(remoteId, itemType, cleanupDownloading = true)
+        updateState {
+          it.copy(
+            electricityMeterState = it.electricityMeterState?.copy(currentMonthDownloading = false),
+            impulseCounterState = it.impulseCounterState?.copy(currentMonthDownloading = false)
+          )
         }
       }
     }
   }
 
-  private fun loadGroup(remoteId: Int) {
-    readGroupWithChannelsUseCase(remoteId)
-      .firstElement()
-      .attachSilent()
-      .subscribeBy(
-        onSuccess = this::handleGroup,
-        onError = defaultErrorHandler("loadGroup($remoteId)")
-      )
-      .disposeBySelf()
-  }
-
-  private fun handleGroup(groupWithChannels: GroupWithChannels) {
+  override fun handleGroup(groupWithChannels: GroupWithChannels) {
     val groupState: ChannelState.Value? = groupWithChannels.aggregatedState(GroupWithChannels.Policy.OnOff)
+    isOn = groupState == ChannelState.Value.ON
 
     updateState { state ->
       state.copy(
-        remoteId = groupWithChannels.group.remoteId,
-        itemType = ItemType.GROUP,
-        online = groupWithChannels.group.status.online,
+        leftButtonDisabled = groupWithChannels.group.status.offline,
+        manualButtonDisabled = groupWithChannels.group.status.offline,
+        weeklyButtonDisabled = groupWithChannels.group.status.offline,
+        autoButtonDisabled = groupWithChannels.group.status.offline,
+        rightButtonDisabled = groupWithChannels.group.status.offline,
         flags = emptyList(),
         initialDataLoadStarted = true,
         deviceStateData = null,
         channelIssues = emptyList(),
+        programInfo = emptyList(),
         leftButtonState = SwitchButtonState(
           icon = getChannelIconUseCase(groupWithChannels.group, channelStateValue = ChannelState.Value.OFF),
           textRes = R.string.channel_btn_off,
@@ -352,13 +345,11 @@ class SwitchGeneralViewModel @Inject constructor(
 sealed class SwitchGeneralViewEvent : ViewEvent
 
 data class SwitchGeneralViewState(
-  val remoteId: Int = 0,
-  val itemType: ItemType = ItemType.CHANNEL,
   val initialDataLoadStarted: Boolean = false,
-  val online: Boolean? = null,
   val flags: List<SuplaRelayFlag> = emptyList(),
 
-  val deviceStateData: DeviceStateData? = null,
+  val deviceStateData: ChannelCurrentData? = null,
+  val programInfo: List<ChannelProgramData> = emptyList(),
   val channelIssues: List<ChannelIssueItem>? = null,
 
   val showOvercurrentDialog: Boolean = false,
@@ -367,6 +358,18 @@ data class SwitchGeneralViewState(
   val relatedChannelsData: List<RelatedChannelData>? = null,
   val leftButtonState: SwitchButtonState? = null,
   val rightButtonState: SwitchButtonState? = null,
+
+  // Schedule extension
+  val leftButtonDisabled: Boolean = false,
+  val rightButtonDisabled: Boolean = false,
+  val forceSupported: Boolean = false,
+  val forceActive: Boolean = false,
+  val lockIconType: LockIconType = LockIconType.OPENED,
+  val operatingMode: OperatingMode? = null,
+  val manualButtonDisabled: Boolean = false,
+  val weeklyButtonDisabled: Boolean = false,
+  val autoButtonDisabled: Boolean = false,
+  val forceButtonDisabled: Boolean = false,
 
   val scale: Float = 1f
 ) : ViewState()

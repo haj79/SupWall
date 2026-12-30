@@ -1,21 +1,21 @@
 package org.supla.android.features.details.thermostatdetail.general
 /*
-Copyright (C) AC SOFTWARE SP. Z O.O.
+ Copyright (C) AC SOFTWARE SP. Z O.O.
 
-This program is free software; you can redistribute it and/or
-modify it under the terms of the GNU General Public License
-as published by the Free Software Foundation; either version 2
-of the License, or (at your option) any later version.
+ This program is free software; you can redistribute it and/or
+ modify it under the terms of the GNU General Public License
+ as published by the Free Software Foundation; either version 2
+ of the License, or (at your option) any later version.
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
 
-You should have received a copy of the GNU General Public License
-along with this program; if not, write to the Free Software
-Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-*/
+ You should have received a copy of the GNU General Public License
+ along with this program; if not, write to the Free Software
+ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+ */
 
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -47,15 +47,17 @@ import org.supla.android.events.LoadingTimeoutManager
 import org.supla.android.extensions.ifNumber
 import org.supla.android.extensions.subscribeBy
 import org.supla.android.features.details.thermostatdetail.general.data.SensorIssue
-import org.supla.android.features.details.thermostatdetail.general.data.ThermostatProgramInfo
+import org.supla.android.features.details.thermostatdetail.general.data.ThermostatProgramInfoBuilder
 import org.supla.android.features.details.thermostatdetail.general.data.build
-import org.supla.android.features.details.thermostatdetail.general.ui.ThermostatGeneralViewProxy
+import org.supla.android.features.details.thermostatdetail.general.ui.ThermostatGeneralScope
 import org.supla.android.features.details.thermostatdetail.ui.TimerHeaderHelper
 import org.supla.android.images.ImageId
 import org.supla.android.tools.SuplaThreading
-import org.supla.android.ui.views.DeviceStateData
+import org.supla.android.tools.VibrationHelper
+import org.supla.android.ui.views.channelstate.ChannelCurrentData
+import org.supla.android.ui.views.channelstate.ChannelProgramData
 import org.supla.android.usecases.channel.GetChannelValueUseCase
-import org.supla.android.usecases.channel.ReadChannelWithChildrenTreeUseCase
+import org.supla.android.usecases.channel.ReadChannelWithChildrenUseCase
 import org.supla.android.usecases.icon.GetChannelIconUseCase
 import org.supla.android.usecases.thermostat.CheckIsSlaveThermostatUseCase
 import org.supla.android.usecases.thermostat.CreateTemperaturesListUseCase
@@ -83,7 +85,7 @@ private const val REFRESH_DELAY_MS = 3000
 
 @HiltViewModel
 class ThermostatGeneralViewModel @Inject constructor(
-  private val readChannelWithChildrenTreeUseCase: ReadChannelWithChildrenTreeUseCase,
+  private val readChannelWithChildrenUseCase: ReadChannelWithChildrenUseCase,
   private val delayedThermostatActionSubject: DelayedThermostatActionSubject,
   private val createTemperaturesListUseCase: CreateTemperaturesListUseCase,
   private val checkIsSlaveThermostatUseCase: CheckIsSlaveThermostatUseCase,
@@ -94,6 +96,7 @@ class ThermostatGeneralViewModel @Inject constructor(
   private val getChannelIconUseCase: GetChannelIconUseCase,
   private val loadingTimeoutManager: LoadingTimeoutManager,
   private val suplaClientProvider: SuplaClientProvider,
+  private val vibrationHelper: VibrationHelper,
   private val dateProvider: DateProvider,
   @param:Named(FORMATTER_THERMOMETER) private val thermometerValueFormatter: ValueFormatter,
   threading: SuplaThreading
@@ -101,7 +104,7 @@ class ThermostatGeneralViewModel @Inject constructor(
   ThermostatGeneralViewState(thermometerValueFormatter),
   threading
 ),
-  ThermostatGeneralViewProxy {
+  ThermostatGeneralScope {
 
   private val updateSubject: BehaviorSubject<Int> = BehaviorSubject.createDefault(0)
 
@@ -116,7 +119,7 @@ class ThermostatGeneralViewModel @Inject constructor(
 
   fun observeData(remoteId: Int, deviceId: Int) {
     Observable.combineLatest(
-      readChannelWithChildrenTreeUseCase(remoteId),
+      readChannelWithChildrenUseCase(remoteId),
       channelConfigEventsManager.observerConfig(remoteId)
         .filter { it.config is SuplaChannelHvacConfig && it.result == ConfigResult.RESULT_TRUE }
         .map { it.config as SuplaChannelHvacConfig },
@@ -156,32 +159,54 @@ class ThermostatGeneralViewModel @Inject constructor(
   override fun heatingModeChanged() {
     currentState().viewModelState?.let { viewModelState ->
       val newMode = when (val mode = viewModelState.mode) {
-        SuplaHvacMode.HEAT_COOL -> SuplaHvacMode.COOL
-        SuplaHvacMode.COOL -> SuplaHvacMode.HEAT_COOL
-        SuplaHvacMode.HEAT -> SuplaHvacMode.OFF
-        SuplaHvacMode.OFF -> SuplaHvacMode.HEAT
+        SuplaHvacMode.HEAT_COOL, SuplaHvacMode.COOL, SuplaHvacMode.OFF -> SuplaHvacMode.HEAT
         else -> mode
       }
 
-      val newState = viewModelState.copy(mode = newMode)
-      updateState { it.copy(viewModelState = newState) }
-      delayedThermostatActionSubject.emit(newState)
+      if (newMode != viewModelState.mode) {
+        val newState = viewModelState.copy(mode = newMode)
+        updateState {
+          it.copy(viewModelState = newState, heatingModeActive = true, coolingModeActive = false, heatingAndCoolingActive = false)
+        }
+        delayedThermostatActionSubject.emit(newState)
+        vibrationHelper.vibrate()
+      }
     }
   }
 
   override fun coolingModeChanged() {
     currentState().viewModelState?.let { viewModelState ->
       val newMode = when (val mode = viewModelState.mode) {
-        SuplaHvacMode.HEAT_COOL -> SuplaHvacMode.HEAT
-        SuplaHvacMode.COOL -> SuplaHvacMode.OFF
-        SuplaHvacMode.HEAT -> SuplaHvacMode.HEAT_COOL
-        SuplaHvacMode.OFF -> SuplaHvacMode.COOL
+        SuplaHvacMode.HEAT_COOL, SuplaHvacMode.HEAT, SuplaHvacMode.OFF -> SuplaHvacMode.COOL
         else -> mode
       }
 
-      val newState = viewModelState.copy(mode = newMode)
-      updateState { it.copy(viewModelState = newState) }
-      delayedThermostatActionSubject.emit(newState)
+      if (newMode != viewModelState.mode) {
+        val newState = viewModelState.copy(mode = newMode)
+        updateState {
+          it.copy(viewModelState = newState, coolingModeActive = true, heatingModeActive = false, heatingAndCoolingActive = false)
+        }
+        delayedThermostatActionSubject.emit(newState)
+        vibrationHelper.vibrate()
+      }
+    }
+  }
+
+  override fun heatingAndCoolingModeChanged() {
+    currentState().viewModelState?.let { viewModelState ->
+      val newMode = when (val mode = viewModelState.mode) {
+        SuplaHvacMode.COOL, SuplaHvacMode.HEAT, SuplaHvacMode.OFF -> SuplaHvacMode.HEAT_COOL
+        else -> mode
+      }
+
+      if (newMode != viewModelState.mode) {
+        val newState = viewModelState.copy(mode = newMode)
+        updateState {
+          it.copy(viewModelState = newState, heatingAndCoolingActive = true, heatingModeActive = false, coolingModeActive = false)
+        }
+        delayedThermostatActionSubject.emit(newState)
+        vibrationHelper.vibrate()
+      }
     }
   }
 
@@ -189,11 +214,11 @@ class ThermostatGeneralViewModel @Inject constructor(
     val state = currentState()
 
     state.viewModelState?.let { viewModelState ->
-      if (heatPercentage != null && heatPercentage != state.setpointHeatTemperaturePercentage) {
+      if (heatPercentage != null && heatPercentage.isFinite() && heatPercentage != state.setpointHeatTemperaturePercentage) {
         val temperature = getTemperatureForPosition(heatPercentage, viewModelState)
 
         updateStateForHeatChange(viewModelState.copy(setpointHeatTemperature = temperature, lastChangedHeat = true))
-      } else if (coolPercentage != null && coolPercentage != state.setpointCoolTemperaturePercentage) {
+      } else if (coolPercentage != null && coolPercentage.isFinite() && coolPercentage != state.setpointCoolTemperaturePercentage) {
         val temperature = getTemperatureForPosition(coolPercentage, viewModelState)
 
         updateStateForCoolChange(viewModelState.copy(setpointCoolTemperature = temperature, lastChangedHeat = false))
@@ -372,6 +397,7 @@ class ThermostatGeneralViewModel @Inject constructor(
         isAutoFunction = channelData.function == SuplaFunction.HVAC_THERMOSTAT_HEAT_COOL,
         heatingModeActive = isHeatingModeActive(channelData, thermostatValue),
         coolingModeActive = isCoolingModeActive(channelData, thermostatValue),
+        heatingAndCoolingActive = isHeatingAndCoolingModeActive(channelData, thermostatValue),
 
         showHeatingIndicator = isFlagActive(data.channelWithChildren, SuplaThermostatFlag.HEATING),
         showCoolingIndicator = isFlagActive(data.channelWithChildren, SuplaThermostatFlag.COOLING),
@@ -417,7 +443,14 @@ class ThermostatGeneralViewModel @Inject constructor(
 
     channelWithChildren.allDescendantFlat
       .filter { it.relationType == ChannelRelationType.PUMP_SWITCH }
-      .let { if (it.size == 1) return getChannelIconUseCase(it.first().channelDataEntity) }
+      .let { pumps ->
+        // check any pump on
+        pumps.firstOrNull { it.channelDataEntity.channelValueEntity.asRelayValue().on }
+          ?.let { return getChannelIconUseCase(it.channelDataEntity) }
+
+        // check any pump off
+        pumps.firstOrNull()?.let { return getChannelIconUseCase(it.channelDataEntity) }
+      }
 
     return null
   }
@@ -428,7 +461,14 @@ class ThermostatGeneralViewModel @Inject constructor(
 
     channelWithChildren.allDescendantFlat
       .filter { it.relationType == ChannelRelationType.HEAT_OR_COLD_SOURCE_SWITCH }
-      .let { if (it.size == 1) return getChannelIconUseCase(it.first().channelDataEntity) }
+      .let { pumps ->
+        // check any switch on
+        pumps.firstOrNull { it.channelDataEntity.channelValueEntity.asRelayValue().on }
+          ?.let { return getChannelIconUseCase(it.channelDataEntity) }
+
+        // check any switch off
+        pumps.firstOrNull()?.let { return getChannelIconUseCase(it.channelDataEntity) }
+      }
 
     return null
   }
@@ -449,7 +489,7 @@ class ThermostatGeneralViewModel @Inject constructor(
     value: ThermostatValue,
     channelOnline: Boolean
   ) =
-    ThermostatProgramInfo.Builder(thermometerValueFormatter).also {
+    ThermostatProgramInfoBuilder(thermometerValueFormatter).also {
       it.dateProvider = this@ThermostatGeneralViewModel.dateProvider
       it.weeklyScheduleConfig = weeklyConfig
       it.deviceConfig = deviceConfig
@@ -465,12 +505,13 @@ class ThermostatGeneralViewModel @Inject constructor(
       .build()
 
   private fun isHeatingModeActive(channel: ChannelDataEntity, value: ThermostatValue) =
-    channel.function == SuplaFunction.HVAC_THERMOSTAT_HEAT_COOL &&
-      (value.mode == SuplaHvacMode.HEAT_COOL || value.mode == SuplaHvacMode.HEAT)
+    channel.function == SuplaFunction.HVAC_THERMOSTAT_HEAT_COOL && value.mode == SuplaHvacMode.HEAT
 
   private fun isCoolingModeActive(channel: ChannelDataEntity, value: ThermostatValue) =
-    channel.function == SuplaFunction.HVAC_THERMOSTAT_HEAT_COOL &&
-      (value.mode == SuplaHvacMode.HEAT_COOL || value.mode == SuplaHvacMode.COOL)
+    channel.function == SuplaFunction.HVAC_THERMOSTAT_HEAT_COOL && value.mode == SuplaHvacMode.COOL
+
+  private fun isHeatingAndCoolingModeActive(channel: ChannelDataEntity, value: ThermostatValue) =
+    channel.function == SuplaFunction.HVAC_THERMOSTAT_HEAT_COOL && value.mode == SuplaHvacMode.HEAT_COOL
 
   private fun calculateTemperatureControlText(
     isOffline: Boolean,
@@ -676,6 +717,7 @@ data class ThermostatGeneralViewState(
   val isAutoFunction: Boolean = false,
   val heatingModeActive: Boolean = false,
   val coolingModeActive: Boolean = false,
+  val heatingAndCoolingActive: Boolean = false,
   val showHeatingIndicator: Boolean = false,
   val showCoolingIndicator: Boolean = false,
   val pumpSwitchIcon: ImageId? = null,
@@ -690,7 +732,7 @@ data class ThermostatGeneralViewState(
   val programmedModeActive: Boolean = false,
 
   val temporaryChangeActive: Boolean = false,
-  val temporaryProgramInfo: List<ThermostatProgramInfo> = emptyList(),
+  val temporaryProgramInfo: List<ChannelProgramData> = emptyList(),
 
   val sensorIssue: SensorIssue? = null,
 
@@ -709,8 +751,7 @@ data class ThermostatGeneralViewState(
         viewModelState?.configMaxTemperature
       ) { (heat, min, max) ->
         return when (viewModelState?.mode) {
-          SuplaHvacMode.HEAT, SuplaHvacMode.HEAT_COOL -> heat.minus(min).div(max - min)
-          SuplaHvacMode.OFF if programmedModeActive -> heat.minus(min).div(max - min)
+          SuplaHvacMode.HEAT, SuplaHvacMode.HEAT_COOL -> if (min == max) 0f else heat.minus(min).div(max - min)
           else -> null
         }
       }
@@ -725,8 +766,7 @@ data class ThermostatGeneralViewState(
         viewModelState?.configMaxTemperature
       ) { (cool, min, max) ->
         return when (viewModelState?.mode) {
-          SuplaHvacMode.COOL, SuplaHvacMode.HEAT_COOL -> cool.minus(min).div(max - min)
-          SuplaHvacMode.OFF if programmedModeActive -> cool.minus(min).div(max - min)
+          SuplaHvacMode.COOL, SuplaHvacMode.HEAT_COOL -> if (min == max) 0f else cool.minus(min).div(max - min)
           else -> null
         }
       }
@@ -759,8 +799,8 @@ data class ThermostatGeneralViewState(
       return false
     }
 
-  val deviceState: DeviceStateData
-    get() = DeviceStateData(
+  val deviceState: ChannelCurrentData
+    get() = ChannelCurrentData(
       label = TimerHeaderHelper.endDateText(viewModelState?.timerEndDate),
       icon = TimerHeaderHelper.currentStateIcon(viewModelState?.mode)?.let { ImageId(it) },
       value = TimerHeaderHelper.currentStateValue(

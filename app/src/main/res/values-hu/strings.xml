@@ -108,7 +108,7 @@
   <string name="wizard_iodevice_notfound">Semmilyen eszköz sem található! Ellenőrizze, hogy a konfigurálni kívánt eszköz konfigurációs módban van-e, majd próbálja újra. FONTOS - Az Android néhány verziója megköveteli a GPS engedélyezését, hogy az alkalmazások lehetővé tegyék a Wi-Fi hálózaton keresztüli keresést, ezért ellenőrizze, hogy a GPS is engedélyezve van-e.</string>
 
 
-  <string name="wizard_done">Az eszköz konfigurálása sikeres :)</string>
+  <string name="wizard_done">A beállítások átkerültek az I/O-eszközre.</string>
   <string name="wizard_iodev_data">Eszköz adatok</string>
   <string name="wizard_iodev_name">Megnevezés</string>
   <string name="wizard_iodev_laststate">Előző állapot</string>
@@ -376,7 +376,7 @@
   <string name="dgf_too_long_operation_warning">Az üvegszekciók több mint 20 órán át lefedetlenek, ez negatívan befolyásolhatja az élettartamukat. Javasoljuk, hogy az összes szekciót legalább 4 órán át takarja el a helyreállítás érdekében.</string>
   <string name="dgf_planned_regeneration_in_progress">Tervezett helyreállítás folyamatban.</string>
   <string name="dgf_regeneration_after20h">20 üzemóra után kezdődő helyreállítás folyamatban.</string>
-  <string name="wizard_done_explentations">Ha a készülék nem jelenik meg az alkalmazásban, ismételje meg ezt az eljárást, és olvassa el a fenti „Előző állapotot”. Ez azt jelzi, hogy a készülék miért nem csatlakozott a szerverhez. Az \"SSID not found\" üzenet azt jelenti, hogy a megadott 2,4 GHz-es Wi-Fi nevet nem találták meg, vagy a hálózat nem érhető el.</string>
+  <string name="wizard_done_explentations">Ha az eszköz nem jelenik meg az alkalmazásban, indítsa el újra az eszköz hozzáadására szolgáló varázslót, és olvassa el a fent látható „Előző állapot” részt. Ez segít megállapítani, miért nem tudott az eszköz csatlakozni a szerverhez. Az „SSID not found” üzenet azt jelenti, hogy a kiválasztott 2,4 GHz-es Wi-Fi-hálózat hatótávolságon kívül van, vagy a neve hibás.</string>
   <string name="incorrect_email_or_password">Hibás email cím vagy jelszó</string>
   <string name="incorrect_password">Helytelen jelszó</string>
   <string name="channel_name">Csatorna neve</string>
@@ -469,6 +469,14 @@
   <string name="settings_notifications">Értesítések</string>
   <string name="settings_localization">Helyszín (pontos)</string>
   <string name="settings_permissions">Jogosultságok</string>
+  <string name="settings_local_network">Helyi hálózat</string>
+  <string name="settings_appearance">Megjelenés</string>
+  <string name="settings_channel_list">Csatornalista</string>
+  <string name="settings_security">Biztonság</string>
+  <string name="settings_integrations">Integrációk</string>
+  <string name="settings_channel_height_compact">Kompakt</string>
+  <string name="settings_channel_height_standard">Normál</string>
+  <string name="settings_channel_height_large">Nagy</string>
 
   <string name="details_general">Általános</string>
   <string name="details_schedule">Hét</string>
@@ -478,6 +486,7 @@
   <string name="details_history">Előzmények</string>
   <string name="details_timer_wrong_time">A beállított időnek 0-nál nagyobbnak kell lennie</string>
   <string name="details_timer_text">Határozza meg az időt, amikor a készülék legyen:</string>
+  <string name="details_timer_disabled_forced_mode">A visszaszámláló időzítő kényszerített be-/kikapcsolási módban le van tiltva.</string>
   <string name="details_timer_turn_on_for">Bekapcsolt állapotban</string>
   <string name="details_timer_turn_off_for">Kikapcsolt állapotban</string>
   <string name="details_timer_info">A készülék %1$s állapotban lesz %2$s keresztül, ezt követően %3$s</string>
@@ -522,11 +531,11 @@
   <string name="thermostat_thermometer_error">Hőmérséklet leolvasási hiba</string>
   <string name="thermostat_clock_error">Óra hiba</string>
   <string name="channel_not_supported">Nem támogatott funkció</string>
-  <string name="thermostat_detail_program_current">Aktuális:</string>
-  <string name="thermostat_detail_program_next">Következő:</string>
+  <string name="program_info_current">Aktuális:</string>
+  <string name="program_info_next">Következő:</string>
   <string name="time_just_minutes">%1$d min.</string>
   <string name="time_hours_and_minutes">%1$d óra %2$d min.</string>
-  <string name="thermostat_detail_program_time">%1$s keresztül</string>
+  <string name="program_info_time">%1$s keresztül</string>
 
   <string name="history_range_label">Időtartam</string>
   <string name="history_range_current_day">Nap</string>
@@ -602,6 +611,11 @@
   <string name="shading_system_extension">Hosszabbítás:</string>
   <string name="status_initializing">Indítás…</string>
   <string name="status_try_again">Próbálja újra</string>
+  <string name="status_lock_settings_unavailable">Nem sikerült beolvasni az alkalmazás indításához szükséges adatokat. Ha a probléma ismét jelentkezik, indítsa újra a telefont.</string>
+  <string name="status_local_network_permission_needed">A SUPLA-szerverhez való csatlakozáshoz engedélyezze a helyi hálózat elérését.</string>
+  <string name="status_allow_local_network">Helyi hálózat elérésének engedélyezése</string>
+  <string name="status_open_app_settings">Alkalmazásbeállítások megnyitása</string>
+  <string name="local_network_permission_settings_message">Hiányzik az engedély. Ellenőrizd a profilodat a SUPLA alkalmazásban!</string>
   <string name="lock_screen_hello">Üdvözöljük újra!</string>
   <string name="lock_screen_enter_pin">Adja meg a PIN kódot</string>
   <string name="pin_setup_header">Erősítse meg a PIN kódját</string>
@@ -647,6 +661,7 @@
   <string name="channel_caption_pump_switch">Szivattyú kapcsoló</string>
   <string name="channel_caption_heat_or_cold_sourc_switch">Hő- vagy hidegforrás kapcsoló</string>
   <string name="details_list">Lista</string>
+  <string name="details_buttons">Gombok</string>
   <string name="thermostat_detail_main_thermostat">Fő termosztát</string>
   <string name="thermostat_detail_other_thermostats">Mellék termosztátok</string>
   <string name="thermostat_battery_cover_open">Elemfedél nyitva</string>
@@ -661,7 +676,6 @@
   <string name="channel_btn_stop">Állj</string>
   <string name="android_auto_action">Akció: %1$s</string>
   <string name="android_auto_empty_header">Konfiguráció szükséges</string>
-  <string name="android_auto_empty_refresh">Frissítés</string>
   <string name="android_auto_empty_message">Az Android Auto-t a SUPLA alkalmazásban csak akkor állítsa be, amikor az autó parkol.</string>
   <string name="add_wizard_step_1_qr_info"><![CDATA[Ha van QR-kódja, használja a szkennert. QR-kód nélküli eszközök esetén nyomja meg a <b>Tovább</b> gombot a folytatáshoz.]]></string>
   <string name="add_wizard_network_name">Hálózat neve</string>
@@ -676,6 +690,8 @@
   <string name="add_wizard_network_manual_connect">Kézzel csatlakoztam a hálózathoz, folytassa.</string>
   <string name="add_wizard_add_more">Többet hozzáad</string>
   <string name="add_wizard_repeat">Próbáld újra</string>
+  <string name="add_wizard_location_permission_needed">Engedélyezd a hozzáférést a pontos helyadatokhoz, hogy a SUPLA felismerhesse a Wi-Fi-hálózatokat a beállítás során.</string>
+  <string name="add_wizard_local_network_permission_needed">Engedélyezd a hozzáférést a helyi hálózathoz, hogy a SUPLA csatlakozhasson az eszközhöz a beállítás során.</string>
   <string name="add_wizard_password_clarification">Az új eszközök regisztrációja a felhőben le van tiltva. Engedélyezze manuálisan, vagy adja meg fiókja jelszavát, hogy a varázsló automatikusan engedélyezze az új eszközök regisztrációjának idejére.</string>
   <string name="add_wizard_password_rules">A jelszónak legalább 8 karakter hosszúnak kell lennie, és tartalmaznia kell legalább egy nagybetűt, egy kisbetűt és egy számot.</string>
   <string name="add_wizard_password_set_title">Eszközjelszó beállítása</string>
@@ -750,6 +766,20 @@
 
   <string name="menu_nfc">NFC</string>
   <string name="settings_nfc_label">NFC</string>
+  <string name="schedules_list_title">Ütemezések</string>
+  <string name="schedule_name">Ütemezés neve</string>
+  <string name="schedule_default_caption">Ütemezés ID%1$s</string>
+  <string name="schedule_last_execution">Utolsó végrehajtás: %1$s</string>
+  <string name="schedule_next_execution">Következő végrehajtás: %1$s</string>
+  <string name="schedules_login_required">Bejelentkezés szükséges</string>
+  <string name="schedule_change_error_device_disabled">Az ütemezés állapota nem módosítható, mert az eszköz le van tiltva.</string>
+  <string name="schedule_change_error_no_upcoming_execution">Az ütemezéshez nincs közelgő végrehajtás. Ellenőrizze a kezdő- és záródátumot.</string>
+  <string name="schedule_change_error_invalid_timing">Az ütemezés ismétlődési szabálya vagy végrehajtási dátuma érvénytelen. Ellenőrizze a beállításokat.</string>
+  <string name="schedule_change_error_invalid_configuration">Az ütemezés konfigurációja vagy művelete érvénytelen. Ellenőrizze a beállításokat.</string>
+  <string name="schedule_change_error_forbidden">Nincs jogosultsága ennek az ütemezésnek a módosításához.</string>
+  <string name="schedule_change_error_not_found">Ez az ütemezés vagy a hozzá tartozó eszköz már nem érhető el. Frissítse a listát, majd próbálja újra.</string>
+  <string name="schedule_change_error_valve_manually_closed">A szelepet kézzel zárták el. Nyissa ki kézzel, mielőtt újra próbálkozik.</string>
+  <string name="schedule_change_error_generic">Nem sikerült módosítani az ütemezés állapotát. Próbálja újra.</string>
   <string name="nfc_list_add">NFC-címke hozzáadása</string>
   <string name="edit_nfc_tag_name">Címke neve</string>
   <string name="call_nfc_action_calling">Művelet végrehajtása</string>
@@ -832,6 +862,21 @@
   <string name="general_search">Keresés</string>
   <string name="general_open_drawer">Menü megnyitása</string>
   <string name="general_back">Vissza</string>
+  <string name="general_lock">Zárolás</string>
+  <string name="general_unlock">Feloldás</string>
+  <string name="general_locked">Zárolva</string>
+  <string name="general_unlocked">Feloldva</string>
+  <string name="at_allow_temporary_unlock">Ideiglenes feloldás engedélyezése</string>
+  <string name="at_locked_temporary_unlock_allowed">Zárolva (ideiglenes feloldás)</string>
+  <string name="action_trigger_schedule_temporary_unlock_duration">Ideiglenes feloldás időtartama</string>
+  <string name="action_trigger_schedule_default_temporary_unlock_duration">Alapértelmezett</string>
+  <string name="action_trigger_schedule_other_temporary_unlock_duration">Egyéni</string>
+  <string name="action_trigger_schedule_button_mode">Gomb módja</string>
+  <string name="action_trigger_unlock_dialog_title">Gomb feloldása</string>
+  <string name="action_trigger_unlock_temporarily">Ideiglenes feloldás</string>
+  <string name="action_trigger_temporary_unlocked">ideiglenesen feloldva</string>
+  <string name="channel_caption_action_trigger">Gomb</string>
+  <string name="action_trigger_list_related_title">Kapcsolódó gombok</string>
   <string name="toolbar_search_hint">Írjon be legalább 2 karaktert…</string>
   <string name="details_timer_select_program">Program kiválasztása</string>
   <string name="details_recuperator_ventilation">Szellőztetés</string>
@@ -848,7 +893,7 @@
   <string name="general_current_day">Aktuális nap</string>
   <string name="general_current_month">Aktuális hónap</string>
   <string name="general_current_week">Aktuális hét</string>
-  <string name="impulse_counter_settings_counter_status">Aktuális mérőállás</string>
+  <string name="impulse_counter_settings_counter_status">Mérőállás</string>
   <string name="general_current_year">Aktuális év</string>
   <string name="details_em_on_list_balance">Energiamérlegelési módszer</string>
   <string name="details_em_on_list_value">Adattartomány</string>
@@ -861,4 +906,37 @@
   <string name="wizard_result_certificate_pin_mismatch">Az eszköz tanúsítványa eltér a várt tanúsítványtól. Frissítse az alkalmazást és az eszköz szoftverét, majd próbálja újra.</string>
   <string name="wizard_result_certificate_unsupported_security">Az eszköz nem támogatott biztonsági beállításokat használ. Frissítse az eszköz szoftverét, majd próbálja újra.</string>
   <string name="wizard_result_certificate_different_names">Az eszköz tanúsítványa hibás - a nevek nem egyeznek (tanúsítvány: %1$s, eszköz: %2$s)</string>
+  <string name="schedule_program_default">Alapértelmezett</string>
+  <string name="schedule_program_turn_on_seconds">Bekapcsolás %1$ds időre</string>
+  <string name="schedule_program_turn_off_seconds">Kikapcsolás %1$ds időre</string>
+  <string name="schedule_program_cycle">Ciklus</string>
+  <string name="schedule_program_force_on">Kényszerített BE</string>
+  <string name="schedule_program_force_off">Kényszerített KI</string>
+  <string name="relay_schedule_program_operation_type">Művelet típusa</string>
+  <string name="relay_schedule_program_mode_start_on">Egyszeri bekapcsolás</string>
+  <string name="relay_schedule_program_mode_start_off">Egyszeri kikapcsolás</string>
+  <string name="relay_schedule_program_mode_forced_on">Kényszerített bekapcsolás</string>
+  <string name="relay_schedule_program_mode_forced_off">Kényszerített kikapcsolás</string>
+  <string name="relay_schedule_program_mode_automatic">Automatikus</string>
+  <string name="relay_schedule_program_first_duration">Első időtartam (%1$s)</string>
+  <string name="relay_schedule_program_second_duration">Második időtartam (%1$s)</string>
+  <string name="channel_current_state_left">Hátralévő idő: %1$s (%2$d mp)</string>
+  <string name="binary_sensor_state_opened">nyitva</string>
+  <string name="binary_sensor_state_closed">zárva</string>
+  <string name="binary_sensor_state_flood_detected">árvíz észlelve</string>
+  <string name="binary_sensor_state_no_flood">nincs árvíz</string>
+  <string name="binary_sensor_state_no_motion">nincs mozgás</string>
+  <string name="binary_sensor_state_motion_detected">mozgás észlelve</string>
+  <string name="binary_sensor_state_threat_detected">veszély észlelve</string>
+  <string name="binary_sensor_state_no_alarm">nincs riasztás</string>
+  <string name="binary_sensor_state_armed">élesítve</string>
+  <string name="binary_sensor_state_disarmed">hatástalanítva</string>
+  <string name="binary_sensor_state_mail_present">posta érkezett</string>
+  <string name="binary_sensor_state_no_mail">nincs posta</string>
+  <string name="binary_sensor_state_card_present">kártya jelen van</string>
+  <string name="binary_sensor_state_no_card">nincs kártya</string>
+  <string name="binary_sensor_state_level_reached">a szint elérve</string>
+  <string name="binary_sensor_state_level_not_reached">a szint nincs elérve</string>
+  <string name="binary_sensor_state_active">aktív</string>
+  <string name="binary_sensor_state_inactive">inaktív</string>
 </resources>

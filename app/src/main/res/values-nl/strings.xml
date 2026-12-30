@@ -108,7 +108,7 @@
   <string name="wizard_iodevice_notfound">Geen apparaten gevonden! Zorg ervoor dat het apparaat dat u wilt configureren zich in de configuratiemodus bevindt en probeer het opnieuw. BELANGRIJK - Sommige versies van Android vereisen dat GPS is ingeschakeld zodat toepassingen het WiFi-netwerk kunnen doorzoeken, dus zorg ervoor dat GPS ook is ingeschakeld.</string>
 
 
-  <string name="wizard_done">De apparaatconfiguratie is geslaagd :)</string>
+  <string name="wizard_done">De instellingen zijn naar het I/O-apparaat overgebracht.</string>
   <string name="wizard_iodev_data">Apparaatgegevens</string>
   <string name="wizard_iodev_name">Naam</string>
   <string name="wizard_iodev_laststate">Vorige status</string>
@@ -376,7 +376,7 @@
   <string name="dgf_too_long_operation_warning">Beglazingssecties worden meer dan 20 uur blootgesteld, wat hun levensduur nadelig kan beïnvloeden. Aanbevolen wordt alle secties minimaal 4 uur af te dekken om ze te laten regenereren.</string>
   <string name="dgf_planned_regeneration_in_progress">Geplande regeneratie is aan de gang.</string>
   <string name="dgf_regeneration_after20h">De regeneratie die na 20h in werking is gesteld, is aan de gang.</string>
-  <string name="wizard_done_explentations">Als het toestel niet in de toepassing verschijnt, herhaalt u deze toevoegingsprocedure nogmaals en leest u de hierboven getoonde \"Vorige status\". Dit bevat informatie om te bepalen waarom het toestel geen verbinding maakte met de server. De melding \"SSID niet gevonden\" betekent dat de ingevoerde 2,4 GHz WiFi-netwerknaam niet is gevonden of dat het netwerk buiten bereik is.</string>
+  <string name="wizard_done_explentations">Als het apparaat niet in de app verschijnt, start u de wizard voor het toevoegen van een apparaat opnieuw en leest u de hierboven weergegeven ‘Vorige status’. Deze bevat informatie die helpt vaststellen waarom het apparaat geen verbinding met de server kon maken. De melding ‘SSID not found’ betekent dat het geselecteerde 2,4GHz-wifi-netwerk buiten bereik is of dat de netwerknaam onjuist is.</string>
   <string name="incorrect_email_or_password">Onjuist e-mailadres of wachtwoord</string>
   <string name="incorrect_password">Onjuist wachtwoord</string>
   <string name="channel_name">Naam kanaal</string>
@@ -470,6 +470,14 @@
   <string name="settings_notifications">Meldingen</string>
   <string name="settings_localization">Locatie (exact)</string>
   <string name="settings_permissions">Bevoegdheden</string>
+  <string name="settings_local_network">Lokaal netwerk</string>
+  <string name="settings_appearance">Uiterlijk</string>
+  <string name="settings_channel_list">Kanalenlijst</string>
+  <string name="settings_security">Beveiliging</string>
+  <string name="settings_integrations">Integraties</string>
+  <string name="settings_channel_height_compact">Compact</string>
+  <string name="settings_channel_height_standard">Standaard</string>
+  <string name="settings_channel_height_large">Groot</string>
 
   <string name="details_general">Algemeen</string>
   <string name="details_schedule">Week</string>
@@ -479,6 +487,7 @@
   <string name="details_history">Geschiedenis</string>
   <string name="details_timer_wrong_time">Tijd moet groter zijn dan 0</string>
   <string name="details_timer_text">Geef de tijd op waarop het apparaat moet werken:</string>
+  <string name="details_timer_disabled_forced_mode">De afteltimer is uitgeschakeld in de geforceerde aan/uit-modus.</string>
   <string name="details_timer_turn_on_for">Aan</string>
   <string name="details_timer_turn_off_for">Uitgeschakeld</string>
   <string name="details_timer_info">Het apparaat is %1$s voor %2$s en wordt dan %3$s</string>
@@ -523,11 +532,11 @@
   <string name="thermostat_thermometer_error">Fout bij het aflezen van de temperatuur</string>
   <string name="thermostat_clock_error">Klokfout</string>
   <string name="channel_not_supported">Niet-ondersteunde functie</string>
-  <string name="thermostat_detail_program_current">Actueel:</string>
-  <string name="thermostat_detail_program_next">Volgende:</string>
+  <string name="program_info_current">Actueel:</string>
+  <string name="program_info_next">Volgende:</string>
   <string name="time_just_minutes">%1$d min.</string>
   <string name="time_hours_and_minutes">%1$d %2$d uur min.</string>
-  <string name="thermostat_detail_program_time">via %1$s</string>
+  <string name="program_info_time">via %1$s</string>
 
   <string name="history_range_label">Toepassingsgebied</string>
   <string name="history_range_current_day">Dag</string>
@@ -603,6 +612,11 @@
   <string name="shading_system_extension">Uitbreiding:</string>
   <string name="status_initializing">Inbedrijfstelling…</string>
   <string name="status_try_again">Probeer opnieuw</string>
+  <string name="status_lock_settings_unavailable">De app kon de gegevens die nodig zijn om te starten niet lezen. Als het probleem opnieuw optreedt, start je telefoon dan opnieuw op.</string>
+  <string name="status_local_network_permission_needed">Sta toegang tot het lokale netwerk toe om verbinding te maken met deze SUPLA-server.</string>
+  <string name="status_allow_local_network">Toegang tot lokaal netwerk toestaan</string>
+  <string name="status_open_app_settings">App-instellingen openen</string>
+  <string name="local_network_permission_settings_message">Toestemming ontbreekt. Controleer je profiel in de SUPLA-app!</string>
   <string name="lock_screen_hello">Welkom terug!</string>
   <string name="lock_screen_enter_pin">Voer PIN-code in</string>
   <string name="pin_setup_header">Uw PIN-code instellen</string>
@@ -648,6 +662,7 @@
   <string name="channel_caption_pump_switch">Pompschakelaar</string>
   <string name="channel_caption_heat_or_cold_sourc_switch">Schakelaar voor warmte- of koudebron</string>
   <string name="details_list">Vul in</string>
+  <string name="details_buttons">Knoppen</string>
   <string name="thermostat_detail_main_thermostat">Hoofdthermostaat</string>
   <string name="thermostat_detail_other_thermostats">Afhankelijke thermostaten</string>
   <string name="thermostat_battery_cover_open">Batterijklep openen</string>
@@ -662,7 +677,6 @@
   <string name="channel_btn_stop">Stoppen</string>
   <string name="android_auto_action">Actie: %1$s</string>
   <string name="android_auto_empty_header">Configuratie vereist</string>
-  <string name="android_auto_empty_refresh">Vernieuwen</string>
   <string name="android_auto_empty_message">Configureer Android Auto in de SUPLA-app alleen wanneer de auto geparkeerd staat.</string>
   <string name="add_wizard_step_1_qr_info"><![CDATA[Als u een QR-code heeft, gebruik dan de scanner. Druk voor apparaten zonder een QR-code op <b>Volgende</b> om verder te gaan.]]></string>
   <string name="add_wizard_network_name">Netwerknaam</string>
@@ -677,6 +691,8 @@
   <string name="add_wizard_network_manual_connect">Ik heb handmatig verbinding gemaakt met het netwerk, ga verder.</string>
   <string name="add_wizard_add_more">Toevoegen</string>
   <string name="add_wizard_repeat">Probeer het opnieuw</string>
+  <string name="add_wizard_location_permission_needed">Sta toegang tot je exacte locatie toe, zodat SUPLA tijdens de configuratie wifi-netwerken kan herkennen.</string>
+  <string name="add_wizard_local_network_permission_needed">Sta toegang tot het lokale netwerk toe, zodat SUPLA tijdens de configuratie verbinding kan maken met het apparaat.</string>
   <string name="add_wizard_password_clarification">Registratie van nieuwe apparaten in de Cloud is uitgeschakeld. Schakel deze handmatig in of geef uw accountwachtwoord op zodat de wizard deze automatisch kan inschakelen tijdens de registratie van nieuwe apparaten.</string>
   <string name="add_wizard_password_rules">Het wachtwoord moet minimaal 8 tekens lang zijn en ten minste één hoofdletter, één kleine letter en één cijfer bevatten.</string>
   <string name="add_wizard_password_set_title">Apparaatwachtwoord instellen</string>
@@ -751,6 +767,20 @@
 
   <string name="menu_nfc">NFC</string>
   <string name="settings_nfc_label">NFC</string>
+  <string name="schedules_list_title">Schema\'s</string>
+  <string name="schedule_name">Naam van schema</string>
+  <string name="schedule_default_caption">Schema ID%1$s</string>
+  <string name="schedule_last_execution">Laatste uitvoering: %1$s</string>
+  <string name="schedule_next_execution">Volgende uitvoering: %1$s</string>
+  <string name="schedules_login_required">Inloggen vereist</string>
+  <string name="schedule_change_error_device_disabled">De status van het schema kan niet worden gewijzigd omdat het apparaat is uitgeschakeld.</string>
+  <string name="schedule_change_error_no_upcoming_execution">Het schema heeft geen geplande uitvoeringen in de toekomst. Controleer de begin- en einddatum.</string>
+  <string name="schedule_change_error_invalid_timing">De herhaalregel of uitvoerdatum van het schema is ongeldig. Controleer de schema-instellingen.</string>
+  <string name="schedule_change_error_invalid_configuration">De configuratie of actie van het schema is ongeldig. Controleer de instellingen.</string>
+  <string name="schedule_change_error_forbidden">Je hebt geen toestemming om dit schema te wijzigen.</string>
+  <string name="schedule_change_error_not_found">Dit schema of het bijbehorende apparaat is niet meer beschikbaar. Vernieuw de lijst en probeer het opnieuw.</string>
+  <string name="schedule_change_error_valve_manually_closed">Deze klep is handmatig gesloten. Open de klep handmatig voordat je het opnieuw probeert.</string>
+  <string name="schedule_change_error_generic">Het schema kon niet worden gewijzigd. Probeer het opnieuw.</string>
   <string name="nfc_list_add">NFC-tag toevoegen</string>
   <string name="edit_nfc_tag_name">Tagnaam</string>
   <string name="call_nfc_action_calling">Actie uitvoeren</string>
@@ -833,6 +863,21 @@
   <string name="general_search">Zoeken</string>
   <string name="general_open_drawer">Menu openen</string>
   <string name="general_back">Terug</string>
+  <string name="general_lock">Vergrendelen</string>
+  <string name="general_unlock">Ontgrendelen</string>
+  <string name="general_locked">Vergrendeld</string>
+  <string name="general_unlocked">Ontgrendeld</string>
+  <string name="at_allow_temporary_unlock">Tijdelijk ontgrendelen toestaan</string>
+  <string name="at_locked_temporary_unlock_allowed">Vergrendeld (tijdelijk ontgrendelen)</string>
+  <string name="action_trigger_schedule_temporary_unlock_duration">Duur van tijdelijk ontgrendelen</string>
+  <string name="action_trigger_schedule_default_temporary_unlock_duration">Standaard</string>
+  <string name="action_trigger_schedule_other_temporary_unlock_duration">Aangepast</string>
+  <string name="action_trigger_schedule_button_mode">Knopmodus</string>
+  <string name="action_trigger_unlock_dialog_title">Knop ontgrendelen</string>
+  <string name="action_trigger_unlock_temporarily">Tijdelijk ontgrendelen</string>
+  <string name="action_trigger_temporary_unlocked">tijdelijk ontgrendeld</string>
+  <string name="channel_caption_action_trigger">Knop</string>
+  <string name="action_trigger_list_related_title">Gerelateerde knoppen</string>
   <string name="toolbar_search_hint">Voer minimaal 2 tekens in…</string>
   <string name="details_timer_select_program">Selecteer een programma</string>
   <string name="details_recuperator_ventilation">Ventilatie</string>
@@ -849,7 +894,7 @@
   <string name="general_current_day">Huidige dag</string>
   <string name="general_current_month">Huidige maand</string>
   <string name="general_current_week">Huidige week</string>
-  <string name="impulse_counter_settings_counter_status">Huidige meterstand</string>
+  <string name="impulse_counter_settings_counter_status">Meterstand</string>
   <string name="general_current_year">Huidig jaar</string>
   <string name="details_em_on_list_balance">Methode voor energiebalancering</string>
   <string name="details_em_on_list_value">Gegevensbereik</string>
@@ -862,4 +907,37 @@
   <string name="wizard_result_certificate_pin_mismatch">Het certificaat van het apparaat wijkt af van het verwachte certificaat. Werk de app en de apparaatsoftware bij en probeer het opnieuw.</string>
   <string name="wizard_result_certificate_unsupported_security">Het apparaat gebruikt beveiligingsinstellingen die niet worden ondersteund. Werk de apparaatsoftware bij en probeer het opnieuw.</string>
   <string name="wizard_result_certificate_different_names">Het apparaat heeft een onjuist certificaat - de namen komen niet overeen (certificaat: %1$s, apparaat: %2$s)</string>
+  <string name="schedule_program_default">Standaard</string>
+  <string name="schedule_program_turn_on_seconds">Schakel %1$ds in</string>
+  <string name="schedule_program_turn_off_seconds">Schakel %1$ds uit</string>
+  <string name="schedule_program_cycle">Cyclus</string>
+  <string name="schedule_program_force_on">Forceer AAN</string>
+  <string name="schedule_program_force_off">Forceer UIT</string>
+  <string name="relay_schedule_program_operation_type">Bewerkingstype</string>
+  <string name="relay_schedule_program_mode_start_on">Eenmaal inschakelen</string>
+  <string name="relay_schedule_program_mode_start_off">Eenmaal uitschakelen</string>
+  <string name="relay_schedule_program_mode_forced_on">Geforceerd aan</string>
+  <string name="relay_schedule_program_mode_forced_off">Geforceerd uit</string>
+  <string name="relay_schedule_program_mode_automatic">Automatisch</string>
+  <string name="relay_schedule_program_first_duration">Eerste duur (%1$s)</string>
+  <string name="relay_schedule_program_second_duration">Tweede duur (%1$s)</string>
+  <string name="channel_current_state_left">Resterend: %1$s (%2$d s)</string>
+  <string name="binary_sensor_state_opened">geopend</string>
+  <string name="binary_sensor_state_closed">gesloten</string>
+  <string name="binary_sensor_state_flood_detected">overstroming gedetecteerd</string>
+  <string name="binary_sensor_state_no_flood">geen overstroming</string>
+  <string name="binary_sensor_state_no_motion">geen beweging</string>
+  <string name="binary_sensor_state_motion_detected">beweging gedetecteerd</string>
+  <string name="binary_sensor_state_threat_detected">gevaar gedetecteerd</string>
+  <string name="binary_sensor_state_no_alarm">geen alarm</string>
+  <string name="binary_sensor_state_armed">ingeschakeld</string>
+  <string name="binary_sensor_state_disarmed">uitgeschakeld</string>
+  <string name="binary_sensor_state_mail_present">post aanwezig</string>
+  <string name="binary_sensor_state_no_mail">geen post</string>
+  <string name="binary_sensor_state_card_present">kaart aanwezig</string>
+  <string name="binary_sensor_state_no_card">geen kaart</string>
+  <string name="binary_sensor_state_level_reached">niveau bereikt</string>
+  <string name="binary_sensor_state_level_not_reached">niveau niet bereikt</string>
+  <string name="binary_sensor_state_active">actief</string>
+  <string name="binary_sensor_state_inactive">inactief</string>
 </resources>

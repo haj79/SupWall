@@ -18,6 +18,7 @@ package org.supla.android.widget.extended
  */
 
 import android.content.Context
+import android.widget.Toast
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -37,7 +38,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.supla.android.R
 import org.supla.android.data.source.local.dao.WidgetConfigurationDao
+import org.supla.android.tools.VibrationHelper
 import org.supla.android.usecases.icon.GetChannelIconUseCase
 import org.supla.android.usecases.icon.GetSceneIconUseCase
 import org.supla.android.widget.extended.value.ExtendedValueWidgetProvider
@@ -53,7 +56,8 @@ class ExtendedValueWidgetWorker @AssistedInject constructor(
   private val widgetConfigurationDao: WidgetConfigurationDao,
   private val getChannelIconUseCase: GetChannelIconUseCase,
   private val getSceneIconUseCase: GetSceneIconUseCase,
-  private val extendedValueWidgetProvider: ExtendedValueWidgetProvider
+  private val extendedValueWidgetProvider: ExtendedValueWidgetProvider,
+  private val vibrationHelper: VibrationHelper
 ) : CoroutineWorker(context, workerParameters) {
 
   private val glanceId: String?
@@ -61,6 +65,10 @@ class ExtendedValueWidgetWorker @AssistedInject constructor(
 
   override suspend fun doWork(): Result {
     Timber.d("Extended value widget worker started (glance id: `$glanceId`)")
+    val isManualUpdate = inputData.getBoolean(SHOULD_VIBRATE, false)
+    if (isManualUpdate) {
+      vibrationHelper.widgetVibrate()
+    }
 
     val appWidgetManager = GlanceAppWidgetManager(context = context)
     appWidgetManager.getGlanceIds(ExtendedValueWidget::class.java)
@@ -72,6 +80,11 @@ class ExtendedValueWidgetWorker @AssistedInject constructor(
 
         configuration?.let {
           val value = withContext(Dispatchers.IO) { extendedValueWidgetProvider.provide(configuration) }
+          if (value == WidgetValue.UnknownMissingPermission && isManualUpdate) {
+            withContext(Dispatchers.Main) {
+              Toast.makeText(context, R.string.local_network_permission_settings_message, Toast.LENGTH_LONG).show()
+            }
+          }
 
           Timber.d("Extended value widget worker setting configuration `$configuration`")
           val state = ExtendedValueWidgetState(
@@ -101,6 +114,7 @@ class ExtendedValueWidgetWorker @AssistedInject constructor(
     private val UNIQUE_WORK_ID = "UNIQUE_${ExtendedValueWidgetWorker::class.java.simpleName}"
 
     private const val GLANCE_ID = "GLANCE_ID"
+    private const val SHOULD_VIBRATE = "SHOULD_VIBRATE"
 
     fun enqueuePeriodic(workManager: WorkManager) {
       workManager.enqueueUniquePeriodicWork(
@@ -112,7 +126,7 @@ class ExtendedValueWidgetWorker @AssistedInject constructor(
       )
     }
 
-    fun singleRun(workManager: WorkManager, glanceId: GlanceId? = null) {
+    fun singleRun(workManager: WorkManager, glanceId: GlanceId? = null, shouldVibrate: Boolean = false) {
       workManager.enqueueUniqueWork(
         UNIQUE_WORK_ID,
         ExistingWorkPolicy.KEEP,
@@ -120,6 +134,7 @@ class ExtendedValueWidgetWorker @AssistedInject constructor(
           .setInputData(
             Data.Builder()
               .putString(GLANCE_ID, glanceId.toString())
+              .putBoolean(SHOULD_VIBRATE, shouldVibrate)
               .build()
           )
           .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
