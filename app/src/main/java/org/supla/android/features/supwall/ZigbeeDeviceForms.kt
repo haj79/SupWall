@@ -29,7 +29,7 @@ import kotlinx.coroutines.delay
 import org.supla.android.features.localpanel.*
 
 @Composable
-private fun ZigbeeSettingsFullPage(
+internal fun ZigbeeSettingsFullPage(
   title: String,
   deviceName: String,
   onBack: () -> Unit,
@@ -87,6 +87,7 @@ internal fun ZigbeeDeviceFunctionsDialog(
     deviceName = name,
     onBack = onDismiss
   ) {
+    ZigbeeTrvLinkedSensors(details, controller)
     Text("Ustawienia Online/Offline", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
     val storedMonitor = remember(details.eui64) { controller.monitorSettings(details) }
     var batteryPowered by remember(details.eui64) {

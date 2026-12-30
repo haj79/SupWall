@@ -72,7 +72,7 @@ private val zigbeeValveOutline = ImageVector.Builder(
   )
 }.build()
 
-private val zigbeeTrvOutline = ImageVector.Builder(
+internal val zigbeeTrvOutline = ImageVector.Builder(
   name = "ZigbeeTrvOutline", defaultWidth = 24.dp, defaultHeight = 24.dp,
   viewportWidth = 24f, viewportHeight = 25f
 ).apply {
@@ -83,7 +83,7 @@ private val zigbeeTrvOutline = ImageVector.Builder(
   )
 }.build()
 
-private val zigbeeHeatingFlame = ImageVector.Builder(
+internal val zigbeeHeatingFlame = ImageVector.Builder(
   name = "ZigbeeHeatingFlame", defaultWidth = 24.dp, defaultHeight = 24.dp,
   viewportWidth = 24f, viewportHeight = 24f
 ).apply {
@@ -120,9 +120,9 @@ private val zigbeeWindowOpenOutline = ImageVector.Builder(
   )
 }.build()
 
-private fun zigbeeWindowIcon(open: Boolean?): ImageVector =
+internal fun zigbeeWindowIcon(open: Boolean?): ImageVector =
   if (open == true) zigbeeWindowOpenOutline else zigbeeWindowClosedOutline
-private val zigbeeThermometerOutline = ImageVector.Builder(
+internal val zigbeeThermometerOutline = ImageVector.Builder(
   name = "ZigbeeThermometerOutline", defaultWidth = 24.dp, defaultHeight = 24.dp,
   viewportWidth = 24f, viewportHeight = 24f
 ).apply {
@@ -137,7 +137,7 @@ private val zigbeeThermometerOutline = ImageVector.Builder(
   )
 }.build()
 
-private val zigbeeHumidityOutline = ImageVector.Builder(
+internal val zigbeeHumidityOutline = ImageVector.Builder(
   name = "ZigbeeHumidityOutline", defaultWidth = 24.dp, defaultHeight = 24.dp,
   viewportWidth = 24f, viewportHeight = 24f
 ).apply {
@@ -157,6 +157,7 @@ internal fun ZigbeeContent() {
   val broker by controller.brokerStatus.collectAsState()
   val contactReadings by controller.contactReadings.collectAsState()
   val revision = rememberPanelPreferenceRevision(ZIGBEE_NAMES)
+  val trvLinksRevision = rememberPanelPreferenceRevision("suplat_zigbee_trv_links_v1")
   val scope = rememberCoroutineScope()
   var catalogLoading by remember { mutableStateOf(false) }
   var catalogMessage by remember { mutableStateOf("") }
@@ -164,6 +165,7 @@ internal fun ZigbeeContent() {
   var showGatewaySettings by remember { mutableStateOf(false) }
   var confirmGatewayLeave by remember { mutableStateOf(false) }
   var selectedZigbeeEui by rememberSaveable { mutableStateOf<String?>(null) }
+  var selectedZigbeeExpertEui by rememberSaveable { mutableStateOf<String?>(null) }
   var selectedZigbeeFunctionsEui by rememberSaveable { mutableStateOf<String?>(null) }
   var selectedZigbeeInfoEui by rememberSaveable { mutableStateOf<String?>(null) }
   var selectedZigbeeControlEui by rememberSaveable { mutableStateOf<String?>(null) }
@@ -347,7 +349,11 @@ internal fun ZigbeeContent() {
   }
   state.devices.firstOrNull { it.eui64 == selectedZigbeeEui }?.let { device ->
     var name by remember(device.eui64) { mutableStateOf(panelZigbeeName(context, device)) }
-    if (selectedZigbeeFunctionsEui == device.eui64) {
+    if (selectedZigbeeExpertEui == device.eui64) {
+      ZigbeeSettingsFullPage("Tryb Expert", panelZigbeeName(context, device), onBack = { selectedZigbeeExpertEui = null }) {
+        ZigbeeExpertPanel(device, controller, state.gatewayConnected && state.networkUp && controller.deviceAvailability(device) != false)
+      }
+    } else if (selectedZigbeeFunctionsEui == device.eui64) {
       ZigbeeDeviceFunctionsDialog(
         details = device,
         name = panelZigbeeName(context, device),
@@ -367,6 +373,11 @@ internal fun ZigbeeContent() {
               verticalAlignment = Alignment.CenterVertically) {
               Icon(Icons.Filled.PlayArrow, contentDescription = "Otwórz", modifier = Modifier.size(32.dp))
               Text("Dodatkowe funkcje urządzenia", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            Row(Modifier.fillMaxWidth().clickable { selectedZigbeeExpertEui = device.eui64 }.padding(vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically) {
+              Icon(Icons.Filled.PlayArrow, contentDescription = "Otwórz", modifier = Modifier.size(32.dp))
+              Text("Tryb Expert", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
           }
         },
@@ -397,7 +408,30 @@ internal fun ZigbeeContent() {
   }
   state.devices.firstOrNull { it.eui64 == selectedZigbeeControlEui }?.let { device ->
     val available = state.gatewayConnected && state.networkUp && controller.deviceAvailability(device) != false
-    if (ZigbeeMetering.supports(device)) {
+    if (device.isThermostat) {
+      val links = remember(device.eui64, trvLinksRevision) { controller.trvThermometerLinks(device.eui64) }
+      val binding = remember(device.eui64, trvLinksRevision) { controller.trvWindowBinding(device.eui64) }
+      val main = if (links.main == null || links.main.equals(device.eui64, true)) device
+        else state.devices.firstOrNull { it.eui64.equals(links.main, true) && it.isTrvTemperatureSensor }
+      val auxiliaryEui = links.auxiliary?.takeUnless {
+        links.auxiliaryType == org.supla.android.data.source.remote.hvac.SuplaHvacThermometerType.NOT_SET ||
+          it.equals(links.main ?: device.eui64, true)
+      }
+      val auxiliary = if (device.eui64.equals(auxiliaryEui, true)) device
+        else state.devices.firstOrNull { it.eui64.equals(auxiliaryEui, true) && it.isTrvTemperatureSensor }
+      val window = state.devices.firstOrNull { it.eui64.equals(binding.assigned, true) && it.isTrvWindowSensor }
+      ZigbeeTrvControlDialog(device, state.gatewayConnected && state.networkUp,
+        mainTemperatureSensor = main, auxiliaryTemperatureSensor = auxiliary,
+        auxiliaryAssigned = auxiliaryEui != null, windowAssigned = binding.assigned != null,
+        windowEnabled = binding.enabled, windowSensor = window,
+        windowOpen = controller.visibleContactState(window, contactReadings), windowSyncPending = binding.pending,
+        sensorName = { sensor -> when {
+          sensor == null -> "Źródło nierozpoznane"
+          sensor.eui64.equals(device.eui64, true) -> "Temperatura z Głowicy"
+          else -> panelZigbeeName(context, sensor)
+        } },
+        controller = controller, onDismiss = { selectedZigbeeControlEui = null })
+    } else if (ZigbeeMetering.supports(device)) {
       ZigbeeEnergyDialog(device, panelZigbeeName(context, device), available, controller,
         onDismiss = { selectedZigbeeControlEui = null })
     } else if (isLight(device)) {
@@ -423,7 +457,7 @@ private fun ZigbeeDeviceTile(
       verticalArrangement = Arrangement.spacedBy(5.dp)) {
       Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
         when {
-          device.isThermostat -> Icon(zigbeeTrvOutline, "Głowica termostatyczna", Modifier.size(48.dp), tint = iconColor)
+          device.isThermostat -> Icon(zigbeeTrvOutline, "Głowica termostatyczna", Modifier.size(48.dp).clickable(onClick = onControl), tint = iconColor)
           device.isTrvWindowSensor -> Icon(zigbeeWindowIcon(contactOpen), "Czujnik okna", Modifier.size(52.dp),
             tint = if (contactOpen == true) MaterialTheme.colorScheme.error else iconColor)
           device.modelId?.equals("SWV-ZF2E", true) == true -> Icon(zigbeeValveOutline, "Zawór wody Zigbee", Modifier.size(52.dp), tint = iconColor)
