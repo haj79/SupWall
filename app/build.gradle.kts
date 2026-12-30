@@ -46,6 +46,20 @@ android {
     isCoreLibraryDesugaringEnabled = true
   }
 
+  // CI supplies an independent, persistent TEST key. Local debug builds keep
+  // Android's standard debug signing; release and original SUPLA signing stay unchanged.
+  val supWallTestKeystore = providers.environmentVariable("SUPWALL_TEST_KEYSTORE").orNull
+  signingConfigs {
+    if (supWallTestKeystore != null) {
+      create("supWallTest") {
+        storeFile = file(supWallTestKeystore)
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+      }
+    }
+  }
+
   buildTypes {
     getByName("release") {
       isMinifyEnabled = true
@@ -55,6 +69,9 @@ android {
     create("internaltest") {
       initWith(buildTypes.getByName("debug"))
       applicationIdSuffix = ".t"
+      if (supWallTestKeystore != null) {
+        signingConfig = signingConfigs.getByName("supWallTest")
+      }
 
       if (providers.gradleProperty("minifyInternaltest").map(String::toBoolean).getOrElse(false)) {
         // A debuggable variant runs R8 in debug mode and keeps the original names.
@@ -67,7 +84,7 @@ android {
     create("internalTestRelease") {
       initWith(buildTypes.getByName("release"))
       applicationIdSuffix = ".t"
-      signingConfig = signingConfigs.getByName("debug")
+      signingConfig = signingConfigs.getByName(if (supWallTestKeystore != null) "supWallTest" else "debug")
     }
   }
 

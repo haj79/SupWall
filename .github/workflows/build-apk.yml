@@ -19,6 +19,21 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Restore persistent test signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SUPWALL_TEST_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" ]]; then
+            echo "::error::Add the SUPWALL_TEST_KEYSTORE_BASE64 repository secret before building. Refusing to generate a different signing key."
+            exit 1
+          fi
+          umask 077
+          keyfile="$RUNNER_TEMP/supwall-panel-test.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keyfile"
+          keytool -list -keystore "$keyfile" -storepass android -alias androiddebugkey >/dev/null
+          printf 'SUPWALL_TEST_KEYSTORE=%s\n' "$keyfile" >> "$GITHUB_ENV"
+
       - name: Prepare internaltest configuration
         run: |
           cp app/src/internaltest/drone.google-services.json app/src/internaltest/google-services.json
@@ -33,3 +48,8 @@ jobs:
           name: supwall-debug-apk
           path: app/build/outputs/apk/internaltest/*.apk
           if-no-files-found: error
+
+      - name: Remove test signing key from runner
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/supwall-panel-test.keystore"
