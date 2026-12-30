@@ -130,6 +130,13 @@ class ApplicationPreferences @Inject constructor(@ApplicationContext context: Co
     }
     set(orientation) = preferences.edit { putString(KEY_SCREEN_ORIENTATION, orientation.name) }
 
+  // Compatibility with the original developer switch. Both settings use one persisted value.
+  var rotationEnabled: Boolean
+    get() = screenOrientation == ScreenOrientation.AUTOMATIC
+    set(enabled) {
+      screenOrientation = if (enabled) ScreenOrientation.AUTOMATIC else ScreenOrientation.PORTRAIT
+    }
+
   override var batteryWarningLevel: Int
     get() = preferences.getInt(KEY_BATTERY_WARNING_LEVEL, DEFAULT_BATTERY_WARNING_LEVEL)
     set(level) = preferences.edit { putInt(KEY_BATTERY_WARNING_LEVEL, level) }

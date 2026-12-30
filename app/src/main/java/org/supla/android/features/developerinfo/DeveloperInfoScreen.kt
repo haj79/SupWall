@@ -24,6 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.supla.android.core.infrastructure.storage.DebugFileLoggingTree
+import org.supla.android.core.storage.LocalApplicationPreferences
+import org.supla.android.extensions.findActivity
+import org.supla.android.extensions.setupOrientationLock
 import org.supla.android.main.ViewModelHost
 
 @Composable
@@ -43,6 +46,8 @@ fun DeveloperInfoScreen(
       viewModel.writeLogFile(it)
     }
   val context = LocalContext.current
+  val activity = context.findActivity()
+  val preferences = LocalApplicationPreferences.current
 
   ViewModelHost(
     viewModel = viewModel,
@@ -56,6 +61,7 @@ fun DeveloperInfoScreen(
         DeveloperInfoViewEvent.LogFileRemovalFailed -> Toast.makeText(context, "Log file removal failed!", Toast.LENGTH_SHORT).show()
         DeveloperInfoViewEvent.LogFileRemoved -> Toast.makeText(context, "Log file removed", Toast.LENGTH_SHORT).show()
         DeveloperInfoViewEvent.SuplaExportNotPossible -> Toast.makeText(context, "Export failed", Toast.LENGTH_SHORT).show()
+        DeveloperInfoViewEvent.UpdateOrientationLock -> activity?.setupOrientationLock(preferences)
       }
     }
   ) {

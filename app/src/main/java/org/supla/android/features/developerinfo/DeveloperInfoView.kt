@@ -54,6 +54,7 @@ import org.supla.android.usecases.developerinfo.TableDetail
 
 data class DeveloperInfoViewState(
   val developerOptions: Boolean = false,
+  val rotationEnabled: Boolean = false,
   val debugLoggingEnabled: Boolean = false,
   val debugLoggingFilter: String = "",
   val debugLogSize: String? = null,
@@ -64,6 +65,7 @@ data class DeveloperInfoViewState(
 
 interface DeveloperInfoScope {
   fun setDeveloperOptionEnabled(enabled: Boolean)
+  fun setRotationEnabled(enabled: Boolean)
   fun setDebugLoggingEnabled(enabled: Boolean)
   fun onFilterChanged(filter: String)
   fun downloadLogFile()
@@ -97,6 +99,10 @@ fun DeveloperInfoScope.View(
         label = stringResource(R.string.developer_option),
         checked = viewState.developerOptions
       ) { setDeveloperOptionEnabled(it) }
+      SettingCheckboxItem(
+        label = stringResource(R.string.developer_info_screen_orientation),
+        checked = viewState.rotationEnabled
+      ) { setRotationEnabled(it) }
     }
 
     HeaderLarge(
@@ -240,6 +246,7 @@ private fun HeaderSmall(text: String, modifier: Modifier = Modifier) =
 
 val previewScope = object : DeveloperInfoScope {
   override fun setDeveloperOptionEnabled(enabled: Boolean) {}
+  override fun setRotationEnabled(enabled: Boolean) {}
   override fun setDebugLoggingEnabled(enabled: Boolean) {}
   override fun onFilterChanged(filter: String) {}
   override fun downloadLogFile() {}

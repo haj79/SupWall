@@ -34,6 +34,7 @@ import org.supla.android.core.infrastructure.storage.DebugFileLoggingTree
 import org.supla.android.core.infrastructure.storage.FileUtils
 import org.supla.android.core.networking.suplaclient.SuplaClientMessageHandlerWrapper
 import org.supla.android.core.notifications.NotificationsHelper
+import org.supla.android.core.storage.ApplicationPreferences
 import org.supla.android.core.storage.EncryptedPreferences
 import org.supla.android.core.ui.BaseViewModel
 import org.supla.android.core.ui.ViewEvent
@@ -60,6 +61,7 @@ class DeveloperInfoViewModel @Inject constructor(
   private val makeAnonymizedDatabaseCopyUseCase: MakeAnonymizedDatabaseCopyUseCase,
   private val suplaClientMessageHandlerWrapper: SuplaClientMessageHandlerWrapper,
   private val loadDatabaseDetailsUseCase: LoadDatabaseDetailsUseCase,
+  private val applicationPreferences: ApplicationPreferences,
   private val encryptedPreferences: EncryptedPreferences,
   private val debugFileLoggingTree: DebugFileLoggingTree,
   private val notificationsHelper: NotificationsHelper,
@@ -83,7 +85,8 @@ class DeveloperInfoViewModel @Inject constructor(
     updateState {
       it.copy(
         state = it.state.copy(
-          developerOptions = encryptedPreferences.devModeActive
+          developerOptions = encryptedPreferences.devModeActive,
+          rotationEnabled = applicationPreferences.rotationEnabled
         )
       )
     }
@@ -126,6 +129,12 @@ class DeveloperInfoViewModel @Inject constructor(
   override fun setDeveloperOptionEnabled(enabled: Boolean) {
     encryptedPreferences.devModeActive = enabled
     updateState { it.copy(state = it.state.copy(developerOptions = enabled)) }
+  }
+
+  override fun setRotationEnabled(enabled: Boolean) {
+    applicationPreferences.rotationEnabled = enabled
+    updateState { it.copy(state = it.state.copy(rotationEnabled = enabled)) }
+    sendEvent(DeveloperInfoViewEvent.UpdateOrientationLock)
   }
 
   override fun setDebugLoggingEnabled(enabled: Boolean) {
@@ -298,6 +307,7 @@ class DeveloperInfoViewModel @Inject constructor(
 }
 
 sealed class DeveloperInfoViewEvent : ViewEvent {
+  data object UpdateOrientationLock : DeveloperInfoViewEvent()
   data object ExportSuplaDatabase : DeveloperInfoViewEvent()
   data object SuplaExportNotPossible : DeveloperInfoViewEvent()
   data object ExportMeasurementsDatabase : DeveloperInfoViewEvent()
