@@ -27,7 +27,10 @@ private fun rememberSaverSources(channels: List<SupWallChannel>): List<PanelTemp
   val entryPoint = remember(context) { supWallChannelEntryPoint(context) }
   val mqtt = rememberPanelMqtt()
   val mqttState by mqtt.state.collectAsState()
-  return remember(channels, entryPoint, mqttState) {
+  val zigbee = PanelZigbee.controller
+  val zigbeeState by zigbee.state.collectAsState()
+  val zigbeeNamesRevision = rememberPanelPreferenceRevision("suplat_zigbee_device_names_v1")
+  return remember(channels, entryPoint, mqttState, zigbeeState, zigbeeNamesRevision) {
     channels.filter {
       it.entity.function == SuplaFunction.THERMOMETER || it.entity.function == SuplaFunction.HUMIDITY_AND_TEMPERATURE
     }.map { channel ->
@@ -38,6 +41,12 @@ private fun rememberSaverSources(channels: List<SupWallChannel>): List<PanelTemp
         PanelTemperatureSourceId.supla(channel.entity.profileId, channel.entity.remoteId),
         listOf("SUPLA", channel.location, channel.name).filter { it.isNotBlank() }.joinToString(" · "),
         panelTemperatureText(value)
+      )
+    } + zigbeeState.devices.filter { it.isTrvTemperatureSensor || it.temperatureCelsius != null }.map { device ->
+      PanelTemperatureSource(
+        PanelTemperatureSourceId.zigbee(device.eui64),
+        "Zigbee · ${panelZigbeeName(context, device)}",
+        panelTemperatureText(device.temperatureCelsius?.takeIf { zigbee.deviceAvailability(device) == true })
       )
     } + if (mqttState.displayWatches.any { it.name == EXTERNAL_THERMOMETER_WATCH_NAME }) {
       listOf(PanelTemperatureSource(

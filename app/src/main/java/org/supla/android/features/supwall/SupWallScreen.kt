@@ -70,7 +70,8 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
   var editing by rememberSaveable { mutableStateOf(false) }
   var tabOrder by remember(context) { mutableStateOf(loadTabOrder(context)) }
   // Zigbee and later tabs become visible with the real local modules, not placeholders.
-  val visibleIds = tabOrder.filter { it == 0 }
+  val visibleIds = tabOrder.filter { it == 0 || it == 1 }
+  var selectedPage by rememberSaveable { mutableIntStateOf(0) }
   val reorder: (List<Int>) -> Unit = {
     tabOrder = it
     saveTabOrder(context, it)
@@ -81,8 +82,8 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
       sidebarWidth = sidebarWidth, tileHeight = tileHeight,
       onSidebarWidthChanged = { PanelNavigationPrefs.setSidebarWidth(context, it) },
       onTileHeightChanged = { PanelNavigationPrefs.setTileHeight(context, it) },
-      order = tabOrder, visibleIds = visibleIds, selectedPage = 0,
-      onSelected = {}, onReorder = reorder
+      order = tabOrder, visibleIds = visibleIds, selectedPage = selectedPage,
+      onSelected = { selectedPage = it }, onReorder = reorder
     )
   }
   Column(modifier.background(MaterialTheme.colorScheme.background)) {
@@ -110,22 +111,24 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
         if (!verticalTabs) navigation()
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
           val pageViewportHeight = maxHeight
-          Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-              .background(if (MaterialTheme.colorScheme.background.red < .35f)
-                Color(0xFF1D2621) else Color(0xFFE7EEE9))
-              .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-          ) {
-            TouchDashboard(
-              showWeather = showWeather,
-              availableHeight = (pageViewportHeight - 52.dp).coerceAtLeast(200.dp),
-              weatherRefreshToken = revision,
-              editMode = editing,
-              indoorTemperature = null, indoorHumidity = null,
-              outdoorTemperature = externalTemp?.let { "${formatMqttNumber(it)}°C" },
-              outdoorHumidity = externalHumidity?.let { "${formatMqttNumber(it)}%" }
-            )
+          key(selectedPage) {
+            Column(
+              modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .background(if (MaterialTheme.colorScheme.background.red < .35f)
+                  Color(0xFF1D2621) else Color(0xFFE7EEE9))
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+              verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+              if (selectedPage == 1) ZigbeeContent() else TouchDashboard(
+                showWeather = showWeather,
+                availableHeight = (pageViewportHeight - 52.dp).coerceAtLeast(200.dp),
+                weatherRefreshToken = revision,
+                editMode = editing,
+                indoorTemperature = null, indoorHumidity = null,
+                outdoorTemperature = externalTemp?.let { "${formatMqttNumber(it)}°C" },
+                outdoorHumidity = externalHumidity?.let { "${formatMqttNumber(it)}%" }
+              )
+            }
           }
         }
       }
