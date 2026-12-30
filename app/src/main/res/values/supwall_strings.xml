@@ -53,4 +53,5 @@
   <string name="supwall_saver_from">From</string>
   <string name="supwall_saver_to">To</string>
   <string name="supwall_saver_different_times">Choose different start and end times.</string>
+  <string name="supwall_launcher_name" translatable="false">SupWall</string>
 </resources>
