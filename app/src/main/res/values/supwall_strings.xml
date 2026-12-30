@@ -20,4 +20,10 @@
   <string name="supwall_weather_conditions">%1$d hPa · %2$d km/h · %3$.1f mm</string>
   <string name="supwall_search">Search</string>
   <string name="supwall_cancel">Cancel</string>
+  <string name="supwall_add_channel">Add SUPLA channel</string>
+  <string name="supwall_rename_channel">Change tile name</string>
+  <string name="supwall_channel_on">On</string>
+  <string name="supwall_channel_off">Off</string>
+  <string name="supwall_channel_offline">Offline</string>
+  <string name="supwall_channel_action_error">Command could not be sent</string>
 </resources>

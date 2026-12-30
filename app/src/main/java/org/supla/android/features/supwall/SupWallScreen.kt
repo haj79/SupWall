@@ -18,8 +18,9 @@ import org.supla.android.main.view.StandardTopBar
 import org.supla.core.shared.infrastructure.localizedString
 
 @Composable
-fun SupWallScreen() {
-  SupWallDashboard(Modifier.fillMaxSize().screenPaddings())
+fun SupWallScreen(connected: Boolean = true) {
+  val channels = rememberSupWallChannels(connected)
+  SupWallDashboard(Modifier.fillMaxSize().screenPaddings(), channels)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -28,7 +29,7 @@ fun SupWallOfflineScreen() {
   ManageTopBar(state = TopBarState(title = localizedString(R.string.navbar_supwall)))
   Scaffold(topBar = { StandardTopBar(supWallBrand = true) }) { paddings ->
     CompositionLocalProvider(LocalScaffoldPadding provides paddings) {
-      SupWallScreen()
+      SupWallScreen(connected = false)
     }
   }
 }

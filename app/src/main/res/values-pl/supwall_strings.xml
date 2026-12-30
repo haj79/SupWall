@@ -18,4 +18,10 @@
   <string name="supwall_weather_conditions">%1$d hPa · %2$d km/h · %3$.1f mm</string>
   <string name="supwall_search">Szukaj</string>
   <string name="supwall_cancel">Anuluj</string>
+  <string name="supwall_add_channel">Dodaj kanał SUPLA</string>
+  <string name="supwall_rename_channel">Zmień nazwę kafelka</string>
+  <string name="supwall_channel_on">Włączony</string>
+  <string name="supwall_channel_off">Wyłączony</string>
+  <string name="supwall_channel_offline">Offline</string>
+  <string name="supwall_channel_action_error">Nie udało się wysłać polecenia</string>
 </resources>

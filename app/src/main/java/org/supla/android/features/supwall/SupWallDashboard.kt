@@ -3,7 +3,6 @@ package org.supla.android.features.supwall
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import android.content.Context
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -23,6 +22,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,17 +61,17 @@ internal data class GridRect(val x: Int, val y: Int, val w: Int, val h: Int) {
 
 internal data class DashboardWidget(
   val id: String,
-  @StringRes val title: Int,
+  val title: String,
   val minWidth: Int,
   val minHeight: Int,
   val defaultWidth: Int,
   val defaultHeight: Int,
-  val content: @Composable () -> Unit
+  val content: @Composable (Boolean) -> Unit
 )
 
 private class GridStore(context: Context) {
   private val prefs = context.getSharedPreferences("supwall_dashboard_v1", Context.MODE_PRIVATE)
-  fun enabled(id: String) = prefs.getBoolean("enabled_" + id, true)
+  fun enabled(id: String) = prefs.getBoolean("enabled_" + id, id == "weather")
   fun setEnabled(id: String, enabled: Boolean) {
     prefs.edit().putBoolean("enabled_" + id, enabled).apply()
   }
@@ -102,14 +105,19 @@ private fun firstFree(widget: DashboardWidget, columns: Int, occupied: Collectio
 }
 
 @Composable
-internal fun SupWallDashboard(modifier: Modifier = Modifier) {
+internal fun SupWallDashboard(modifier: Modifier = Modifier, channels: List<SupWallChannel> = emptyList()) {
   val context = LocalContext.current
   val store = remember(context) { GridStore(context.applicationContext) }
-  val widgets = remember {
-    listOf(DashboardWidget("weather", R.string.supwall_weather, 2, 3, 2, 3) { SupWallWeatherTile() })
-  }
+  val widgets = listOf(DashboardWidget("weather", stringResource(R.string.supwall_weather), 2, 3, 2, 3) { SupWallWeatherTile() }) +
+    channels.filter { it.relay }.map { channel ->
+      DashboardWidget(channel.widgetId, channel.name, 1, 2, 1, 2) { editing ->
+        SupWallRelayTile(channel, editing)
+      }
+    }
+  val widgetIds = widgets.map { it.id }
   var editing by rememberSaveable { mutableStateOf(false) }
-  val enabled = remember(store) {
+  var choosingChannel by rememberSaveable { mutableStateOf(false) }
+  val enabled = remember(store, widgetIds) {
     mutableStateMapOf<String, Boolean>().apply { widgets.forEach { put(it.id, store.enabled(it.id)) } }
   }
 
@@ -122,7 +130,7 @@ internal fun SupWallDashboard(modifier: Modifier = Modifier) {
     val cellWidthPx = with(density) { cellWidth.toPx() }.coerceAtLeast(1f)
     val rowHeightPx = with(density) { rowHeight.toPx() }
     // Keep layouts independent between narrow and wide screens.
-    val positions = remember(store, columns) {
+    val positions = remember(store, columns, widgetIds) {
       mutableStateMapOf<String, GridRect>().apply {
         widgets.filter { enabled[it.id] == true }.forEach { widget ->
           val saved = store.load(widget.id, columns)
@@ -140,7 +148,7 @@ internal fun SupWallDashboard(modifier: Modifier = Modifier) {
         }
       }
       if (editing) {
-        widgets.filter { enabled[it.id] != true || positions[it.id] == null }.forEach { widget ->
+        widgets.filter { it.id == "weather" && (enabled[it.id] != true || positions[it.id] == null) }.forEach { widget ->
           val free = store.load(widget.id, columns)?.takeIf {
             valid(it, widget, columns) && positions.values.none(it::intersects)
           } ?: firstFree(widget, columns, positions.values)
@@ -153,7 +161,49 @@ internal fun SupWallDashboard(modifier: Modifier = Modifier) {
               store.setEnabled(widget.id, true)
               store.save(widget.id, columns, rect)
             }
-          ) { Text(stringResource(R.string.supwall_add_widget, stringResource(widget.title))) }
+          ) { Text(stringResource(R.string.supwall_add_widget, widget.title)) }
+        }
+      }
+      if (editing) {
+        val choices = widgets.filter { it.id != "weather" && (enabled[it.id] != true || positions[it.id] == null) }
+        Button(onClick = { choosingChannel = true }, enabled = choices.isNotEmpty()) {
+          Text(stringResource(R.string.supwall_add_channel))
+        }
+        if (choosingChannel) {
+          AlertDialog(
+            onDismissRequest = { choosingChannel = false },
+            title = { Text(stringResource(R.string.supwall_add_channel)) },
+            text = {
+              LazyColumn {
+                items(choices, key = { it.id }) { widget ->
+                  val free = store.load(widget.id, columns)?.takeIf {
+                    valid(it, widget, columns) && positions.values.none(it::intersects)
+                  } ?: firstFree(widget, columns, positions.values)
+                  val channel = channels.firstOrNull { it.widgetId == widget.id }
+                  TextButton(
+                    enabled = free != null,
+                    onClick = {
+                      free?.let {
+                        enabled[widget.id] = true
+                        positions[widget.id] = it
+                        store.setEnabled(widget.id, true)
+                        store.save(widget.id, columns, it)
+                      }
+                      choosingChannel = false
+                    }
+                  ) {
+                    Column(Modifier.fillMaxWidth()) {
+                      Text(widget.title)
+                      channel?.location?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall)
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            confirmButton = { TextButton(onClick = { choosingChannel = false }) { Text(stringResource(R.string.supwall_cancel)) } }
+          )
         }
       }
       if (positions.isEmpty() && !editing) {
@@ -207,7 +257,7 @@ internal fun SupWallDashboard(modifier: Modifier = Modifier) {
                       symbol = "⠿", rect = rect, resize = false, cellWidthPx = cellWidthPx,
                       rowHeightPx = rowHeightPx, onUpdate = update, onCommit = commit
                     )
-                    Text(stringResource(widget.title), modifier = Modifier.weight(1f),
+                    Text(widget.title, modifier = Modifier.weight(1f),
                       style = MaterialTheme.typography.labelLarge)
                     GridHandle(
                       label = stringResource(R.string.supwall_resize),
@@ -224,7 +274,7 @@ internal fun SupWallDashboard(modifier: Modifier = Modifier) {
                     }) { Text("×") }
                   }
                 }
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) { widget.content() }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) { widget.content(editing) }
               }
             }
           }
