@@ -8,8 +8,8 @@
     <item name="windowActionBarOverlay">false</item>
     <item name="windowNoTitle">true</item>
     <item name="android:textColorSecondary">@color/background</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_animation</item>
-    <item name="android:windowSplashScreenBackground">@color/background</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/suwall_splash_animation</item>
+    <item name="android:windowSplashScreenBackground">#161B19</item>
   </style>
 
 </resources>
