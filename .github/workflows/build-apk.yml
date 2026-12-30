@@ -19,9 +19,6 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
-
       - name: Prepare internaltest configuration
         run: |
           cp app/src/internaltest/drone.google-services.json app/src/internaltest/google-services.json
