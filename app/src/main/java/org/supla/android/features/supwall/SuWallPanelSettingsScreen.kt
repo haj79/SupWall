@@ -15,6 +15,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import org.supla.android.core.storage.LocalApplicationPreferences
+import org.supla.android.data.model.general.ScreenOrientation
+import org.supla.android.extensions.findActivity
+import org.supla.android.extensions.setupOrientationLock
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.supla.android.R
@@ -29,6 +34,8 @@ internal fun SuWallPanelSettingsScreen(connected: Boolean) {
   val context = LocalContext.current
   val channels = rememberSupWallChannels(connected)
   val mqtt = rememberPanelMqtt()
+  val preferences = LocalApplicationPreferences.current
+  var orientation by remember { mutableStateOf(preferences.screenOrientation) }
   var verticalTabs by remember { mutableStateOf(PanelNavigationPrefs.isVertical(context)) }
   var sidebarWidth by remember { mutableStateOf(PanelNavigationPrefs.sidebarWidth(context)) }
   Column(
@@ -39,6 +46,21 @@ internal fun SuWallPanelSettingsScreen(connected: Boolean) {
   ) {
     CollapsibleSection(title = "Wygaszacz ekranu") {
       SupWallSaverSettings(channels)
+    }
+    CollapsibleSection(title = stringResource(R.string.settings_screen_orientation)) {
+      ScreenOrientation.entries.forEach { option ->
+        val select = {
+          orientation = option
+          preferences.screenOrientation = option
+          context.findActivity()?.setupOrientationLock(option)
+          Unit
+        }
+        Row(Modifier.fillMaxWidth().clickable(onClick = select),
+          verticalAlignment = Alignment.CenterVertically) {
+          RadioButton(selected = orientation == option, onClick = select)
+          Text(stringResource(option.labelRes))
+        }
+      }
     }
     CollapsibleSection(title = "Układ zakładek") {
       PanelNavigationSettings(

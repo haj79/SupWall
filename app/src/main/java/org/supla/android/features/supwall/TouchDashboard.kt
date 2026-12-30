@@ -3,6 +3,7 @@ package org.supla.android.features.supwall
 // Port of SUPLA(t)/TouchDashboard.kt; local-only widgets are enabled with their backends.
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -144,7 +146,7 @@ private fun MovableTile(
         )
       })
   ) {
-    content(rect.width < 350f)
+    content(rect.width < 350f || rect.height <= 220f)
     if (editing) {
       listOf(
         Triple(Alignment.TopStart, true, true),
@@ -196,6 +198,7 @@ internal fun TouchDashboard(
 ) {
   val context = LocalContext.current
   val canvasHeight = availableHeight.coerceAtLeast(200.dp)
+  val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
   val widgetPrefs = remember(context) { context.getSharedPreferences(POSITIONS, Context.MODE_PRIVATE) }
   // IN/OUT relays and alarm widgets are reserved for Pro. Local Zigbee widgets
   // will be connected when their real device backend is brought over.
@@ -246,13 +249,13 @@ internal fun TouchDashboard(
       val space = maxW.value
       val weatherWidth = space.coerceAtMost(600f)
       val defaults = linkedMapOf(
-        "weather" to TileRect(0f, 0f, weatherWidth, 300f)
+        "weather" to TileRect(0f, 0f, weatherWidth, if (portrait) 200f else 300f)
       )
       val active = shown.filter { it != "weather" || showWeather }.toSet()
       // Keep user-defined coordinates across theme changes and composition restarts.
       // Only clamp to real canvas bounds; never auto-rearrange or persist a new
       // position when the UI is recreated (e.g. dark/light mode switch).
-      val positions = remember(context, space, canvasHeight.value) {
+      val positions = remember(context, space, canvasHeight.value, portrait) {
         mutableStateMapOf<String, TileRect>().apply {
           defaults.forEach { (key, default) ->
             val saved = readRect(context, key, default)

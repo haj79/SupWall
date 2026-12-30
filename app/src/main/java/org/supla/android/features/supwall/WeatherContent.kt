@@ -112,7 +112,9 @@ internal fun WeatherContent(
       }
       val data = weather
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        WeatherSource("Salon", "Czujnik tabletu", indoorTemperature, indoorHumidity, compact, Modifier.weight(1f))
+        if (indoorTemperature != null || indoorHumidity != null) {
+          WeatherSource("Salon", "Czujnik tabletu", indoorTemperature, indoorHumidity, compact, Modifier.weight(1f))
+        }
         WeatherSource("Na zewnątrz", "Czujnik MQTT", outdoorTemperature, outdoorHumidity, compact, Modifier.weight(1f))
         WeatherSource("Open-Meteo", "Pogoda online",
           data?.let { "${it.temperature.toInt()}°C" },
