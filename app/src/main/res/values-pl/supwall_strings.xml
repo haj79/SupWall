@@ -1,4 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="supwall_no_modules">Brak skonfigurowanych modułów</string>
+  <string name="supwall_edit">Edytuj pulpit</string>
+  <string name="supwall_done">Gotowe</string>
+  <string name="supwall_add_widget">Dodaj: %1$s</string>
+  <string name="supwall_move">Przeciągnij, aby przesunąć</string>
+  <string name="supwall_resize">Przeciągnij, aby zmienić rozmiar</string>
+  <string name="supwall_remove">Usuń kafelek</string>
+  <string name="supwall_weather">Pogoda</string>
+  <string name="supwall_weather_place">Miejscowość</string>
+  <string name="supwall_weather_choose">Wybierz miejscowość</string>
+  <string name="supwall_weather_loading">Pobieranie…</string>
+  <string name="supwall_weather_error">Serwis pogodowy niedostępny</string>
+  <string name="supwall_weather_stale">Wyświetlam ostatni dostępny odczyt</string>
+  <string name="supwall_weather_no_places">Nie znaleziono miejscowości</string>
+  <string name="supwall_weather_details">Odczuwalna %1$d°C · Wilgotność %2$d%%</string>
+  <string name="supwall_weather_conditions">%1$d hPa · %2$d km/h · %3$.1f mm</string>
+  <string name="supwall_search">Szukaj</string>
+  <string name="supwall_cancel">Anuluj</string>
 </resources>

@@ -3,4 +3,21 @@
   <string name="navbar_supwall" translatable="false">SupWall</string>
   <string name="supwall_tagline" translatable="false">Supla · Zigbee · Matter · Mqtt</string>
   <string name="supwall_no_modules">No modules configured</string>
+  <string name="supwall_edit">Edit dashboard</string>
+  <string name="supwall_done">Done</string>
+  <string name="supwall_add_widget">Add %1$s</string>
+  <string name="supwall_move">Drag to move</string>
+  <string name="supwall_resize">Drag to resize</string>
+  <string name="supwall_remove">Remove widget</string>
+  <string name="supwall_weather">Weather</string>
+  <string name="supwall_weather_place">Location</string>
+  <string name="supwall_weather_choose">Choose a town or city</string>
+  <string name="supwall_weather_loading">Loading…</string>
+  <string name="supwall_weather_error">Weather service unavailable</string>
+  <string name="supwall_weather_stale">Showing the last available reading</string>
+  <string name="supwall_weather_no_places">No places found</string>
+  <string name="supwall_weather_details">Feels like %1$d°C · Humidity %2$d%%</string>
+  <string name="supwall_weather_conditions">%1$d hPa · %2$d km/h · %3$.1f mm</string>
+  <string name="supwall_search">Search</string>
+  <string name="supwall_cancel">Cancel</string>
 </resources>
