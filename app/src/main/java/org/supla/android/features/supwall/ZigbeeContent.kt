@@ -164,6 +164,7 @@ internal fun ZigbeeContent() {
   var showGatewaySettings by remember { mutableStateOf(false) }
   var confirmGatewayLeave by remember { mutableStateOf(false) }
   var selectedZigbeeEui by rememberSaveable { mutableStateOf<String?>(null) }
+  var selectedZigbeeFunctionsEui by rememberSaveable { mutableStateOf<String?>(null) }
   var selectedZigbeeInfoEui by rememberSaveable { mutableStateOf<String?>(null) }
   var selectedZigbeeControlEui by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -346,15 +347,36 @@ internal fun ZigbeeContent() {
   }
   state.devices.firstOrNull { it.eui64 == selectedZigbeeEui }?.let { device ->
     var name by remember(device.eui64) { mutableStateOf(panelZigbeeName(context, device)) }
-    PanelFormAlertDialog(onDismissRequest = { selectedZigbeeEui = null },
-      title = { Text("Ustawienia urządzenia Zigbee") },
-      text = { OutlinedTextField(name, { name = it }, label = { Text("Nazwa urządzenia") }, singleLine = true) },
-      confirmButton = { TextButton(onClick = {
-        context.getSharedPreferences(ZIGBEE_NAMES, Context.MODE_PRIVATE).edit()
-          .putString("name_${device.eui64.uppercase(Locale.ROOT)}", name.trim()).apply()
-        selectedZigbeeEui = null
-      }) { Text("Zapisz") } },
-      dismissButton = { TextButton(onClick = { selectedZigbeeEui = null }) { Text("Anuluj") } })
+    if (selectedZigbeeFunctionsEui == device.eui64) {
+      ZigbeeDeviceFunctionsDialog(
+        details = device,
+        name = panelZigbeeName(context, device),
+        gatewayOnline = state.gatewayConnected && state.networkUp && controller.deviceAvailability(device) != false,
+        controller = controller,
+        onDismiss = { selectedZigbeeFunctionsEui = null }
+      )
+    } else {
+      PanelFormAlertDialog(onDismissRequest = { selectedZigbeeEui = null },
+        title = { Text("Ustawienia urządzenia Zigbee") },
+        text = {
+          Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(name, { name = it }, label = { Text("Nazwa urządzenia") }, singleLine = true,
+              modifier = Modifier.fillMaxWidth())
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth().clickable { selectedZigbeeFunctionsEui = device.eui64 }.padding(vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically) {
+              Icon(Icons.Filled.PlayArrow, contentDescription = "Otwórz", modifier = Modifier.size(32.dp))
+              Text("Dodatkowe funkcje urządzenia", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+          }
+        },
+        confirmButton = { TextButton(onClick = {
+          context.getSharedPreferences(ZIGBEE_NAMES, Context.MODE_PRIVATE).edit()
+            .putString("name_${device.eui64.uppercase(Locale.ROOT)}", name.trim()).apply()
+          selectedZigbeeEui = null
+        }) { Text("Zapisz") } },
+        dismissButton = { TextButton(onClick = { selectedZigbeeEui = null }) { Text("Anuluj") } })
+    }
   }
   state.devices.firstOrNull { it.eui64 == selectedZigbeeInfoEui }?.let { device ->
     PanelFormAlertDialog(onDismissRequest = { selectedZigbeeInfoEui = null },
@@ -373,9 +395,14 @@ internal fun ZigbeeContent() {
       },
       confirmButton = { TextButton(onClick = { selectedZigbeeInfoEui = null }) { Text("Zamknij") } })
   }
-  state.devices.firstOrNull { it.eui64 == selectedZigbeeControlEui && isLight(it) }?.let { device ->
-    ZigbeeLightControlDialog(device, state.gatewayConnected && state.networkUp && controller.deviceAvailability(device) != false,
-      controller, onDismiss = { selectedZigbeeControlEui = null })
+  state.devices.firstOrNull { it.eui64 == selectedZigbeeControlEui }?.let { device ->
+    val available = state.gatewayConnected && state.networkUp && controller.deviceAvailability(device) != false
+    if (ZigbeeMetering.supports(device)) {
+      ZigbeeEnergyDialog(device, panelZigbeeName(context, device), available, controller,
+        onDismiss = { selectedZigbeeControlEui = null })
+    } else if (isLight(device)) {
+      ZigbeeLightControlDialog(device, available, controller, onDismiss = { selectedZigbeeControlEui = null })
+    }
   }
 }
 
@@ -400,6 +427,13 @@ private fun ZigbeeDeviceTile(
           device.isTrvWindowSensor -> Icon(zigbeeWindowIcon(contactOpen), "Czujnik okna", Modifier.size(52.dp),
             tint = if (contactOpen == true) MaterialTheme.colorScheme.error else iconColor)
           device.modelId?.equals("SWV-ZF2E", true) == true -> Icon(zigbeeValveOutline, "Zawór wody Zigbee", Modifier.size(52.dp), tint = iconColor)
+          ZigbeeMetering.supports(device) -> Box(
+            modifier = Modifier.size(56.dp).clickable(onClick = onControl),
+            contentAlignment = Alignment.Center
+          ) {
+            if (device.canToggle) ZigbeeSocketIcon(energized = device.on, iconSize = 48.dp)
+            else Icon(Icons.Default.Sensors, "Licznik energii", Modifier.size(48.dp))
+          }
           light -> Icon(painterResource(if (device.on) R.drawable.ic_zigbee_gu10_bulb_on else R.drawable.ic_zigbee_gu10_bulb),
             "Otwórz sterowanie żarówką", Modifier.size(52.dp).rotate(180f).clickable(onClick = onControl), tint = Color.Unspecified)
           device.canToggle && device.kind == "actuator" -> Icon(Icons.Default.PowerSettingsNew, "Przekaźnik Zigbee", Modifier.size(52.dp),
