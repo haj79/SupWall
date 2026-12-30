@@ -266,6 +266,13 @@ private fun DrawerContent(
           onClick = { navigator?.navigateToSuplaOrgExternal() }
         )
       }
+
+      HorizontalDivider(modifier = Modifier.padding(top = Distance.small, bottom = Distance.tiny))
+      DrawerItem(
+        iconRes = R.drawable.ic_menu_settings,
+        labelRes = R.string.suwall_settings,
+        onNavigate = { navigator?.navigateTo(MainRoute.SupWallSettings()) }
+      )
     }
   }
 }

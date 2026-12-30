@@ -51,4 +51,5 @@
   <string name="supwall_saver_from">Od godziny</string>
   <string name="supwall_saver_to">Do godziny</string>
   <string name="supwall_saver_different_times">Ustaw różne godziny rozpoczęcia i zakończenia.</string>
+  <string name="suwall_settings">Ustawienia SuWallPanel</string>
 </resources>

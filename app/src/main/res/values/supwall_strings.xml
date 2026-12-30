@@ -54,4 +54,5 @@
   <string name="supwall_saver_to">To</string>
   <string name="supwall_saver_different_times">Choose different start and end times.</string>
   <string name="supwall_launcher_name" translatable="false">SuWallPanel</string>
+  <string name="suwall_settings">SuWallPanel settings</string>
 </resources>

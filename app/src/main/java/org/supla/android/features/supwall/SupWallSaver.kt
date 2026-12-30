@@ -22,23 +22,10 @@ import org.supla.core.shared.data.model.general.SuplaFunction
 import java.util.Locale
 
 @Composable
-internal fun SupWallSaver(
-  channels: List<SupWallChannel>,
-  content: @Composable (Modifier, () -> Unit) -> Unit
-) {
+private fun rememberSaverSources(channels: List<SupWallChannel>): List<PanelTemperatureSource> {
   val context = LocalContext.current
-  val prefs = remember(context) { PanelScreensaverPreferences(context.applicationContext) }
-  var enabled by remember { mutableStateOf(prefs.enabled) }
-  var minutes by remember { mutableStateOf(prefs.minutes) }
-  var brightness by remember { mutableStateOf(prefs.brightness) }
-  var nightEnabled by remember { mutableStateOf(prefs.nightEnabled) }
-  var nightStart by remember { mutableStateOf(prefs.nightStart) }
-  var nightEnd by remember { mutableStateOf(prefs.nightEnd) }
-  var indoor by remember { mutableStateOf(prefs.indoorSource) }
-  var outdoor by remember { mutableStateOf(prefs.outdoorSource) }
-  var settings by remember { mutableStateOf(false) }
   val entryPoint = remember(context) { supWallChannelEntryPoint(context) }
-  val sources = remember(channels, entryPoint) {
+  return remember(channels, entryPoint) {
     channels.filter {
       it.entity.function == SuplaFunction.THERMOMETER || it.entity.function == SuplaFunction.HUMIDITY_AND_TEMPERATURE
     }.map { channel ->
@@ -52,15 +39,23 @@ internal fun SupWallSaver(
       )
     }
   }
-  val none = PanelTemperatureSource(PanelTemperatureSourceId.NONE, stringResource(R.string.supwall_saver_hide))
-  val weather = PanelTemperatureSource(PanelTemperatureSourceId.WEATHER, stringResource(R.string.supwall_weather))
-  val indoorChoices = listOf(none) + sources
-  val outdoorChoices = listOf(none, weather) + sources
-  val temperatures = resolvePanelTemperatures(indoor, outdoor, sources, SupWallWeatherService.load(context) != null)
-  PanelScreensaverHost(enabled && !settings, minutes, brightness, temperatures,
-    weatherRefreshToken = 0, nightEnabled = nightEnabled, nightStart = nightStart, nightEnd = nightEnd)
+}
 
-  // Observe touches in the dashboard only, without consuming events or modifying MainActivity.
+@Composable
+internal fun SupWallSaver(
+  channels: List<SupWallChannel>,
+  content: @Composable (Modifier) -> Unit
+) {
+  val context = LocalContext.current
+  val revision = rememberPanelPreferenceRevision("wall_panel_screensaver_v1", "supwall_weather_v1")
+  val prefs = remember(context, revision) { PanelScreensaverPreferences(context.applicationContext) }
+  val sources = rememberSaverSources(channels)
+  val temperatures = resolvePanelTemperatures(prefs.indoorSource, prefs.outdoorSource, sources,
+    SupWallWeatherService.load(context) != null)
+  PanelScreensaverHost(prefs.enabled, prefs.minutes, prefs.brightness, temperatures,
+    weatherRefreshToken = revision, nightEnabled = prefs.nightEnabled,
+    nightStart = prefs.nightStart, nightEnd = prefs.nightEnd)
+
   content(Modifier.pointerInput(Unit) {
     awaitPointerEventScope {
       while (true) {
@@ -68,53 +63,62 @@ internal fun SupWallSaver(
         if (event.changes.any { it.pressed }) PanelIdleClock.touch()
       }
     }
-  }) { settings = true }
+  })
+}
 
-  if (settings) {
-    AlertDialog(
-      onDismissRequest = { settings = false },
-      title = { Text(stringResource(R.string.supwall_saver)) },
-      text = {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-          verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.supwall_saver_enable), Modifier.weight(1f))
-            Switch(checked = enabled, onCheckedChange = { enabled = it; prefs.enabled = it })
-          }
-          PanelTemperatureSourcePicker(stringResource(R.string.supwall_saver_indoor), indoor, indoorChoices, enabled) {
-            indoor = it; prefs.indoorSource = it
-          }
-          PanelTemperatureSourcePicker(stringResource(R.string.supwall_saver_outdoor), outdoor, outdoorChoices, enabled) {
-            outdoor = it; prefs.outdoorSource = it
-          }
-          Text(stringResource(R.string.supwall_saver_idle, minutes))
-          Slider(value = minutes.toFloat(), onValueChange = { minutes = it.toInt().coerceIn(1, 30) },
-            onValueChangeFinished = { prefs.minutes = minutes }, valueRange = 1f..30f, steps = 28, enabled = enabled)
-          Text(stringResource(R.string.supwall_saver_brightness, brightness))
-          Slider(value = brightness.toFloat(), onValueChange = { brightness = it.toInt().coerceIn(0, 100) },
-            onValueChangeFinished = { prefs.brightness = brightness }, valueRange = 0f..100f, enabled = enabled)
-          Text(stringResource(R.string.supwall_saver_black), style = MaterialTheme.typography.bodySmall)
-          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.supwall_saver_night), Modifier.weight(1f))
-            Switch(checked = nightEnabled, enabled = enabled,
-              onCheckedChange = { nightEnabled = it; prefs.nightEnabled = it })
-          }
-          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SaverTimeButton(stringResource(R.string.supwall_saver_from), nightStart, enabled && nightEnabled, Modifier.weight(1f)) {
-              nightStart = it; prefs.nightStart = it
-            }
-            SaverTimeButton(stringResource(R.string.supwall_saver_to), nightEnd, enabled && nightEnabled, Modifier.weight(1f)) {
-              nightEnd = it; prefs.nightEnd = it
-            }
-          }
-          if (nightEnabled && nightStart == nightEnd) {
-            Text(stringResource(R.string.supwall_saver_different_times), style = MaterialTheme.typography.bodySmall)
-          }
+@Composable
+internal fun SupWallSaverSettings(channels: List<SupWallChannel>) {
+  val context = LocalContext.current
+  val prefs = remember(context) { PanelScreensaverPreferences(context.applicationContext) }
+  var enabled by remember { mutableStateOf(prefs.enabled) }
+  var minutes by remember { mutableStateOf(prefs.minutes) }
+  var brightness by remember { mutableStateOf(prefs.brightness) }
+  var nightEnabled by remember { mutableStateOf(prefs.nightEnabled) }
+  var nightStart by remember { mutableStateOf(prefs.nightStart) }
+  var nightEnd by remember { mutableStateOf(prefs.nightEnd) }
+  var indoor by remember { mutableStateOf(prefs.indoorSource) }
+  var outdoor by remember { mutableStateOf(prefs.outdoorSource) }
+  val sources = rememberSaverSources(channels)
+  val none = PanelTemperatureSource(PanelTemperatureSourceId.NONE, stringResource(R.string.supwall_saver_hide))
+  val weather = PanelTemperatureSource(PanelTemperatureSourceId.WEATHER, stringResource(R.string.supwall_weather))
+  val indoorChoices = listOf(none) + sources
+  val outdoorChoices = listOf(none, weather) + sources
+    Column(Modifier.fillMaxWidth(),
+      verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.supwall_saver_enable), Modifier.weight(1f))
+        Switch(checked = enabled, onCheckedChange = { enabled = it; prefs.enabled = it })
+      }
+      PanelTemperatureSourcePicker(stringResource(R.string.supwall_saver_indoor), indoor, indoorChoices, enabled) {
+        indoor = it; prefs.indoorSource = it
+      }
+      PanelTemperatureSourcePicker(stringResource(R.string.supwall_saver_outdoor), outdoor, outdoorChoices, enabled) {
+        outdoor = it; prefs.outdoorSource = it
+      }
+      Text(stringResource(R.string.supwall_saver_idle, minutes))
+      Slider(value = minutes.toFloat(), onValueChange = { minutes = it.toInt().coerceIn(1, 30) },
+        onValueChangeFinished = { prefs.minutes = minutes }, valueRange = 1f..30f, steps = 28, enabled = enabled)
+      Text(stringResource(R.string.supwall_saver_brightness, brightness))
+      Slider(value = brightness.toFloat(), onValueChange = { brightness = it.toInt().coerceIn(0, 100) },
+        onValueChangeFinished = { prefs.brightness = brightness }, valueRange = 0f..100f, enabled = enabled)
+      Text(stringResource(R.string.supwall_saver_black), style = MaterialTheme.typography.bodySmall)
+      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.supwall_saver_night), Modifier.weight(1f))
+        Switch(checked = nightEnabled, enabled = enabled,
+          onCheckedChange = { nightEnabled = it; prefs.nightEnabled = it })
+      }
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SaverTimeButton(stringResource(R.string.supwall_saver_from), nightStart, enabled && nightEnabled, Modifier.weight(1f)) {
+          nightStart = it; prefs.nightStart = it
         }
-      },
-      confirmButton = { TextButton(onClick = { settings = false }) { Text(stringResource(R.string.supwall_done)) } }
-    )
-  }
+        SaverTimeButton(stringResource(R.string.supwall_saver_to), nightEnd, enabled && nightEnabled, Modifier.weight(1f)) {
+          nightEnd = it; prefs.nightEnd = it
+        }
+      }
+      if (nightEnabled && nightStart == nightEnd) {
+        Text(stringResource(R.string.supwall_saver_different_times), style = MaterialTheme.typography.bodySmall)
+      }
+    }
 }
 
 @Composable

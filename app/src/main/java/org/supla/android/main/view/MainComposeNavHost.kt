@@ -68,6 +68,7 @@ import org.supla.android.features.profileslist.ProfilesListScreen
 import org.supla.android.features.schedulelist.ScheduleListScreen
 import org.supla.android.features.status.StatusScreen
 import org.supla.android.features.supwall.SupWallOfflineScreen
+import org.supla.android.features.supwall.SuWallPanelSettingsScreen
 import org.supla.android.main.MainComposeNavigator
 import org.supla.android.main.MainRoute
 import org.supla.android.main.scaffold.BackScaffold
@@ -103,6 +104,7 @@ fun MainComposeNavHost(
           entry<MainRoute.Status> { EmptyScreenScaffold { StatusScreen(navigator) } }
           entry<MainRoute.List> { MainListScreen(drawerState, navigator) }
           fadedEntry<MainRoute.SupWallOffline> { SupWallOfflineScreen() }
+          fadedEntry<MainRoute.SupWallSettings> { BackScaffold { SuWallPanelSettingsScreen(it.connected) } }
           fadedEntry<MainRoute.UnlockApp> { EmptyScreenScaffold { LockScreen(it.unlockAction, navigator) } }
           fadedEntry<MainRoute.Unlock> { BackScaffold { LockScreen(it.unlockAction, navigator) } }
           fadedEntry<MainRoute.FirstProfile> { BackScaffold { CreateAccountScreen(it) } }

@@ -47,6 +47,11 @@ sealed interface MainRoute : NavKey {
   }
 
   @Serializable
+  data class SupWallSettings(val connected: Boolean = true) : MainRoute {
+    override val screenTakeoverAllowed: Boolean = false
+  }
+
+  @Serializable
   data object List : MainRoute {
     override val screenTakeoverAllowed: Boolean = true
   }

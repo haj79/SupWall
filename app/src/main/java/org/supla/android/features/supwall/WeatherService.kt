@@ -1,0 +1,90 @@
+package org.supla.android.features.supwall
+
+import android.content.Context
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Open-Meteo forecast; no API key, user account or device location required. */
+internal data class WeatherSnapshot(
+  val city: String,
+  val temperature: Double,
+  val feelsLike: Double,
+  val humidity: Int,
+  val pressure: Double,
+  val precipitation: Double,
+  val wind: Double,
+  val code: Int,
+  val days: List<WeatherDay>,
+  val fetchedAt: Long = System.currentTimeMillis()
+)
+internal data class WeatherLocation(val name: String, val latitude: Double, val longitude: Double)
+
+internal object WeatherService {
+  private const val PREFS = "local_panel_weather_v1"
+  private const val REFRESH_MS = 30L * 60_000L
+  // Keep the existing public user's chosen location; never ship a private location.
+  fun location(context: Context): WeatherLocation? =
+    SupWallWeatherService.load(context)?.let { WeatherLocation(it.name, it.latitude, it.longitude) }
+
+  fun setLocation(context: Context, location: WeatherLocation) {
+    SupWallWeatherService.save(context, WeatherPlace(location.name, location.latitude, location.longitude))
+  }
+
+  fun mode(context: Context): Int =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("mode", 2).coerceIn(0, 2)
+
+  fun setMode(context: Context, mode: Int) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+      .putInt("mode", mode.coerceIn(0, 2)).apply()
+  }
+
+  fun visible(context: Context): Boolean =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("visible", true)
+
+  fun setVisible(context: Context, visible: Boolean) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+      .putBoolean("visible", visible).apply()
+  }
+
+  // Size is independent of the three-day forecast so shrinking never hides the forecast.
+  fun widthPercent(context: Context): Int =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("width_percent", 100).coerceIn(55, 100)
+
+  fun setWidthPercent(context: Context, percent: Int) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+      .putInt("width_percent", percent.coerceIn(55, 100)).apply()
+  }
+
+  fun showForecast(context: Context): Boolean =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("forecast", mode(context) == 2)
+
+  fun setShowForecast(context: Context, enabled: Boolean) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("forecast", enabled).apply()
+  }
+
+  fun position(context: Context): Int =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("position", 0).coerceIn(0, 2)
+
+  fun setPosition(context: Context, position: Int) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("position", position.coerceIn(0, 2)).apply()
+  }
+
+  fun isFresh(snapshot: WeatherSnapshot?): Boolean =
+    snapshot != null && System.currentTimeMillis() - snapshot.fetchedAt in 0 until REFRESH_MS
+
+  suspend fun resolveLocation(query: String): WeatherLocation {
+    val result = SupWallWeatherService.search(query).firstOrNull()
+      ?: error("Nie znaleziono miejscowości.")
+    return WeatherLocation(result.name, result.latitude, result.longitude)
+  }
+
+  suspend fun fetch(location: WeatherLocation): WeatherSnapshot {
+    val value = SupWallWeatherService.fetch(WeatherPlace(location.name, location.latitude, location.longitude))
+    return WeatherSnapshot(location.name, value.temperature, value.feelsLike, value.humidity,
+      value.pressure, value.rain, value.wind, value.code, value.days)
+  }
+}
