@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="navbar_supwall" translatable="false">SuWallPanel</string>
+  <string name="navbar_supwall" translatable="false">SupWall Panel</string>
   <string name="supwall_tagline" translatable="false">Supla · Zigbee · Matter · Mqtt</string>
   <string name="supwall_no_modules">No modules configured</string>
   <string name="supwall_edit">Edit dashboard</string>
@@ -53,6 +53,6 @@
   <string name="supwall_saver_from">From</string>
   <string name="supwall_saver_to">To</string>
   <string name="supwall_saver_different_times">Choose different start and end times.</string>
-  <string name="supwall_launcher_name" translatable="false">SuWallPanel</string>
-  <string name="suwall_settings">SuWallPanel settings</string>
+  <string name="supwall_launcher_name" translatable="false">SupWall Panel</string>
+  <string name="suwall_settings">SupWall Panel settings</string>
 </resources>

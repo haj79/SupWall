@@ -235,9 +235,9 @@ private fun PanelScreensaver(temperatures: PanelTemperatureDisplay, weatherRefre
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
       ) {
-        Image(painterResource(R.drawable.logo), contentDescription = "SuWallPanel",
+        Image(painterResource(R.drawable.logo), contentDescription = "SupWall Panel",
           modifier = Modifier.size((unit * 8.5f).dp))
-        Text("SuWallPanel", fontSize = (unit * 6.8f).sp, fontWeight = FontWeight.Bold, color = green)
+        Text("SupWall Panel", fontSize = (unit * 6.8f).sp, fontWeight = FontWeight.Bold, color = green)
       }
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy((unit * 1.5f).dp)) {
