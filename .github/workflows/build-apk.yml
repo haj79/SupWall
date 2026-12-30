@@ -1,0 +1,38 @@
+name: Build debug APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
+
+      - name: Prepare internaltest configuration
+        run: |
+          cp app/src/internaltest/drone.google-services.json app/src/internaltest/google-services.json
+          chmod +x gradlew
+
+      - name: Build debug APK (internaltest build type)
+        run: ./gradlew :app:assembleInternaltest --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: supwall-debug-apk
+          path: app/build/outputs/apk/internaltest/*.apk
+          if-no-files-found: error
