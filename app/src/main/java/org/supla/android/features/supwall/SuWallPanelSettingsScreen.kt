@@ -28,6 +28,7 @@ internal fun SuWallPanelSettingsScreen(connected: Boolean) {
   ManageTopBar(state = TopBarState(title = localizedString(R.string.suwall_settings)))
   val context = LocalContext.current
   val channels = rememberSupWallChannels(connected)
+  val mqtt = rememberPanelMqtt()
   var verticalTabs by remember { mutableStateOf(PanelNavigationPrefs.isVertical(context)) }
   var sidebarWidth by remember { mutableStateOf(PanelNavigationPrefs.sidebarWidth(context)) }
   Column(
@@ -55,6 +56,11 @@ internal fun SuWallPanelSettingsScreen(connected: Boolean) {
     }
     CollapsibleSection(title = "Pokazuj Na Stronie Głównej") {
       WeatherSettingsContent(onSettingsChanged = {})
+    }
+    CollapsibleSection(title = "MQTT") {
+      SuplaMqttConfigContent(mqtt)
+      HorizontalDivider(Modifier.padding(vertical = 12.dp))
+      SuplaMqttDisplayContent(mqtt)
     }
   }
 }

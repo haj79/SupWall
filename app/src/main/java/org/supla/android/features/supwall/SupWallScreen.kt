@@ -58,6 +58,10 @@ fun SupWallScreen(connected: Boolean = true) {
 private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
   val context = LocalContext.current
   val navigator = LocalNavigator.current
+  val mqtt = rememberPanelMqtt()
+  val mqttState by mqtt.state.collectAsState()
+  val externalTemp = mqttState.displayValues[EXTERNAL_THERMOMETER_WATCH_NAME]?.takeIf { mqttState.connected }
+  val externalHumidity = mqttState.displayValues[EXTERNAL_HUMIDITY_WATCH_NAME]?.takeIf { mqttState.connected }
   val revision = rememberPanelPreferenceRevision("local_panel_nav_layout_v1", "local_panel_weather_v1", "supwall_weather_v1")
   val verticalTabs = remember(revision) { PanelNavigationPrefs.isVertical(context) }
   val sidebarWidth = remember(revision) { PanelNavigationPrefs.sidebarWidth(context) }
@@ -119,7 +123,8 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
               weatherRefreshToken = revision,
               editMode = editing,
               indoorTemperature = null, indoorHumidity = null,
-              outdoorTemperature = null, outdoorHumidity = null
+              outdoorTemperature = externalTemp?.let { "${formatMqttNumber(it)}°C" },
+              outdoorHumidity = externalHumidity?.let { "${formatMqttNumber(it)}%" }
             )
           }
         }

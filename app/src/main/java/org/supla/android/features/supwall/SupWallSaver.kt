@@ -25,7 +25,9 @@ import java.util.Locale
 private fun rememberSaverSources(channels: List<SupWallChannel>): List<PanelTemperatureSource> {
   val context = LocalContext.current
   val entryPoint = remember(context) { supWallChannelEntryPoint(context) }
-  return remember(channels, entryPoint) {
+  val mqtt = rememberPanelMqtt()
+  val mqttState by mqtt.state.collectAsState()
+  return remember(channels, entryPoint, mqttState) {
     channels.filter {
       it.entity.function == SuplaFunction.THERMOMETER || it.entity.function == SuplaFunction.HUMIDITY_AND_TEMPERATURE
     }.map { channel ->
@@ -37,7 +39,13 @@ private fun rememberSaverSources(channels: List<SupWallChannel>): List<PanelTemp
         listOf("SUPLA", channel.location, channel.name).filter { it.isNotBlank() }.joinToString(" · "),
         panelTemperatureText(value)
       )
-    }
+    } + if (mqttState.displayWatches.any { it.name == EXTERNAL_THERMOMETER_WATCH_NAME }) {
+      listOf(PanelTemperatureSource(
+        PanelTemperatureSourceId.MQTT, "Termometr MQTT",
+        mqttState.displayValues[EXTERNAL_THERMOMETER_WATCH_NAME]?.takeIf { mqttState.connected }
+          ?.let { panelTemperatureText(formatMqttNumber(it)) }
+      ))
+    } else emptyList()
   }
 }
 

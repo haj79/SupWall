@@ -28,7 +28,7 @@ android {
     applicationId = "org.supwall.android"
     minSdk = libs.versions.minSdk.get().toInt()
     targetSdk = libs.versions.targetSdk.get().toInt()
-    versionCode = 350
+    versionCode = 351
     versionName = "26.12"
 
     ndk {
@@ -136,6 +136,15 @@ android {
     jniLibs {
       useLegacyPackaging = false
     }
+    // Duplicate Vert.x/Netty metadata, matching the SUPLA(t) module.
+    resources {
+      excludes += setOf(
+        "META-INF/INDEX.LIST", "META-INF/DEPENDENCIES",
+        "META-INF/io.netty.versions.properties", "META-INF/LICENSE",
+        "META-INF/LICENSE.txt", "META-INF/NOTICE", "META-INF/NOTICE.txt",
+        "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA"
+      )
+    }
   }
 }
 
@@ -147,6 +156,10 @@ kotlin {
 
 dependencies {
   implementation(project(":shared-core"))
+
+  // Existing SUPLA(t) MQTT transport.
+  implementation("io.vertx:vertx-core:4.5.9")
+  implementation("io.vertx:vertx-mqtt:4.5.9")
 
   implementation(libs.androidChart)
   implementation(libs.googleMaterial)
