@@ -99,7 +99,7 @@ fun StandardTopBar(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
           Text(
             text = stringResource(R.string.navbar_supwall),
-            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp, lineHeight = 29.sp),
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 29.sp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = Color.White
