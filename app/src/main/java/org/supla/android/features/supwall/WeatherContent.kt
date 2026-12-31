@@ -105,7 +105,7 @@ internal fun WeatherContent(
       verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)
     ) {
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(location?.name ?: "Pogoda", fontSize = 15.sp,
+        Text("Pogoda", fontSize = 15.sp,
           color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text("↻", modifier = Modifier.clickable(enabled = !loading) { reload++ }.padding(5.dp),
           color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
