@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -17,6 +18,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,12 +28,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun SupLanSettings() {
   val context = LocalContext.current
   LaunchedEffect(context) { SupLanDiscovery.initialize(context) }
   val state by SupLanDiscovery.state.collectAsState()
+  val scope = rememberCoroutineScope()
+  var checking by remember { mutableStateOf(false) }
+  var serverCheck by remember { mutableStateOf<String?>(null) }
   val registration = remember(context, state.enabled) {
     if (state.enabled) SupLanExistingRegistration.inspect(context) else null
   }
@@ -70,6 +79,22 @@ internal fun SupLanSettings() {
           }
           Text(message, style = MaterialTheme.typography.bodySmall)
         }
+        OutlinedButton(enabled = !checking, onClick = {
+          checking = true
+          scope.launch {
+            try {
+              val version = SupLanServerCheck.activeProfile(context)
+              serverCheck = if (version == null) "Brak aktywnego profilu SUPLA"
+              else "Protokół serwera: ${version.maximum} • " +
+                if (version.supportsSupLan) "obsługuje 30" else "brak obsługi 30"
+            } catch (e: CancellationException) {
+              throw e
+            } catch (_: Exception) {
+              serverCheck = "Nie udało się sprawdzić serwera przez TLS"
+            } finally { checking = false }
+          }
+        }) { Text(if (checking) "Sprawdzanie…" else "Sprawdź serwer SUPLA") }
+        serverCheck?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Text("Diagnostyka wykrywania; bez autoryzacji i odczytu kanałów.",
           color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
       }
