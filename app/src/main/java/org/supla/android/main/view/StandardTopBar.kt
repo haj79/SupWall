@@ -43,10 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.supla.android.R
 import org.supla.android.core.shared.invoke
@@ -85,22 +87,27 @@ fun StandardTopBar(
   }
 
   CenterAlignedTopAppBar(
-    expandedHeight = dimensionResource(R.dimen.top_bar_height),
+    expandedHeight = if (supWallBrand) {
+      // Keep the compact 44 dp header at default text scale; allow room if accessibility font scaling is enabled.
+      44.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    } else dimensionResource(R.dimen.top_bar_height),
     navigationIcon = {
       NavigatorIcon()
     },
     title = {
       if (supWallBrand) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-          HeadlineSmall(
+          Text(
             text = stringResource(R.string.navbar_supwall),
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp, lineHeight = 29.sp),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             color = Color.White
           )
           Text(
             text = stringResource(R.string.supwall_tagline),
             color = Color.White,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 11.sp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
           )

@@ -98,7 +98,7 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
   }
   Column(modifier.background(MaterialTheme.colorScheme.background)) {
     Row(
-      modifier = Modifier.fillMaxWidth().background(PanelFormActionGreen),
+      modifier = Modifier.fillMaxWidth().height(40.dp).background(PanelFormActionGreen),
       horizontalArrangement = Arrangement.End,
       verticalAlignment = Alignment.CenterVertically
     ) {
