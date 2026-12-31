@@ -29,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.runtime.LaunchedEffect
@@ -68,12 +67,30 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-private const val POSITIONS = "local_panel_touch_tiles_v1"
+internal const val DASHBOARD_TILE_PREFS = "local_panel_touch_tiles_v1"
+private const val POSITIONS = DASHBOARD_TILE_PREFS
+
+internal object DashboardTilePrefs {
+  fun alarmsVisible(context: Context): Boolean =
+    context.getSharedPreferences(POSITIONS, Context.MODE_PRIVATE).getBoolean("show_alarms", true)
+
+  fun setAlarmsVisible(context: Context, visible: Boolean) {
+    context.getSharedPreferences(POSITIONS, Context.MODE_PRIVATE).edit().putBoolean("show_alarms", visible).apply()
+  }
+}
+
+// The weather card and its draggable bounds use exactly the same geometry.
+internal const val WEATHER_WIDE_WIDTH = 480f
+internal const val WEATHER_FORECAST_EXTRA = 96f
+internal fun weatherWide(width: Float, fontScale: Float): Boolean = width >= WEATHER_WIDE_WIDTH * fontScale
+internal fun weatherTileHeight(width: Float, forecast: Boolean, fontScale: Float): Float =
+  ((if (weatherWide(width, fontScale)) 128f else 208f) +
+    if (forecast) WEATHER_FORECAST_EXTRA else 0f) * fontScale
 
 private data class TileRect(val x: Float, val y: Float, val width: Float, val height: Float)
 
 private fun overlaps(a: TileRect, b: TileRect): Boolean {
-  val gap = 6f
+  val gap = 4f
   return a.x < b.x + b.width + gap && a.x + a.width + gap > b.x &&
     a.y < b.y + b.height + gap && a.y + a.height + gap > b.y
 }
@@ -94,7 +111,9 @@ private fun saveRect(context: Context, id: String, value: TileRect) {
     .putFloat("${id}_y", value.y)
     .putFloat("${id}_w", value.width)
     .putFloat("${id}_h", value.height)
-    .apply()
+    .apply {
+      if (id == "weather") putBoolean("weather_geometry_v2", true)
+    }.apply()
 }
 
 /**
@@ -112,15 +131,20 @@ private fun MovableTile(
   editing: Boolean,
   onRectChanged: (TileRect) -> Unit,
   onRectSaved: () -> Unit,
+  minHeightForWidth: ((Float) -> Float)? = null,
   content: @Composable (Boolean) -> Unit
 ) {
   val density = LocalDensity.current
   val currentRect = rememberUpdatedState(rect)
+  val latestMinHeight = rememberUpdatedState(minHeightForWidth)
+  val latestUpdate = rememberUpdatedState(onRectChanged)
+  val latestSave = rememberUpdatedState(onRectSaved)
   val maxWidth = boundWidth.value.coerceAtLeast(0f)
   val maxHeight = boundHeight.value
   fun constrain(next: TileRect): TileRect {
     val w = next.width.coerceIn(minWidth.value.coerceAtMost(maxWidth), maxWidth)
-    val h = next.height.coerceIn(minHeight.value.coerceAtMost(maxHeight), maxHeight)
+    val requiredHeight = latestMinHeight.value?.invoke(w) ?: minHeight.value
+    val h = next.height.coerceIn(requiredHeight.coerceAtMost(maxHeight), maxHeight)
     return TileRect(
       next.x.coerceIn(0f, (maxWidth - w).coerceAtLeast(0f)),
       next.y.coerceIn(0f, (maxHeight - h).coerceAtLeast(0f)),
@@ -134,11 +158,11 @@ private fun MovableTile(
       .border(1.dp, Color(0xFF23A34C), RoundedCornerShape(12.dp))
       .pointerInput(id, maxWidth, maxHeight) {
         detectDragGestures(
-          onDragEnd = onRectSaved,
-          onDragCancel = onRectSaved,
+          onDragEnd = { latestSave.value() },
+          onDragCancel = { latestSave.value() },
           onDrag = { change, delta ->
             change.consume()
-            onRectChanged(constrain(currentRect.value.copy(
+            latestUpdate.value(constrain(currentRect.value.copy(
               x = currentRect.value.x + with(density) { delta.x.toDp().value },
               y = currentRect.value.y + with(density) { delta.y.toDp().value }
             )))
@@ -158,10 +182,10 @@ private fun MovableTile(
           modifier = Modifier.align(corner).size(24.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(Color(0xFF138D42))
-            .pointerInput(id, corner) {
+            .pointerInput(id, corner, maxWidth, maxHeight) {
               detectDragGestures(
-                onDragEnd = onRectSaved,
-                onDragCancel = onRectSaved,
+                onDragEnd = { latestSave.value() },
+                onDragCancel = { latestSave.value() },
                 onDrag = { change, delta ->
                   change.consume()
                   val dx = with(density) { delta.x.toDp().value }
@@ -173,7 +197,7 @@ private fun MovableTile(
                     currentRect.value.height + (if (top) -dy else dy)
                   )
                   if (next.width >= minWidth.value && next.height >= minHeight.value) {
-                    onRectChanged(constrain(next))
+                    latestUpdate.value(constrain(next))
                   }
                 }
               )
@@ -188,6 +212,7 @@ private fun MovableTile(
 @Composable
 internal fun TouchDashboard(
   showWeather: Boolean,
+  showAlarms: Boolean,
   availableHeight: Dp,
   weatherRefreshToken: Int,
   editMode: Boolean,
@@ -204,40 +229,17 @@ internal fun TouchDashboard(
   val context = LocalContext.current
   val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
   val widgetPrefs = remember(context) { context.getSharedPreferences(POSITIONS, Context.MODE_PRIVATE) }
-  // Hardware IN/OUT stays in Pro; the alarm summary is a real Lite widget.
-  val allowed = listOf("weather", "alarms")
-  var shown by remember {
-    mutableStateOf(allowed.filter { widgetPrefs.getBoolean("show_$it", true) }.toSet())
-  }
-  // New alarm tiles must not cover an existing, resized weather tile.
-  val initialAlarmSpace = if ("alarms" in shown && showWeather && "weather" in shown &&
-    !widgetPrefs.contains("alarms_x")) {
-    widgetPrefs.getFloat("weather_y", 0f) +
-      widgetPrefs.getFloat("weather_h", if (portrait) 200f else 300f) + 128f
-  } else 200f
-  val canvasHeight = availableHeight.coerceAtLeast(initialAlarmSpace.dp)
-  fun setShown(id: String, enabled: Boolean) {
-    shown = if (enabled) shown + id else shown - id
-    widgetPrefs.edit().putBoolean("show_$id", enabled).apply()
-  }
+  var forecastShown by remember { mutableStateOf(WeatherService.showForecast(context)) }
+  val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+  // Reserve only enough vertical space for the actual cards, not the old
+  // invisible forecast area. On short screens the dashboard can scroll.
+  val canvasHeight = availableHeight.coerceAtLeast(
+    ((if (showWeather) weatherTileHeight(0f, forecastShown, fontScale) else 0f) +
+      (if (showAlarms) 124f else 0f)).coerceAtLeast(200f).dp)
+  fun requiredHeight(id: String, width: Float): Float =
+    if (id == "weather") weatherTileHeight(width, forecastShown, fontScale) else 105f
 
   Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-    if (editMode) {
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        allowed.forEach { id ->
-          val name = when(id) {
-            "weather" -> "Pogoda"
-            "alarms" -> "Alarmy"
-            "relay_1" -> "OUT1"
-            else -> "OUT2"
-          }
-          Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-            Checkbox(checked = id in shown, onCheckedChange = { setShown(id, it) })
-            Text(name, style = MaterialTheme.typography.labelSmall)
-          }
-        }
-      }
-    }
     val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = .23f)
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(canvasHeight)
       .drawBehind {
@@ -257,23 +259,29 @@ internal fun TouchDashboard(
       }) {
       val maxW = maxWidth
       val space = maxW.value
-      val weatherWidth = space.coerceAtMost(600f)
       val defaults = linkedMapOf(
-        "weather" to TileRect(0f, 0f, weatherWidth, if (portrait) 200f else 300f),
+        "weather" to TileRect(0f, 0f, space, requiredHeight("weather", space)),
         "alarms" to TileRect(0f, 0f, space.coerceAtMost(300f), 120f)
       )
-      val active = shown.filter { it != "weather" || showWeather }.toSet()
+      val active = buildSet {
+        if (showWeather) add("weather")
+        if (showAlarms) add("alarms")
+      }
       // Keep user-defined coordinates across theme changes and composition restarts.
       // Only clamp to real canvas bounds; never auto-rearrange or persist a new
       // position when the UI is recreated (e.g. dark/light mode switch).
-      val positions = remember(context, space, canvasHeight.value, portrait) {
+      val positions = remember(context, space, canvasHeight.value, portrait, fontScale) {
         mutableStateMapOf<String, TileRect>().apply {
           defaults.forEach { (key, default) ->
             val saved = readRect(context, key, default)
             val minW = if (key == "weather") 245f else if (key == "alarms") 145f else 135f
-            val minH = if (key == "weather") 170f else if (key == "alarms") 105f else 110f
             val w = saved.width.coerceIn(minW.coerceAtMost(space), space)
-            val h = saved.height.coerceIn(minH.coerceAtMost(canvasHeight.value), canvasHeight.value)
+            val minH = requiredHeight(key, w)
+            // Migrate old saved heights once: they included an invisible
+            // forecast area even when the forecast was collapsed.
+            val preferredHeight = if (key == "weather" && !widgetPrefs.getBoolean("weather_geometry_v2", false))
+              minH else saved.height
+            val h = preferredHeight.coerceIn(minH.coerceAtMost(canvasHeight.value), canvasHeight.value)
             val clamped = TileRect(
               saved.x.coerceIn(0f, (space - w).coerceAtLeast(0f)),
               saved.y.coerceIn(0f, (canvasHeight.value - h).coerceAtLeast(0f)),
@@ -281,28 +289,24 @@ internal fun TouchDashboard(
             )
             val weather = get("weather")
             val result = if (key == "alarms" && !widgetPrefs.contains("alarms_x") &&
-              weather != null && showWeather && "weather" in shown) {
-              val right = weather.x + weather.width + 8f
+              weather != null && showWeather) {
+              val right = weather.x + weather.width + 4f
               if (right + w <= space) clamped.copy(x = right, y = weather.y.coerceAtMost(canvasHeight.value - h))
-              else clamped.copy(y = (weather.y + weather.height + 8f).coerceAtMost(canvasHeight.value - h))
+              else clamped.copy(y = (weather.y + weather.height + 4f).coerceAtMost(canvasHeight.value - h))
             } else clamped
             put(key, result)
           }
         }
       }
-      // Re-enabling a previously hidden tile may require a temporary free
-      // location. Do not run this on initial composition / theme recreation,
-      // and do not overwrite the user's saved arrangement.
-      var previousActive by remember { mutableStateOf(active) }
-      LaunchedEffect(active) {
-        val newlyShown = active - previousActive
-        previousActive = active
-        newlyShown.forEach { id ->
+      // Re-enabling or rotating may cause a collision after bounds are
+      // clamped. Keep weather in place; only relocate the alarm if necessary.
+      LaunchedEffect(active, space, canvasHeight.value) {
+        listOf("alarms").filter { it in active }.forEach { id ->
           val current = positions[id] ?: return@forEach
           if (positions.any { (other, area) ->
               other != id && other in active && overlaps(area, current)
             }) {
-            val step = 8f
+            val step = 4f
             val columns = ((space - current.width).coerceAtLeast(0f) / step).toInt() + 1
             val rows = ((canvasHeight.value - current.height).coerceAtLeast(0f) / step).toInt() + 1
             var found = false
@@ -323,9 +327,11 @@ internal fun TouchDashboard(
         }
       }
       fun update(id: String, next: TileRect) {
-        fun isFree(rect: TileRect) = positions.none { (other, rectangle) ->
-          other != id && other in active && overlaps(rectangle, rect)
-        }
+        fun isFree(rect: TileRect) = rect.x >= 0f && rect.y >= 0f &&
+          rect.x + rect.width <= space && rect.y + rect.height <= canvasHeight.value &&
+          positions.none { (other, rectangle) ->
+            other != id && other in active && overlaps(rectangle, rect)
+          }
         if (isFree(next)) {
           positions[id] = next
         } else {
@@ -339,11 +345,11 @@ internal fun TouchDashboard(
       }
       fun saveAligned(id: String) {
         val current = positions.getValue(id)
-        fun snap(value: Float) = kotlin.math.round(value / 8f) * 8f
+        fun snap(value: Float) = kotlin.math.round(value / 4f) * 4f
+        val width = snap(current.width).coerceAtLeast(if (id == "weather") 245f else 145f)
         val candidate = current.copy(
-          x = snap(current.x), y = snap(current.y),
-          width = snap(current.width).coerceAtLeast(if (id == "weather") 245f else if (id == "alarms") 145f else 135f),
-          height = snap(current.height).coerceAtLeast(if (id == "weather") 170f else if (id == "alarms") 105f else 110f)
+          x = snap(current.x), y = snap(current.y), width = width,
+          height = snap(current.height).coerceAtLeast(requiredHeight(id, width))
         )
         val fits = candidate.x >= 0f && candidate.y >= 0f &&
           candidate.x + candidate.width <= space &&
@@ -354,7 +360,7 @@ internal fun TouchDashboard(
         if (fits) positions[id] = candidate
         saveRect(context, id, positions.getValue(id))
       }
-      if ("alarms" in shown) {
+      if (showAlarms) {
         MovableTile("alarms", positions.getValue("alarms"), maxW, canvasHeight, 145.dp, 105.dp, editMode,
           onRectChanged = { update("alarms", it) }, onRectSaved = { saveAligned("alarms") }
         ) {
@@ -362,13 +368,31 @@ internal fun TouchDashboard(
             if (editMode) null else onOpenAlarms)
         }
       }
-      if (showWeather && "weather" in shown) {
-        MovableTile("weather", positions.getValue("weather"), maxW, canvasHeight, 245.dp, 170.dp, editMode,
+      if (showWeather) {
+        MovableTile("weather", positions.getValue("weather"), maxW, canvasHeight, 245.dp, 105.dp, editMode,
           onRectChanged = { update("weather", it) },
-          onRectSaved = { saveAligned("weather") }
-        ) { compact ->
-          WeatherContent(weatherRefreshToken, compact, indoorTemperature, indoorHumidity,
-            outdoorTemperature, outdoorHumidity)
+          onRectSaved = { saveAligned("weather") },
+          minHeightForWidth = { requiredHeight("weather", it) }
+        ) {
+          WeatherContent(weatherRefreshToken, forecastShown, indoorTemperature, indoorHumidity,
+            outdoorTemperature, outdoorHumidity,
+            onToggleForecast = {
+              val current = positions.getValue("weather")
+              val nextShown = !forecastShown
+              val extra = WEATHER_FORECAST_EXTRA * fontScale
+              val newHeight = if (nextShown) current.height + extra else
+                (current.height - extra).coerceAtLeast(weatherTileHeight(current.width, false, fontScale))
+              val next = current.copy(height = newHeight)
+              val fits = !nextShown || (next.y + next.height <= canvasHeight.value &&
+                positions.none { (id, rect) -> id != "weather" && id in active && overlaps(next, rect) })
+              if (fits) {
+                forecastShown = nextShown
+                positions["weather"] = next
+                saveRect(context, "weather", next)
+                WeatherService.setShowForecast(context, nextShown)
+              }
+              fits
+            })
         }
       }
     }

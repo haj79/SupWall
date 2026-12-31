@@ -3,15 +3,12 @@ package org.supla.android.features.supwall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -36,6 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,12 +48,13 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun WeatherContent(
   refreshToken: Int,
-  compact: Boolean,
+  forecastShown: Boolean,
   indoorTemperature: String?,
   indoorHumidity: String?,
   outdoorTemperature: String?,
   outdoorHumidity: String?,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  onToggleForecast: () -> Boolean
 ) {
   val context = LocalContext.current
   val location = remember(refreshToken) { WeatherService.location(context) }
@@ -61,13 +62,8 @@ internal fun WeatherContent(
   var loading by remember { mutableStateOf(true) }
   var status by remember { mutableStateOf<String?>(null) }
   var reload by remember { mutableStateOf(0) }
-  var forecastShown by remember { mutableStateOf(WeatherService.showForecast(context)) }
-  val weatherMotion = rememberInfiniteTransition(label = "weather-motion")
-  val animatedWeatherAlpha by weatherMotion.animateFloat(
-    initialValue = 0.72f, targetValue = 1f,
-    animationSpec = infiniteRepeatable(animation = tween(2600), repeatMode = RepeatMode.Reverse),
-    label = "weather-symbol-alpha"
-  )
+  var forecastDialog by remember { mutableStateOf(false) }
+  val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
 
   LaunchedEffect(location, reload) {
     weather = null
@@ -94,115 +90,154 @@ internal fun WeatherContent(
     }
   }
 
+  val data = weather
+  val sensors = buildList {
+    if (indoorTemperature != null || indoorHumidity != null) {
+      add(WeatherField("Salon", indoorTemperature ?: "—", "💧 ${indoorHumidity ?: "—"}"))
+    }
+    add(WeatherField("Na zewnątrz", outdoorTemperature ?: "—", "💧 ${outdoorHumidity ?: "—"}"))
+    add(WeatherField("Open-Meteo", data?.let { "${it.temperature.toInt()}°C" } ?: "—",
+      "💧 " + (data?.let { "${it.humidity}%" } ?: "—")))
+  }
+  val metrics = listOf(
+    WeatherField("Ciśnienie", data?.pressure?.toInt()?.toString() ?: "—", "hPa"),
+    WeatherField("Opady", data?.let { "%.1f".format(Locale("pl", "PL"), it.precipitation) } ?: "—", "mm"),
+    WeatherField("Wiatr", data?.wind?.toInt()?.toString() ?: "—", "km/h")
+  )
   Card(
-    modifier = modifier.fillMaxWidth(),
+    modifier = modifier.fillMaxSize(),
     colors = panelTileColors(MaterialTheme.colorScheme.surface),
     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
   ) {
-    Column(
-      modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-        .padding(if (compact) 7.dp else 12.dp),
-      verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)
-    ) {
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("Pogoda", fontSize = 15.sp,
-          color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("↻", modifier = Modifier.clickable(enabled = !loading) { reload++ }.padding(5.dp),
-          color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
-      }
-      val data = weather
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (indoorTemperature != null || indoorHumidity != null) {
-          WeatherSource("Salon", "Czujnik tabletu", indoorTemperature, indoorHumidity, compact, Modifier.weight(1f))
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+      val wide = weatherWide(maxWidth.value, fontScale)
+      Column(
+        modifier = Modifier.fillMaxSize().padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth().height((27f * fontScale).dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          val title = when {
+            location == null -> "Pogoda • ustaw miejscowość"
+            data == null && loading -> "Pogoda • pobieranie…"
+            data == null -> "Pogoda • brak danych"
+            status != null -> "Pogoda • ostatni odczyt"
+            else -> "Pogoda"
+          }
+          Text(title, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+          Text(
+            if (forecastShown) "Prognoza ▾" else "Prognoza ▸",
+            modifier = Modifier.clickable(enabled = data != null) {
+              // Expanding inline reserves the real new tile bounds.
+              // If a neighbouring card blocks that area, use a detail dialog.
+              if (!onToggleForecast()) forecastDialog = true
+            }.padding(vertical = 3.dp),
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+          )
+          Text("↻", modifier = Modifier.clickable(enabled = !loading) { reload++ }.padding(horizontal = 4.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 20.sp)
         }
-        WeatherSource("Na zewnątrz", "Czujnik MQTT", outdoorTemperature, outdoorHumidity, compact, Modifier.weight(1f))
-        WeatherSource("Open-Meteo", "Pogoda online",
-          data?.let { "${it.temperature.toInt()}°C" },
-          data?.let { "${it.humidity}%" }, compact, Modifier.weight(1f))
+        if (wide) {
+          WeatherFieldRow(sensors + metrics, fontScale)
+        } else {
+          // A narrow tablet or manually narrowed tile retains every value.
+          // Only the arrangement changes to two rows; nothing is clipped.
+          WeatherFieldRow(sensors, fontScale)
+          WeatherFieldRow(metrics, fontScale)
+        }
+        if (forecastShown && data != null) {
+          WeatherForecastContent(data, fontScale)
+        }
       }
-      if (data == null) {
-        Text(if (loading) "Pobieranie pogody…" else status ?: "Brak danych",
-          style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      } else {
-        if (!compact) {
-          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(weatherSymbol(data.code), modifier = Modifier.alpha(animatedWeatherAlpha), fontSize = 30.sp)
-            Text("${weatherDescription(data.code)} • Odczuwalna ${data.feelsLike.toInt()}°C",
-              style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+  }
+  if (forecastDialog && data != null) {
+    PanelFormAlertDialog(
+      onDismissRequest = { forecastDialog = false },
+      title = { Text("Prognoza 3 dni") },
+      text = { WeatherForecastContent(data, fontScale) },
+      confirmButton = {
+        Button(colors = panelFormActionColors(), onClick = { forecastDialog = false }) {
+          Text("Zamknij")
+        }
+      }
+    )
+  }
+}
+
+private data class WeatherField(val label: String, val value: String, val detail: String)
+
+/** Identical slots for all five fields: labels, readings and units/humidity share their baselines. */
+@Composable
+private fun WeatherFieldRow(fields: List<WeatherField>, fontScale: Float) {
+  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    fields.forEach { field ->
+      BoxWithConstraints(
+        Modifier.weight(1f).height((78f * fontScale).dp)
+          .background(if (MaterialTheme.colorScheme.background.luminance() < 0.5f)
+            Color(0xFF20252B) else MaterialTheme.colorScheme.surfaceVariant)
+          .padding(horizontal = 2.dp)
+      ) {
+        val valueSize = if (maxWidth.value < 92f * fontScale) 20.sp else 24.sp
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.Center) {
+          Box(Modifier.fillMaxWidth().height((20f * fontScale).dp), contentAlignment = Alignment.Center) {
+            Text(field.label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+              color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+          }
+          Box(Modifier.fillMaxWidth().height((32f * fontScale).dp), contentAlignment = Alignment.Center) {
+            Text(field.value, fontSize = valueSize, fontWeight = FontWeight.Bold,
+              color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+          }
+          Box(Modifier.fillMaxWidth().height((21f * fontScale).dp), contentAlignment = Alignment.Center) {
+            Text(field.detail, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-          WeatherMetric("Ciśnienie", "${data.pressure.toInt()} hPa", compact, Modifier.weight(1f))
-          WeatherMetric("Opady", "%.1f mm".format(Locale("pl", "PL"), data.precipitation), compact, Modifier.weight(1f))
-          WeatherMetric("Wiatr", "${data.wind.toInt()} km/h", compact, Modifier.weight(1f))
-        }
-        Text(
-          if (forecastShown) "▾ Prognoza 3 dni" else "▸ Prognoza 3 dni",
-          modifier = Modifier.clickable {
-            forecastShown = !forecastShown
-            WeatherService.setShowForecast(context, forecastShown)
-          },
-          color = MaterialTheme.colorScheme.primary,
-          style = MaterialTheme.typography.bodySmall,
-          fontWeight = FontWeight.Bold
-        )
-        if (forecastShown) {
-          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            data.days.forEach { day ->
-              val label = runCatching {
-                val date = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(day.date)
-                SimpleDateFormat("EEE dd.MM", Locale("pl", "PL")).format(date!!)
-              }.getOrDefault(day.date)
-              Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label, fontSize = if (compact) 13.sp else 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                Text(weatherSymbol(day.code), fontSize = if (compact) 20.sp else 27.sp)
-                Text("${day.max.toInt()}°/${day.min.toInt()}°", fontSize = if (compact) 14.sp else 17.sp,
-                  color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-              }
-            }
-          }
-        }
-        if (status != null) Text("${status} — wyświetlam ostatni odczyt",
-          style = MaterialTheme.typography.bodySmall, color = Color(0xFFB71C1C))
       }
     }
   }
 }
 
 @Composable
-private fun WeatherSource(
-  title: String, source: String, temperature: String?, humidity: String?,
-  compact: Boolean, modifier: Modifier = Modifier
-) {
-  Column(
-    modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant)
-      .padding(if (compact) 5.dp else 9.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(2.dp)
-  ) {
-    Text(title, fontWeight = FontWeight.Bold, fontSize = if (compact) 12.sp else 15.sp,
-      maxLines = 1, color = MaterialTheme.colorScheme.primary)
-    Text(temperature ?: "—", fontSize = if (compact) 29.sp else 37.sp,
-      fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-    Text("💧 " + (humidity ?: "—"), fontSize = if (compact) 17.sp else 21.sp,
-      color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-    if (!compact) Text(source, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-  }
-}
-
-@Composable
-private fun WeatherMetric(label: String, value: String, compact: Boolean, modifier: Modifier = Modifier) {
-  Column(modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant).padding(if (compact) 5.dp else 9.dp),
-    horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(value, fontSize = if (compact) 19.sp else 24.sp, fontWeight = FontWeight.Bold,
-      color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-    Text(label, fontSize = if (compact) 12.sp else 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+private fun WeatherForecastContent(data: WeatherSnapshot, fontScale: Float) {
+  Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Text("${weatherSymbol(data.code)} ${weatherDescription(data.code)} • Odczuwalna ${data.feelsLike.toInt()}°C",
+      fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+      maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+      data.days.forEach { day ->
+        val label = runCatching {
+          val date = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(day.date)
+          SimpleDateFormat("EEE dd.MM", Locale("pl", "PL")).format(date!!)
+        }.getOrDefault(day.date)
+        Column(Modifier.weight(1f).height((65f * fontScale).dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.Center) {
+          Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+          Text(weatherSymbol(day.code), fontSize = 20.sp)
+          Text("${day.max.toInt()}°/${day.min.toInt()}°", fontSize = 15.sp,
+            color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        }
+      }
+    }
   }
 }
 
 /** Only location and show/hide belong in settings. Size, position and forecast are touch controlled. */
 @Composable
-internal fun WeatherSettingsContent(onSettingsChanged: () -> Unit) {
+internal fun WeatherSettingsContent(
+  onSettingsChanged: () -> Unit,
+  afterVisibility: @Composable () -> Unit = {}
+) {
   val context = LocalContext.current
   var city by remember { mutableStateOf(WeatherService.location(context)?.name.orEmpty()) }
   var message by remember { mutableStateOf("") }
@@ -238,6 +273,7 @@ internal fun WeatherSettingsContent(onSettingsChanged: () -> Unit) {
       })
       Text("Pokazuj pogodę")
     }
+    afterVisibility()
     OutlinedTextField(
       value = city,
       onValueChange = { city = it; results = emptyList(); message = "" },

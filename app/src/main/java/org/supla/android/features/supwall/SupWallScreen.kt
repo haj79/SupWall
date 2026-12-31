@@ -75,7 +75,9 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
   val verticalTabs = remember(revision) { PanelNavigationPrefs.isVertical(context) }
   val sidebarWidth = remember(revision) { PanelNavigationPrefs.sidebarWidth(context) }
   val tileHeight = remember(revision) { PanelNavigationPrefs.tileHeight(context) }
-  val showWeather = remember(revision) { WeatherService.visible(context) }
+  val dashboardRevision = rememberPanelPreferenceRevision(DASHBOARD_TILE_PREFS)
+  val showWeather = remember(revision, dashboardRevision) { WeatherService.visible(context) }
+  val showAlarms = remember(dashboardRevision) { DashboardTilePrefs.alarmsVisible(context) }
   var editing by rememberSaveable { mutableStateOf(false) }
   var showSystemInfo by rememberSaveable { mutableStateOf(false) }
   var tabOrder by remember(context) { mutableStateOf(loadTabOrder(context)) }
@@ -102,6 +104,8 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
       horizontalArrangement = Arrangement.End,
       verticalAlignment = Alignment.CenterVertically
     ) {
+      PanelBluetoothSwitch()
+      Spacer(Modifier.weight(1f))
       IconButton(onClick = { editing = !editing }) {
         Icon(if (editing) Icons.Default.Check else Icons.Default.Edit,
           contentDescription = stringResource(if (editing) R.string.supwall_done else R.string.supwall_edit),
@@ -113,7 +117,6 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
           Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.suwall_settings), tint = Color.White)
         }
       }
-      PanelBluetoothSwitch()
       IconButton(onClick = { showSystemInfo = true }) {
         Icon(Icons.Default.Info, contentDescription = "System Info", tint = Color.White)
       }
@@ -154,6 +157,7 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
                   }
                   TouchDashboard(
                     showWeather = showWeather,
+                    showAlarms = showAlarms,
                     availableHeight = (pageViewportHeight - 52.dp).coerceAtLeast(200.dp),
                     weatherRefreshToken = revision,
                     editMode = editing,

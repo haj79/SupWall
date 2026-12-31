@@ -48,14 +48,15 @@ internal object WeatherService {
   }
 
   fun visible(context: Context): Boolean =
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("visible", true)
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("visible", true) &&
+      context.getSharedPreferences(DASHBOARD_TILE_PREFS, Context.MODE_PRIVATE).getBoolean("show_weather", true)
 
   fun setVisible(context: Context, visible: Boolean) {
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
       .putBoolean("visible", visible).apply()
   }
 
-  // Size is independent of the three-day forecast so shrinking never hides the forecast.
+  // Legacy size preferences retained for compatibility; the dashboard controls tile geometry.
   fun widthPercent(context: Context): Int =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("width_percent", 100).coerceIn(55, 100)
 
@@ -65,7 +66,7 @@ internal object WeatherService {
   }
 
   fun showForecast(context: Context): Boolean =
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("forecast", mode(context) == 2)
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("forecast", false)
 
   fun setShowForecast(context: Context, enabled: Boolean) {
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("forecast", enabled).apply()

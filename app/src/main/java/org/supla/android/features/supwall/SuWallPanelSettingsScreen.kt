@@ -77,7 +77,16 @@ internal fun SuWallPanelSettingsScreen(connected: Boolean) {
       )
     }
     CollapsibleSection(title = "Pokazuj Na Stronie Głównej") {
-      WeatherSettingsContent(onSettingsChanged = {})
+      WeatherSettingsContent(onSettingsChanged = {}) {
+        var alarmsVisible by remember { mutableStateOf(DashboardTilePrefs.alarmsVisible(context)) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Switch(checked = alarmsVisible, onCheckedChange = {
+            alarmsVisible = it
+            DashboardTilePrefs.setAlarmsVisible(context, it)
+          })
+          Text("Pokazuj alarmy")
+        }
+      }
     }
     CollapsibleSection(title = "MQTT") {
       SuplaMqttConfigContent(mqtt)
