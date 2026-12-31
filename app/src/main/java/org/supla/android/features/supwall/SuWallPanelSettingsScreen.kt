@@ -23,6 +23,7 @@ import org.supla.android.extensions.setupOrientationLock
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.supla.android.R
+import org.supla.android.BuildConfig
 import org.supla.android.main.scaffold.screenPaddings
 import org.supla.android.main.topbar.ManageTopBar
 import org.supla.android.main.topbar.TopBarState
@@ -92,6 +93,11 @@ internal fun SuWallPanelSettingsScreen(connected: Boolean) {
       SuplaMqttConfigContent(mqtt)
       HorizontalDivider(Modifier.padding(vertical = 12.dp))
       SuplaMqttDisplayContent(mqtt)
+    }
+    if (BuildConfig.BUILD_TYPE == "internaltest" && context.packageName == "org.supwall.android.t") {
+      CollapsibleSection(title = "Aktualizacje aplikacji") {
+        PanelApkUpdateContent()
+      }
     }
   }
 }

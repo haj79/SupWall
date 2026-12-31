@@ -2,6 +2,11 @@ name: Build debug APK
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_test_update:
+        description: "Opublikuj publiczne testowe wydanie Lite (GitHub Releases)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -10,6 +15,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Check publication target
+        if: inputs.publish_test_update && github.ref != 'refs/heads/lite'
+        run: |
+          echo "::error::Testowe wydania Lite można publikować wyłącznie z gałęzi lite."
+          exit 1
+
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -49,7 +60,85 @@ jobs:
           path: app/build/outputs/apk/internaltest/*.apk
           if-no-files-found: error
 
+      - name: Prepare optional Lite test release
+        if: inputs.publish_test_update && github.ref == 'refs/heads/lite'
+        shell: bash
+        run: |
+          python3 - <<'PYBUILD'
+          import hashlib
+          import json
+          import os
+          import shutil
+          from pathlib import Path
+
+          source = Path("app/build/outputs/apk/internaltest")
+          metadata = json.loads((source / "output-metadata.json").read_text())
+          elements = metadata["elements"]
+          if metadata["applicationId"] != "org.supwall.android.t":
+              raise SystemExit("Incorrect application ID for the Lite test channel")
+          if len(elements) != 1 or elements[0].get("filters"):
+              raise SystemExit("Publish exactly one universal APK, not ABI splits")
+          element = elements[0]
+          apk = source / Path(element["outputFile"]).name
+          if not apk.is_file() or apk.suffix != ".apk":
+              raise SystemExit("APK not found")
+          out = Path(os.environ["RUNNER_TEMP"]) / "supwall-lite-update"
+          out.mkdir()
+          target = out / "supwall-lite-internaltest.apk"
+          shutil.copyfile(apk, target)
+          with target.open("rb") as stream:
+              digest = hashlib.file_digest(stream, "sha256").hexdigest()
+          manifest = {
+              "versionCode": int(element["versionCode"]),
+              "versionName": element["versionName"],
+              "applicationId": metadata["applicationId"],
+              "apk": target.name,
+              "sizeBytes": target.stat().st_size,
+              "sha256": digest,
+          }
+          (out / "supwall-lite-update.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          PYBUILD
+
+      - name: Upload optional release assets
+        if: inputs.publish_test_update && github.ref == 'refs/heads/lite'
+        uses: actions/upload-artifact@v4
+        with:
+          name: supwall-lite-update
+          path: ${{ runner.temp }}/supwall-lite-update/
+          retention-days: 1
+          if-no-files-found: error
+
       - name: Remove test signing key from runner
         if: always()
         shell: bash
         run: rm -f "$RUNNER_TEMP/supwall-panel-test.keystore"
+
+
+  publish-lite-test-update:
+    if: inputs.publish_test_update && github.ref == 'refs/heads/lite'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified build assets
+        uses: actions/download-artifact@v4
+        with:
+          name: supwall-lite-update
+          path: release-assets
+
+      - name: Publish new test prerelease (never overwrite an existing version)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version=$(python3 -c 'import json; print(int(json.load(open("release-assets/supwall-lite-update.json"))["versionCode"]))')
+          tag="lite-test-v$version"
+          gh release create "$tag" \
+            release-assets/supwall-lite-internaltest.apk \
+            release-assets/supwall-lite-update.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "SupWall Panel Lite – test $version" \
+            --notes "Testowe wydanie Lite. Aktualizacja wymaga zgodnego podpisu APK i potwierdzenia w Androidzie."
