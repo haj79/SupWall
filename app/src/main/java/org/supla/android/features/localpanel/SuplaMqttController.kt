@@ -61,7 +61,7 @@ data class SuplaMqttState(
  * attempt channel discovery.
  */
 class SuplaMqttController(
-  // Pro supplies its alarm callback; Lite only uses real MQTT display values.
+  // The owning panel supplies its alarm callback.
   private val alarmReporter: ((Context, String, Boolean) -> Unit)? = null
 ) {
 

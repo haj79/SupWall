@@ -1,6 +1,6 @@
 package org.supla.android.features.supwall
 
-// Adapted from SUPLA(t)/LocalPanelScreen.kt. Alarm reporting is not in Lite.
+// Adapted from SUPLA(t)/LocalPanelScreen.kt. MQTT display values and alarm rules.
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -29,11 +29,12 @@ internal fun formatMqttNumber(raw: String): String {
 // Same lifetime as SUPLA(t)'s LocalPanelControllers; no automatic connection
 // until the user has entered their own broker address.
 internal object PanelMqtt {
-  val controller = SuplaMqttController()
+  val controller = SuplaMqttController(PanelAlarms.controller::reportExternal)
   private var initialized = false
   @Synchronized fun initialize(context: Context) {
     if (initialized) return
     initialized = true
+    PanelAlarms.initialize(context)
     controller.loadSavedConfig(context.applicationContext)
     if (controller.state.value.config.host.isNotBlank()) {
       controller.connect(context.applicationContext)

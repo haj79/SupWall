@@ -61,6 +61,14 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
   val navigator = LocalNavigator.current
   val mqtt = rememberPanelMqtt()
   val mqttState by mqtt.state.collectAsState()
+  val alarms = PanelAlarms.controller
+  val alarmsState by alarms.state.collectAsState()
+  val visibleActive = alarmsState.activeAlarms.filterNot { it.name in alarmsState.ignoredAlarms }
+  val unacknowledged = alarmsState.history.filter { !it.acknowledged && it.name !in alarmsState.ignoredAlarms }
+    .maxByOrNull { it.startedAt }
+  val alarmReady = (alarmsState.localBridgeListening || (mqttState.connected && mqttState.watches.isNotEmpty())) &&
+    (!alarmsState.localBridgeEnabled || alarmsState.localBridgeListening) &&
+    (mqttState.watches.isEmpty() || mqttState.connected)
   val externalTemp = mqttState.displayValues[EXTERNAL_THERMOMETER_WATCH_NAME]?.takeIf { mqttState.connected }
   val externalHumidity = mqttState.displayValues[EXTERNAL_HUMIDITY_WATCH_NAME]?.takeIf { mqttState.connected }
   val revision = rememberPanelPreferenceRevision("local_panel_nav_layout_v1", "local_panel_weather_v1", "supwall_weather_v1")
@@ -72,7 +80,7 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
   var showSystemInfo by rememberSaveable { mutableStateOf(false) }
   var tabOrder by remember(context) { mutableStateOf(loadTabOrder(context)) }
   // Zigbee and later tabs become visible with the real local modules, not placeholders.
-  val visibleIds = tabOrder.filter { it == 0 || it == 1 }
+  val visibleIds = tabOrder.filter { it == 0 || it == 1 || it == 4 }
   var selectedPage by rememberSaveable { mutableIntStateOf(0) }
   val reorder: (List<Int>) -> Unit = {
     tabOrder = it
@@ -126,15 +134,40 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
                 .padding(horizontal = 16.dp, vertical = 14.dp),
               verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-              if (selectedPage == 1) ZigbeeContent() else TouchDashboard(
-                showWeather = showWeather,
-                availableHeight = (pageViewportHeight - 52.dp).coerceAtLeast(200.dp),
-                weatherRefreshToken = revision,
-                editMode = editing,
-                indoorTemperature = null, indoorHumidity = null,
-                outdoorTemperature = externalTemp?.let { "${formatMqttNumber(it)}°C" },
-                outdoorHumidity = externalHumidity?.let { "${formatMqttNumber(it)}%" }
-              )
+              when (selectedPage) {
+                1 -> ZigbeeContent()
+                4 -> PanelAlarmContent(alarms, mqtt)
+                else -> {
+                  if (unacknowledged != null) {
+                    Card(Modifier.fillMaxWidth(),
+                      colors = CardDefaults.cardColors(containerColor = if (unacknowledged.endedAt == null)
+                        Color(0xFFFFEBEE) else Color(0xFFFFF3E0))) {
+                      Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        Text(if (unacknowledged.endedAt == null) "ALARM AKTYWNY" else "NIEPOTWIERDZONY ALARM",
+                          color = Color(0xFFB5262D), style = MaterialTheme.typography.titleMedium)
+                        Text(unacknowledged.name, color = Color(0xFF552C27), style = MaterialTheme.typography.titleLarge)
+                        Button(colors = panelFormActionColors(),
+                          onClick = { alarms.acknowledgeHistoryEntry(unacknowledged.id) },
+                          modifier = Modifier.fillMaxWidth()) { Text("Potwierdź") }
+                      }
+                    }
+                  }
+                  TouchDashboard(
+                    showWeather = showWeather,
+                    availableHeight = (pageViewportHeight - 52.dp).coerceAtLeast(200.dp),
+                    weatherRefreshToken = revision,
+                    editMode = editing,
+                    indoorTemperature = null, indoorHumidity = null,
+                    outdoorTemperature = externalTemp?.let { "${formatMqttNumber(it)}°C" },
+                    outdoorHumidity = externalHumidity?.let { "${formatMqttNumber(it)}%" },
+                    alarmLabel = visibleActive.firstOrNull()?.name ?: unacknowledged?.name,
+                    hasActiveAlarm = visibleActive.isNotEmpty(),
+                    hasUnacknowledgedAlarm = unacknowledged != null,
+                    alarmOnline = alarmReady,
+                    onOpenAlarms = { selectedPage = 4 }
+                  )
+                }
+              }
             }
           }
         }

@@ -194,18 +194,28 @@ internal fun TouchDashboard(
   indoorTemperature: String?,
   indoorHumidity: String?,
   outdoorTemperature: String?,
-  outdoorHumidity: String?
+  outdoorHumidity: String?,
+  alarmLabel: String?,
+  hasActiveAlarm: Boolean,
+  hasUnacknowledgedAlarm: Boolean,
+  alarmOnline: Boolean,
+  onOpenAlarms: () -> Unit
 ) {
   val context = LocalContext.current
-  val canvasHeight = availableHeight.coerceAtLeast(200.dp)
   val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
   val widgetPrefs = remember(context) { context.getSharedPreferences(POSITIONS, Context.MODE_PRIVATE) }
-  // IN/OUT relays and alarm widgets are reserved for Pro. Local Zigbee widgets
-  // will be connected when their real device backend is brought over.
-  val allowed = listOf("weather")
+  // Hardware IN/OUT stays in Pro; the alarm summary is a real Lite widget.
+  val allowed = listOf("weather", "alarms")
   var shown by remember {
     mutableStateOf(allowed.filter { widgetPrefs.getBoolean("show_$it", true) }.toSet())
   }
+  // New alarm tiles must not cover an existing, resized weather tile.
+  val initialAlarmSpace = if ("alarms" in shown && showWeather && "weather" in shown &&
+    !widgetPrefs.contains("alarms_x")) {
+    widgetPrefs.getFloat("weather_y", 0f) +
+      widgetPrefs.getFloat("weather_h", if (portrait) 200f else 300f) + 128f
+  } else 200f
+  val canvasHeight = availableHeight.coerceAtLeast(initialAlarmSpace.dp)
   fun setShown(id: String, enabled: Boolean) {
     shown = if (enabled) shown + id else shown - id
     widgetPrefs.edit().putBoolean("show_$id", enabled).apply()
@@ -249,7 +259,8 @@ internal fun TouchDashboard(
       val space = maxW.value
       val weatherWidth = space.coerceAtMost(600f)
       val defaults = linkedMapOf(
-        "weather" to TileRect(0f, 0f, weatherWidth, if (portrait) 200f else 300f)
+        "weather" to TileRect(0f, 0f, weatherWidth, if (portrait) 200f else 300f),
+        "alarms" to TileRect(0f, 0f, space.coerceAtMost(300f), 120f)
       )
       val active = shown.filter { it != "weather" || showWeather }.toSet()
       // Keep user-defined coordinates across theme changes and composition restarts.
@@ -263,11 +274,19 @@ internal fun TouchDashboard(
             val minH = if (key == "weather") 170f else if (key == "alarms") 105f else 110f
             val w = saved.width.coerceIn(minW.coerceAtMost(space), space)
             val h = saved.height.coerceIn(minH.coerceAtMost(canvasHeight.value), canvasHeight.value)
-            put(key, TileRect(
+            val clamped = TileRect(
               saved.x.coerceIn(0f, (space - w).coerceAtLeast(0f)),
               saved.y.coerceIn(0f, (canvasHeight.value - h).coerceAtLeast(0f)),
               w, h
-            ))
+            )
+            val weather = get("weather")
+            val result = if (key == "alarms" && !widgetPrefs.contains("alarms_x") &&
+              weather != null && showWeather && "weather" in shown) {
+              val right = weather.x + weather.width + 8f
+              if (right + w <= space) clamped.copy(x = right, y = weather.y.coerceAtMost(canvasHeight.value - h))
+              else clamped.copy(y = (weather.y + weather.height + 8f).coerceAtMost(canvasHeight.value - h))
+            } else clamped
+            put(key, result)
           }
         }
       }
@@ -335,6 +354,14 @@ internal fun TouchDashboard(
         if (fits) positions[id] = candidate
         saveRect(context, id, positions.getValue(id))
       }
+      if ("alarms" in shown) {
+        MovableTile("alarms", positions.getValue("alarms"), maxW, canvasHeight, 145.dp, 105.dp, editMode,
+          onRectChanged = { update("alarms", it) }, onRectSaved = { saveAligned("alarms") }
+        ) {
+          DashboardAlarmSummary(alarmLabel, hasActiveAlarm, hasUnacknowledgedAlarm, alarmOnline,
+            if (editMode) null else onOpenAlarms)
+        }
+      }
       if (showWeather && "weather" in shown) {
         MovableTile("weather", positions.getValue("weather"), maxW, canvasHeight, 245.dp, 170.dp, editMode,
           onRectChanged = { update("weather", it) },
@@ -342,6 +369,67 @@ internal fun TouchDashboard(
         ) { compact ->
           WeatherContent(weatherRefreshToken, compact, indoorTemperature, indoorHumidity,
             outdoorTemperature, outdoorHumidity)
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun DashboardAlarmSummary(
+  alarmLabel: String?,
+  hasActiveAlarm: Boolean,
+  hasUnacknowledgedAlarm: Boolean,
+  online: Boolean,
+  onOpen: (() -> Unit)?
+) {
+  // A past, unacknowledged alarm stays red even after the active state clears.
+  val warning = hasActiveAlarm || hasUnacknowledgedAlarm
+  val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val color = if (!warning && !online) MaterialTheme.colorScheme.onSurfaceVariant else if (dark) {
+    if (warning) Color(0xFFFF858A) else Color(0xFF65D997)
+  } else {
+    if (warning) Color(0xFFB5262D) else Color(0xFF137E3E)
+  }
+  // Normal state matches the other dashboard cards in both themes.
+  // Alarm warnings retain a distinct red background.
+  val bg = if (!warning) (if (dark) Color(0xFF2B3035) else MaterialTheme.colorScheme.surface)
+    else if (dark) Color(0xFF44272D) else Color(0xFFF9E1E3)
+  Card(
+    modifier = Modifier.fillMaxSize().then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier),
+    colors = CardDefaults.cardColors(containerColor = bg),
+    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+  ) {
+    Row(
+      modifier = Modifier.fillMaxSize().padding(12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+      Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        Icon(
+          imageVector = Icons.Default.Shield,
+          contentDescription = if (warning) "Alarm" else if (online) "Brak aktywnych alarmów" else "Brak połączenia",
+          tint = color, modifier = Modifier.fillMaxSize()
+        )
+        Text(if (warning) "!" else if (online) "✓" else "–", color = Color.White,
+          fontSize = 23.sp, fontWeight = FontWeight.Bold)
+      }
+      Column(modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.Center) {
+        Text("ALARMY", style = MaterialTheme.typography.titleLarge,
+          fontWeight = FontWeight.Bold, color = color)
+        Text(
+          when {
+            hasActiveAlarm -> "Alarm aktywny!"
+            hasUnacknowledgedAlarm -> "Alarm do potwierdzenia"
+            !online -> "Brak nasłuchu"
+            else -> "OK"
+          },
+          style = MaterialTheme.typography.bodyMedium,
+          fontWeight = FontWeight.Bold, color = color)
+        if (warning && alarmLabel != null) {
+          Text(alarmLabel, style = MaterialTheme.typography.bodySmall,
+            color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
       }
     }
