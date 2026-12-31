@@ -35,7 +35,7 @@ internal fun SupWallRelayTile(channel: SupWallChannel, editing: Boolean) {
   val available = channel.online && !editing && !busy
 
   Card(modifier = Modifier.fillMaxSize(),
-    colors = CardDefaults.cardColors(containerColor =
+    colors = panelTileColors(
       if (checked && channel.online) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface),
     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
     BoxWithConstraints(Modifier.fillMaxSize()) {

@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -68,6 +69,7 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
   val tileHeight = remember(revision) { PanelNavigationPrefs.tileHeight(context) }
   val showWeather = remember(revision) { WeatherService.visible(context) }
   var editing by rememberSaveable { mutableStateOf(false) }
+  var showSystemInfo by rememberSaveable { mutableStateOf(false) }
   var tabOrder by remember(context) { mutableStateOf(loadTabOrder(context)) }
   // Zigbee and later tabs become visible with the real local modules, not placeholders.
   val visibleIds = tabOrder.filter { it == 0 || it == 1 }
@@ -103,7 +105,12 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
           Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.suwall_settings), tint = Color.White)
         }
       }
+      PanelBluetoothSwitch()
+      IconButton(onClick = { showSystemInfo = true }) {
+        Icon(Icons.Default.Info, contentDescription = "System Info", tint = Color.White)
+      }
     }
+    if (showSystemInfo) PanelSystemInfoDialog(onDismiss = { showSystemInfo = false })
 
     Row(Modifier.weight(1f)) {
       if (verticalTabs) navigation()

@@ -54,7 +54,7 @@ internal fun SupWallLightTile(channel: SupWallChannel, editing: Boolean) {
   }
   Card(
     modifier = Modifier.fillMaxSize(),
-    colors = CardDefaults.cardColors(containerColor =
+    colors = panelTileColors(
       if (channel.on && channel.online) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface),
     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
   ) {

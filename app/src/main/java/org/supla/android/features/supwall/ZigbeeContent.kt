@@ -183,7 +183,7 @@ internal fun ZigbeeContent() {
   val networkColor = if (connectedToNetwork) Color(0xFF12A71E) else Color(0xFFD32F2F)
   Card(
     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    colors = panelTileColors(MaterialTheme.colorScheme.surfaceVariant)
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -459,8 +459,7 @@ private fun ZigbeeDeviceTile(
   val light = isLight(device)
   val iconColor = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color.Black else Color.White
   Card(modifier = modifier.height(240.dp),
-    colors = CardDefaults.cardColors(containerColor = if (MaterialTheme.colorScheme.background.luminance() > 0.5f)
-      Color(0xFFDDE2E5) else MaterialTheme.colorScheme.surfaceVariant)) {
+    colors = panelTileColors(Color(0xFFDDE2E5))) {
     Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(5.dp)) {
       Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
