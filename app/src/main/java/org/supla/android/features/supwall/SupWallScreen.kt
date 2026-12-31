@@ -39,6 +39,8 @@ internal fun rememberPanelPreferenceRevision(vararg names: String): Int {
 
 @Composable
 internal fun SupWallScreen(toolbar: SupWallToolbarState, connected: Boolean = true) {
+  val context = LocalContext.current
+  LaunchedEffect(context) { SupLanDiscovery.initialize(context) }
   val channels = rememberSupWallChannels(connected)
   SupWallSaver(channels) { idleTracker ->
     LocalHomePanel(Modifier.fillMaxSize().screenPaddings().then(idleTracker), toolbar)

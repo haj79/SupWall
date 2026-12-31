@@ -94,6 +94,7 @@ internal fun SuWallPanelSettingsScreen(connected: Boolean) {
       HorizontalDivider(Modifier.padding(vertical = 12.dp))
       SuplaMqttDisplayContent(mqtt)
     }
+    SupLanSettings()
     if (BuildConfig.BUILD_TYPE == "internaltest" && context.packageName == "org.supwall.android.t") {
       CollapsibleSection(title = "Aktualizacje aplikacji") {
         PanelApkUpdateContent()
