@@ -116,7 +116,7 @@ internal fun WeatherContent(
         verticalArrangement = Arrangement.spacedBy(4.dp)
       ) {
         Row(
-          modifier = Modifier.fillMaxWidth().height((27f * fontScale).dp),
+          modifier = Modifier.fillMaxWidth().height((22f * fontScale).dp),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalAlignment = Alignment.CenterVertically
         ) {
@@ -181,24 +181,31 @@ private fun WeatherFieldRow(fields: List<WeatherField>, fontScale: Float) {
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
     fields.forEach { field ->
       BoxWithConstraints(
-        Modifier.weight(1f).height((78f * fontScale).dp)
+        Modifier.weight(1f).height((64f * fontScale).dp)
           .background(if (MaterialTheme.colorScheme.background.luminance() < 0.5f)
             Color(0xFF20252B) else MaterialTheme.colorScheme.surfaceVariant)
           .padding(horizontal = 2.dp)
       ) {
-        val valueSize = if (maxWidth.value < 92f * fontScale) 20.sp else 24.sp
+        val fieldWidth = maxWidth.value / fontScale
+        val valueSize = when {
+          fieldWidth < 78f -> 18.sp
+          fieldWidth < 92f -> 20.sp
+          else -> 24.sp
+        }
+        val labelSize = if (fieldWidth < 84f) 10.sp else 12.sp
+        val detailSize = if (fieldWidth < 80f) 11.sp else 13.sp
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.Center) {
-          Box(Modifier.fillMaxWidth().height((20f * fontScale).dp), contentAlignment = Alignment.Center) {
-            Text(field.label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+          Box(Modifier.fillMaxWidth().height((17f * fontScale).dp), contentAlignment = Alignment.Center) {
+            Text(field.label, fontSize = labelSize, lineHeight = 16.sp, fontWeight = FontWeight.Bold,
               color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
-          Box(Modifier.fillMaxWidth().height((32f * fontScale).dp), contentAlignment = Alignment.Center) {
-            Text(field.value, fontSize = valueSize, fontWeight = FontWeight.Bold,
+          Box(Modifier.fillMaxWidth().height((29f * fontScale).dp), contentAlignment = Alignment.Center) {
+            Text(field.value, fontSize = valueSize, lineHeight = 28.sp, fontWeight = FontWeight.Bold,
               color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
-          Box(Modifier.fillMaxWidth().height((21f * fontScale).dp), contentAlignment = Alignment.Center) {
-            Text(field.detail, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+          Box(Modifier.fillMaxWidth().height((18f * fontScale).dp), contentAlignment = Alignment.Center) {
+            Text(field.detail, fontSize = detailSize, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
         }

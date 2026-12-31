@@ -50,7 +50,7 @@ internal fun PanelBluetoothSwitch(modifier: Modifier = Modifier) {
   }) {
     Icon(painterResource(R.drawable.ic_panel_bluetooth_on),
       contentDescription = if (enabled) "Wyłącz Bluetooth" else "Włącz Bluetooth",
-      tint = if (enabled) Color.White else Color.Black,
+      tint = if (enabled) Color.White else Color(0xFF303030),
       modifier = Modifier.size(28.dp))
   }
 }

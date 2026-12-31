@@ -69,6 +69,7 @@ import kotlin.math.roundToInt
 
 internal const val DASHBOARD_TILE_PREFS = "local_panel_touch_tiles_v1"
 private const val POSITIONS = DASHBOARD_TILE_PREFS
+private const val COMPACT_WEATHER_GEOMETRY = "weather_geometry_v3"
 
 internal object DashboardTilePrefs {
   fun alarmsVisible(context: Context): Boolean =
@@ -84,7 +85,7 @@ internal const val WEATHER_WIDE_WIDTH = 480f
 internal const val WEATHER_FORECAST_EXTRA = 96f
 internal fun weatherWide(width: Float, fontScale: Float): Boolean = width >= WEATHER_WIDE_WIDTH * fontScale
 internal fun weatherTileHeight(width: Float, forecast: Boolean, fontScale: Float): Float =
-  ((if (weatherWide(width, fontScale)) 128f else 208f) +
+  ((if (weatherWide(width, fontScale)) 104f else 172f) +
     if (forecast) WEATHER_FORECAST_EXTRA else 0f) * fontScale
 
 private data class TileRect(val x: Float, val y: Float, val width: Float, val height: Float)
@@ -112,7 +113,7 @@ private fun saveRect(context: Context, id: String, value: TileRect) {
     .putFloat("${id}_w", value.width)
     .putFloat("${id}_h", value.height)
     .apply {
-      if (id == "weather") putBoolean("weather_geometry_v2", true)
+      if (id == "weather") putBoolean(COMPACT_WEATHER_GEOMETRY, true)
     }.apply()
 }
 
@@ -229,7 +230,10 @@ internal fun TouchDashboard(
   val context = LocalContext.current
   val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
   val widgetPrefs = remember(context) { context.getSharedPreferences(POSITIONS, Context.MODE_PRIVATE) }
-  var forecastShown by remember { mutableStateOf(WeatherService.showForecast(context)) }
+  var forecastShown by remember {
+    // The compact layout starts collapsed once on upgrade; subsequent choices are retained.
+    mutableStateOf(widgetPrefs.getBoolean(COMPACT_WEATHER_GEOMETRY, false) && WeatherService.showForecast(context))
+  }
   val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
   // Reserve only enough vertical space for the actual cards, not the old
   // invisible forecast area. On short screens the dashboard can scroll.
@@ -268,20 +272,17 @@ internal fun TouchDashboard(
         if (showAlarms) add("alarms")
       }
       // Keep user-defined coordinates across theme changes and composition restarts.
-      // Only clamp to real canvas bounds; never auto-rearrange or persist a new
-      // position when the UI is recreated (e.g. dark/light mode switch).
+      // The one-time compact weather migration uses the full-width default;
+      // other cards retain their saved coordinates unless they overlap.
       val positions = remember(context, space, canvasHeight.value, portrait, fontScale) {
         mutableStateMapOf<String, TileRect>().apply {
           defaults.forEach { (key, default) ->
-            val saved = readRect(context, key, default)
+            val migratingWeather = key == "weather" && !widgetPrefs.getBoolean(COMPACT_WEATHER_GEOMETRY, false)
+            val saved = if (migratingWeather) default else readRect(context, key, default)
             val minW = if (key == "weather") 245f else if (key == "alarms") 145f else 135f
             val w = saved.width.coerceIn(minW.coerceAtMost(space), space)
             val minH = requiredHeight(key, w)
-            // Migrate old saved heights once: they included an invisible
-            // forecast area even when the forecast was collapsed.
-            val preferredHeight = if (key == "weather" && !widgetPrefs.getBoolean("weather_geometry_v2", false))
-              minH else saved.height
-            val h = preferredHeight.coerceIn(minH.coerceAtMost(canvasHeight.value), canvasHeight.value)
+            val h = saved.height.coerceIn(minH.coerceAtMost(canvasHeight.value), canvasHeight.value)
             val clamped = TileRect(
               saved.x.coerceIn(0f, (space - w).coerceAtLeast(0f)),
               saved.y.coerceIn(0f, (canvasHeight.value - h).coerceAtLeast(0f)),
@@ -301,6 +302,14 @@ internal fun TouchDashboard(
       // Re-enabling or rotating may cause a collision after bounds are
       // clamped. Keep weather in place; only relocate the alarm if necessary.
       LaunchedEffect(active, space, canvasHeight.value) {
+        val migratingWeather = showWeather && space > 0f &&
+          !widgetPrefs.getBoolean(COMPACT_WEATHER_GEOMETRY, false)
+        if (migratingWeather) {
+          forecastShown = false
+          positions["weather"] = defaults.getValue("weather").copy(height = weatherTileHeight(space, false, fontScale))
+          WeatherService.setShowForecast(context, false)
+          saveRect(context, "weather", positions.getValue("weather"))
+        }
         listOf("alarms").filter { it in active }.forEach { id ->
           val current = positions[id] ?: return@forEach
           if (positions.any { (other, area) ->
@@ -369,7 +378,7 @@ internal fun TouchDashboard(
         }
       }
       if (showWeather) {
-        MovableTile("weather", positions.getValue("weather"), maxW, canvasHeight, 245.dp, 105.dp, editMode,
+        MovableTile("weather", positions.getValue("weather"), maxW, canvasHeight, 245.dp, 104.dp, editMode,
           onRectChanged = { update("weather", it) },
           onRectSaved = { saveAligned("weather") },
           minHeightForWidth = { requiredHeight("weather", it) }
