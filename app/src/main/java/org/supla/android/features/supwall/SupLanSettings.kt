@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +30,9 @@ internal fun SupLanSettings() {
   val context = LocalContext.current
   LaunchedEffect(context) { SupLanDiscovery.initialize(context) }
   val state by SupLanDiscovery.state.collectAsState()
+  val registration = remember(context, state.enabled) {
+    if (state.enabled) SupLanExistingRegistration.inspect(context) else null
+  }
   Card(
     modifier = Modifier.fillMaxWidth(),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -54,6 +58,18 @@ internal fun SupLanSettings() {
         Text("Ramki LOCATE (v1): ${state.locateFrames}", style = MaterialTheme.typography.bodyMedium)
         state.lastSource?.let { Text("Ostatni nadawca: $it", style = MaterialTheme.typography.bodySmall) }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        registration?.let { status ->
+          val message = when (status.check) {
+            SupLanRegistrationCheck.MISSING_IDENTITY -> "Migracja: brak danych istniejącego tabletu"
+            SupLanRegistrationCheck.INVALID_IDENTITY -> "Migracja: nieprawidłowa tożsamość"
+            SupLanRegistrationCheck.MISSING_CONFIRMED_SLOTS -> "Migracja: brak potwierdzonej mapy kanałów"
+            SupLanRegistrationCheck.MISSING_ZIGBEE_LEDGER -> "Migracja: brak rejestru kanałów Zigbee"
+            SupLanRegistrationCheck.INVALID_SLOTS -> "Migracja: nieprawidłowe dane kanałów"
+            SupLanRegistrationCheck.SLOT_MISMATCH -> "Migracja: niezgodna numeracja kanałów"
+            SupLanRegistrationCheck.MATCHED -> "Migracja: zgodna numeracja (${status.channelCount} kanałów)"
+          }
+          Text(message, style = MaterialTheme.typography.bodySmall)
+        }
         Text("Diagnostyka wykrywania; bez autoryzacji i odczytu kanałów.",
           color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
       }
