@@ -54,6 +54,9 @@ import org.supla.android.features.main.rate.RateAppDialog
 import org.supla.android.features.notificationinfo.NotificationInfoDialog
 import org.supla.android.features.scenelist.SceneListScreen
 import org.supla.android.features.supwall.SupWallScreen
+import org.supla.android.features.supwall.SupWallToolbarState
+import org.supla.android.features.supwall.SupWallTopBar
+import org.supla.android.features.supwall.rememberSupWallToolbarState
 import org.supla.android.main.EventBasedViewModelHost
 import org.supla.android.main.ListTab
 import org.supla.android.main.LocalNavigator
@@ -88,6 +91,7 @@ fun MainListScreen(
   navigator: MainComposeNavigator,
   viewModel: MainListViewModel = hiltViewModel()
 ) {
+  val panelToolbar = rememberSupWallToolbarState()
   val wideScreen = LocalWindowInfo.current.containerDpSize.width >= 600.dp && LocalWindowInfo.current.containerDpSize.height >= 500.dp
   val topBarState = remember(viewModel) {
     TopBarState(
@@ -107,9 +111,9 @@ fun MainListScreen(
       eventHandler = { handleEvent(it, navigator) }
     ) {
       if (!wideScreen && LocalConfiguration.current.isPhoneLandscape) {
-        LandscapePhoneView(viewModel)
+        LandscapePhoneView(viewModel, panelToolbar)
       } else {
-        PortraitPhoneView(viewModel)
+        PortraitPhoneView(viewModel, panelToolbar)
       }
 
       viewModel.authorizationDialogState.collectAsState().value?.let {
@@ -142,7 +146,8 @@ fun MainListScreen(
 
 @Composable
 private fun PortraitPhoneView(
-  viewModel: MainListViewModel
+  viewModel: MainListViewModel,
+  panelToolbar: SupWallToolbarState
 ) {
   val topBarController = LocalTopBarController.current
   val scrollBehaviors = rememberMainListScrollBehaviors(
@@ -156,19 +161,26 @@ private fun PortraitPhoneView(
   ) {
     Scaffold(
       modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-      topBar = { StandardTopBar(scrollBehavior, supWallBrand = LocalMainListTabController.current.tab == ListTab.SUPWALL) },
+      topBar = {
+        if (LocalMainListTabController.current.tab == ListTab.SUPWALL) {
+          SupWallTopBar(panelToolbar, connected = true, scrollBehavior = scrollBehavior)
+        } else {
+          StandardTopBar(scrollBehavior)
+        }
+      },
       bottomBar = {
         if (LocalApplicationPreferences.current.isShowBottomMenu) {
           BottomNavigationBar()
         }
       }
-    ) { CommonContent(it) }
+    ) { CommonContent(it, panelToolbar) }
   }
 }
 
 @Composable
 private fun LandscapePhoneView(
-  viewModel: MainListViewModel
+  viewModel: MainListViewModel,
+  panelToolbar: SupWallToolbarState
 ) {
   val topBarController = LocalTopBarController.current
   val scrollBehaviors = rememberMainListScrollBehaviors(
@@ -183,13 +195,19 @@ private fun LandscapePhoneView(
     Scaffold(
       modifier = Modifier
         .nestedScroll(scrollBehavior.nestedScrollConnection),
-      topBar = { StandardTopBar(scrollBehavior, supWallBrand = LocalMainListTabController.current.tab == ListTab.SUPWALL) }
+      topBar = {
+        if (LocalMainListTabController.current.tab == ListTab.SUPWALL) {
+          SupWallTopBar(panelToolbar, connected = true, scrollBehavior = scrollBehavior)
+        } else {
+          StandardTopBar(scrollBehavior)
+        }
+      }
     ) {
       Row {
         if (LocalApplicationPreferences.current.isShowBottomMenu) {
           MainScreenNavigationRail()
         }
-        CommonContent(it.withLeftPanel())
+        CommonContent(it.withLeftPanel(), panelToolbar)
       }
     }
   }
@@ -222,7 +240,7 @@ private data class MainListScrollBehaviors(
 }
 
 @Composable
-private fun CommonContent(paddings: PaddingValues) {
+private fun CommonContent(paddings: PaddingValues, panelToolbar: SupWallToolbarState) {
   val topBarController = LocalTopBarController.current
   val tabController = LocalMainListTabController.current
   val selectedTab = tabController.tab
@@ -251,7 +269,7 @@ private fun CommonContent(paddings: PaddingValues) {
       ListTab.CHANNELS -> ChannelListScreen(channelListState)
       ListTab.GROUPS -> GroupListScreen(groupListState)
       ListTab.SCENES -> SceneListScreen(sceneListState)
-      ListTab.SUPWALL -> SupWallScreen()
+      ListTab.SUPWALL -> SupWallScreen(panelToolbar)
     }
   }
 }

@@ -25,6 +25,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -73,7 +74,10 @@ import org.supla.core.shared.infrastructure.localizedString
 @Composable
 fun StandardTopBar(
   scrollBehavior: TopAppBarScrollBehavior? = null,
-  supWallBrand: Boolean = false
+  supWallBrand: Boolean = false,
+  modifier: Modifier = Modifier,
+  supWallStartActions: @Composable () -> Unit = {},
+  supWallEndActions: @Composable () -> Unit = {}
 ) {
   val topBarController = LocalTopBarController.current
   val topBarState = topBarController.state
@@ -87,30 +91,49 @@ fun StandardTopBar(
   }
 
   CenterAlignedTopAppBar(
+    modifier = modifier,
     expandedHeight = if (supWallBrand) {
-      // Keep the compact 44 dp header at default text scale; allow room if accessibility font scaling is enabled.
-      44.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+      // One bar replaces the previous 44 + 40 dp two-bar layout.
+      48.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     } else dimensionResource(R.dimen.top_bar_height),
     navigationIcon = {
-      NavigatorIcon()
+      if (supWallBrand) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          NavigatorIcon()
+          supWallStartActions()
+        }
+      } else {
+        NavigatorIcon()
+      }
     },
     title = {
       if (supWallBrand) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-          Text(
-            text = stringResource(R.string.navbar_supwall),
-            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 29.sp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = Color.White
-          )
-          Text(
-            text = stringResource(R.string.supwall_tagline),
-            color = Color.White,
-            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 11.sp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-          )
+        BoxWithConstraints {
+          // Prefer the larger approved title on tablets. On a narrow phone
+          // shrink the text only as much as needed to keep every action visible.
+          val titleSize = when {
+            maxWidth >= 240.dp -> 28.sp
+            maxWidth >= 200.dp -> 25.sp
+            maxWidth >= 165.dp -> 22.sp
+            maxWidth >= 130.dp -> 19.sp
+            else -> 16.sp
+          }
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+              text = stringResource(R.string.navbar_supwall),
+              style = MaterialTheme.typography.headlineSmall.copy(fontSize = titleSize, lineHeight = 32.sp),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              color = Color.White
+            )
+            Text(
+              text = stringResource(R.string.supwall_tagline),
+              color = Color.White,
+              style = MaterialTheme.typography.labelSmall.copy(lineHeight = 11.sp),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+          }
         }
       } else if (searchState != null && searchState.data.visible) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -135,6 +158,7 @@ fun StandardTopBar(
       }
     },
     actions = {
+      if (supWallBrand) supWallEndActions()
       if (!supWallBrand && searchState != null && !searchState.data.visible) {
         SearchIcon(topBarController)
       }

@@ -24,7 +24,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import org.supla.android.main.ListTab
 
 class MainListTabController {
-  var tab by mutableStateOf(ListTab.CHANNELS)
+  var tab by mutableStateOf(ListTab.SUPWALL)
     private set
 
   fun changeTab(tab: ListTab) {

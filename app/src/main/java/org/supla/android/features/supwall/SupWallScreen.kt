@@ -8,28 +8,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.supla.android.R
-import org.supla.android.main.LocalNavigator
-import org.supla.android.main.MainRoute
 import org.supla.android.main.scaffold.LocalScaffoldPadding
 import org.supla.android.main.scaffold.screenPaddings
 import org.supla.android.main.topbar.ManageTopBar
 import org.supla.android.main.topbar.TopBarState
-import org.supla.android.main.view.StandardTopBar
 import org.supla.core.shared.infrastructure.localizedString
 
 /** Re-read persisted panel options when another route edits them. */
@@ -48,17 +38,16 @@ internal fun rememberPanelPreferenceRevision(vararg names: String): Int {
 }
 
 @Composable
-fun SupWallScreen(connected: Boolean = true) {
+internal fun SupWallScreen(toolbar: SupWallToolbarState, connected: Boolean = true) {
   val channels = rememberSupWallChannels(connected)
   SupWallSaver(channels) { idleTracker ->
-    LocalHomePanel(Modifier.fillMaxSize().screenPaddings().then(idleTracker), connected)
+    LocalHomePanel(Modifier.fillMaxSize().screenPaddings().then(idleTracker), toolbar)
   }
 }
 
 @Composable
-private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
+private fun LocalHomePanel(modifier: Modifier, toolbar: SupWallToolbarState) {
   val context = LocalContext.current
-  val navigator = LocalNavigator.current
   val mqtt = rememberPanelMqtt()
   val mqttState by mqtt.state.collectAsState()
   val alarms = PanelAlarms.controller
@@ -78,8 +67,7 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
   val dashboardRevision = rememberPanelPreferenceRevision(DASHBOARD_TILE_PREFS)
   val showWeather = remember(revision, dashboardRevision) { WeatherService.visible(context) }
   val showAlarms = remember(dashboardRevision) { DashboardTilePrefs.alarmsVisible(context) }
-  var editing by rememberSaveable { mutableStateOf(false) }
-  var showSystemInfo by rememberSaveable { mutableStateOf(false) }
+  val editing = toolbar.editing
   var tabOrder by remember(context) { mutableStateOf(loadTabOrder(context)) }
   // Zigbee and later tabs become visible with the real local modules, not placeholders.
   val visibleIds = tabOrder.filter { it == 0 || it == 1 || it == 4 }
@@ -99,29 +87,7 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
     )
   }
   Column(modifier.background(MaterialTheme.colorScheme.background)) {
-    Row(
-      modifier = Modifier.fillMaxWidth().height(40.dp).background(PanelFormActionGreen),
-      horizontalArrangement = Arrangement.End,
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      PanelBluetoothSwitch()
-      Spacer(Modifier.weight(1f))
-      IconButton(onClick = { editing = !editing }) {
-        Icon(if (editing) Icons.Default.Check else Icons.Default.Edit,
-          contentDescription = stringResource(if (editing) R.string.supwall_done else R.string.supwall_edit),
-          tint = Color.White)
-      }
-      // Offline has no original SUPLA drawer. Open exactly the same settings route.
-      if (!connected) {
-        IconButton(onClick = { navigator?.navigateTo(MainRoute.SupWallSettings(false)) }) {
-          Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.suwall_settings), tint = Color.White)
-        }
-      }
-      IconButton(onClick = { showSystemInfo = true }) {
-        Icon(Icons.Default.Info, contentDescription = "System Info", tint = Color.White)
-      }
-    }
-    if (showSystemInfo) PanelSystemInfoDialog(onDismiss = { showSystemInfo = false })
+    if (toolbar.showSystemInfo) PanelSystemInfoDialog(onDismiss = { toolbar.showSystemInfo = false })
 
     Row(Modifier.weight(1f)) {
       if (verticalTabs) navigation()
@@ -184,9 +150,10 @@ private fun LocalHomePanel(modifier: Modifier, connected: Boolean) {
 @Composable
 fun SupWallOfflineScreen() {
   ManageTopBar(state = TopBarState(title = localizedString(R.string.navbar_supwall)))
-  Scaffold(topBar = { StandardTopBar(supWallBrand = true) }) { paddings ->
+  val toolbar = rememberSupWallToolbarState()
+  Scaffold(topBar = { SupWallTopBar(toolbar, connected = false) }) { paddings ->
     CompositionLocalProvider(LocalScaffoldPadding provides paddings) {
-      SupWallScreen(connected = false)
+      SupWallScreen(toolbar, connected = false)
     }
   }
 }
