@@ -38,15 +38,22 @@ internal object SupLanServerCheck {
     val host = endpoint.host ?: throw IllegalArgumentException("Niepoprawny adres serwera")
     val port = if (endpoint.port == -1) 2016 else endpoint.port
     require(port in 1..65535)
-    val factory = SuplaDeviceTls.socketFactory(host) { app.assets.open("supla_org_cert.crt") }
+    val factory = supLanStage(SupLanConnectionStage.TLS) {
+      SuplaDeviceTls.socketFactory(host) { app.assets.open("supla_org_cert.crt") }
+    }
     Socket().use { tcp ->
-      tcp.connect(InetSocketAddress(host, port), 10000)
-      (factory.createSocket(tcp, host, port, true) as SSLSocket).use { tls ->
+      supLanStage(SupLanConnectionStage.TCP) { tcp.connect(InetSocketAddress(host, port), 10000) }
+      val ssl = supLanStage(SupLanConnectionStage.TLS) {
+        factory.createSocket(tcp, host, port, true) as SSLSocket
+      }
+      ssl.use { tls ->
         tls.soTimeout = 10000
-        SuplaDeviceTls.handshake(tls, host, port)
-        SupLanSrpc.write(DataOutputStream(tls.outputStream), SupLanSrpcFrame(
-          SupLanServerIdentityWire.PROTOCOL_VERSION, 1, SupLanSrpc.GET_VERSION, ByteArray(0)))
-        SupLanSrpc.serverVersion(SupLanSrpc.read(DataInputStream(tls.inputStream)))
+        supLanStage(SupLanConnectionStage.TLS) { SuplaDeviceTls.handshake(tls, host, port) }
+        supLanStage(SupLanConnectionStage.VERSION) {
+          SupLanSrpc.write(DataOutputStream(tls.outputStream), SupLanSrpcFrame(
+            SupLanServerIdentityWire.PROTOCOL_VERSION, 1, SupLanSrpc.GET_VERSION, ByteArray(0)))
+          SupLanSrpc.serverVersion(SupLanSrpc.read(DataInputStream(tls.inputStream)))
+        }
       }
     }
   }

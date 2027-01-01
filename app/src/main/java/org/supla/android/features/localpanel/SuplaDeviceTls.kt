@@ -43,16 +43,19 @@ internal object SuplaDeviceTls {
     }.socketFactory
   }
 
-  // Only the numbered public-cloud SRPC service may use the legacy CN.
-  // Never apply it to a custom server, an IP address or another port.
-  fun allowsLegacyCloudName(host: String, port: Int): Boolean =
-    port == 2016 && Regex("svr[0-9]+\\.supla\\.org", RegexOption.IGNORE_CASE)
-      .matches(host.trim().trimEnd('.'))
+  // Only the explicitly known public/beta Cloud SRPC endpoints may use
+  // a CA-validated legacy CN. Never apply this to another host or port.
+  fun allowsLegacyCloudName(host: String, port: Int): Boolean {
+    if (port != 2016) return false
+    val name = host.trim().trimEnd('.')
+    return name.equals("beta-cloud.supla.org", ignoreCase = true) ||
+      Regex("svr[0-9]+\\.supla\\.org", RegexOption.IGNORE_CASE).matches(name)
+  }
 
   private fun commonNames(subject: X500Principal): List<String> {
     // RFC2253 safely escapes commas and plus signs inside attribute values.
     // Split only at genuine separators; never accept an embedded "CN=" string.
-    // Numbered SUPLA hostnames contain no escaped characters, so require a
+    // These SUPLA hostnames contain no escaped characters, so require a
     // literal match and reject ambiguous subjects with more than one CN.
     val dn = subject.getName(X500Principal.RFC2253)
     val attributes = mutableListOf<String>()
@@ -90,7 +93,7 @@ internal object SuplaDeviceTls {
 
   /** Complete both chain validation and server-name authentication before
    * returning to the registration code. Only socketFactory's restricted
-   * SUPLA CA trust store is used for the numbered official hosts.
+   * SUPLA CA trust store is used for the numbered and beta official hosts.
    *
    * Android's HTTPS verifier rejects valid legacy CN-only SRPC certificates.
    * For that service only, do the narrower DNS SAN / exact CN identity check

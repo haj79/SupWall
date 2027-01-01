@@ -165,15 +165,15 @@ internal object SupLanReceiverController {
     } catch (e: CancellationException) {
       // Explicit stop/change of profile already fences off this session.
       throw e
-    } catch (_: Exception) {
-      val message = when (mutableState.value.phase) {
-        SupLanReceiverPhase.CONNECTING -> "Nie udało się połączyć z serwerem (TLS, protokół lub tożsamość)"
-        SupLanReceiverPhase.REGISTERING -> "Rejestracja odrzucona lub przerwana. Sprawdź rejestrację urządzeń w Cloud."
-        SupLanReceiverPhase.SYNCING -> "Nie ukończono synchronizacji odbiornika"
-        SupLanReceiverPhase.ONLINE -> "Utracono połączenie z serwerem"
-        else -> "Nie udało się połączyć odbiornika"
+    } catch (e: Exception) {
+      val stage = when (mutableState.value.phase) {
+        SupLanReceiverPhase.CONNECTING -> SupLanConnectionStage.IDENTITY
+        SupLanReceiverPhase.REGISTERING -> SupLanConnectionStage.REGISTER
+        SupLanReceiverPhase.SYNCING -> SupLanConnectionStage.SYNC
+        SupLanReceiverPhase.ONLINE -> SupLanConnectionStage.ONLINE
+        else -> SupLanConnectionStage.TCP
       }
-      abortIfCurrent(id, message)
+      abortIfCurrent(id, SupLanConnectionDiagnostics.describe(e, stage))
     } finally {
       synchronized(this) {
         if (id == generation) {
@@ -191,21 +191,32 @@ internal object SupLanReceiverController {
     val credentials = SupLanAccountIdentityStore.credentialsForActive(context, target)
       ?: throw IOException("Brak zapisanej tożsamości")
     try {
-      SupLanReceiverIdentityStore.verifyGuid(context, target, credentials.guid)
-      val factory = SuplaDeviceTls.socketFactory(target.host) { context.assets.open("supla_org_cert.crt") }
+      supLanStage(SupLanConnectionStage.IDENTITY) {
+        SupLanReceiverIdentityStore.verifyGuid(context, target, credentials.guid)
+      }
+      val factory = supLanStage(SupLanConnectionStage.TLS) {
+        SuplaDeviceTls.socketFactory(target.host) { context.assets.open("supla_org_cert.crt") }
+      }
       Socket().use { tcp ->
         attach(id, tcp)
-        tcp.connect(InetSocketAddress(target.host, target.port), 10000)
-        (factory.createSocket(tcp, target.host, target.port, true) as SSLSocket).use { tls ->
+        supLanStage(SupLanConnectionStage.TCP) {
+          tcp.connect(InetSocketAddress(target.host, target.port), 10000)
+        }
+        val ssl = supLanStage(SupLanConnectionStage.TLS) {
+          factory.createSocket(tcp, target.host, target.port, true) as SSLSocket
+        }
+        ssl.use { tls ->
           attach(id, tls)
           tls.soTimeout = 10000
-          SuplaDeviceTls.handshake(tls, target.host, target.port)
+          supLanStage(SupLanConnectionStage.TLS) { SuplaDeviceTls.handshake(tls, target.host, target.port) }
           val input = DataInputStream(tls.inputStream)
           val output = DataOutputStream(tls.outputStream)
           fun send(requestId: Int, call: Int, data: ByteArray) =
             SupLanSrpc.write(output, SupLanSrpcFrame(SupLanServerIdentityWire.PROTOCOL_VERSION, requestId, call, data))
-          send(1, SupLanSrpc.GET_VERSION, ByteArray(0))
-          check(SupLanSrpc.serverVersion(SupLanSrpc.read(input)).supportsSupLan)
+          supLanStage(SupLanConnectionStage.VERSION) {
+            send(1, SupLanSrpc.GET_VERSION, ByteArray(0))
+            check(SupLanSrpc.serverVersion(SupLanSrpc.read(input)).supportsSupLan)
+          }
           requireActive(context, target)
           update(id, SupLanReceiverPhase.REGISTERING)
           val registration = SupLanDeviceRegistrationExchange(input, output, requestId = 2)

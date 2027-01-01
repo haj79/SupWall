@@ -63,6 +63,24 @@ class SuplaDeviceTlsTest {
     assertFalse(matches("192.168.1.1", 2016))
   }
 
+  @Test fun betaCloudAllowsOnlyExactCnAndPort() {
+    val subject = X500Principal("CN=beta-cloud.supla.org,OU=Public Cloud Services,O=SUPLA.ORG,C=PL")
+    assertTrue(SuplaDeviceTls.isOfficialCloudHost("beta-cloud.supla.org"))
+    assertTrue(SuplaDeviceTls.allowsLegacyCloudName("beta-cloud.supla.org", 2016))
+    assertTrue(SuplaDeviceTls.matchesLegacyCloudName("BETA-CLOUD.SUPLA.ORG.", 2016, subject, null))
+    assertFalse(SuplaDeviceTls.allowsLegacyCloudName("beta-cloud.supla.org", 443))
+    assertFalse(SuplaDeviceTls.allowsLegacyCloudName("beta-cloud.supla.org.example.com", 2016))
+    assertFalse(SuplaDeviceTls.allowsLegacyCloudName("foo.supla.org", 2016))
+    assertFalse(SuplaDeviceTls.matchesLegacyCloudName("beta-cloud.supla.org", 2016,
+      X500Principal("CN=svr57.supla.org"), null))
+    assertFalse(SuplaDeviceTls.matchesLegacyCloudName("beta-cloud.supla.org", 2016,
+      X500Principal("CN=*.supla.org"), null))
+    assertFalse(SuplaDeviceTls.matchesLegacyCloudName("beta-cloud.supla.org", 2016,
+      subject, listOf(listOf(2, "wrong.supla.org"))))
+    assertTrue(SuplaDeviceTls.matchesLegacyCloudName("beta-cloud.supla.org", 2016,
+      subject, listOf(listOf(2, "beta-cloud.supla.org"))))
+  }
+
   @Test fun dnsSanTakesPrecedenceOverCommonName() {
     val subject = X500Principal("CN=svr57.supla.org,O=SUPLA.ORG")
     fun matches(vararg san: List<*>) =

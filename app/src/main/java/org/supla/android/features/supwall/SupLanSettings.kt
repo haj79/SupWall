@@ -94,8 +94,8 @@ internal fun SupLanSettings() {
                 if (version.supportsSupLan) "obsługuje 30" else "brak obsługi 30"
             } catch (e: CancellationException) {
               throw e
-            } catch (_: Exception) {
-              serverCheck = "Nie udało się sprawdzić serwera przez TLS"
+            } catch (e: Exception) {
+              serverCheck = SupLanConnectionDiagnostics.describe(e, SupLanConnectionStage.TCP)
             } finally { checking = false }
           }
         }) { Text(if (checking) "Sprawdzanie…" else "Sprawdź serwer SUPLA") }

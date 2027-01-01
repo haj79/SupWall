@@ -190,7 +190,9 @@ internal class SupLanDeviceRegistrationExchange(
         SupLanSrpc.REGISTER_DEVICE_E, request))
     } finally { request.fill(0) }
     val registration = SupLanSrpc.read(input)
-    if (!SupLanDeviceRegistrationWire.accepted(registration)) throw IOException("Serwer odrzucił rejestrację")
+    if (!SupLanDeviceRegistrationWire.accepted(registration)) {
+      throw SupLanRegistrationRejected(ByteBuffer.wrap(registration.data).order(ByteOrder.LITTLE_ENDIAN).int)
+    }
     val identity = SupLanSrpc.read(input)
     if (identity.version < SupLanServerIdentityWire.PROTOCOL_VERSION ||
       identity.call != SupLanServerIdentityWire.CALL_IDENTITIES) throw IOException("Brak tożsamości SERVER")
