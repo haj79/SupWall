@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -95,9 +97,82 @@ internal fun SupLanSettings() {
           }
         }) { Text(if (checking) "Sprawdzanie…" else "Sprawdź serwer SUPLA") }
         serverCheck?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        SupLanAccountPreparationContent()
         Text("Diagnostyka wykrywania; bez autoryzacji i odczytu kanałów.",
           color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
       }
     }
   }
+}
+
+
+/** Temporary test controls. Do not start a registration from this section. */
+@Composable
+private fun SupLanAccountPreparationContent() {
+  val context = LocalContext.current
+  val scope = rememberCoroutineScope()
+  var preparation by remember(context) { mutableStateOf<SupLanAccountPreparation?>(null) }
+  var notice by remember(context) { mutableStateOf<String?>(null) }
+  var confirming by remember { mutableStateOf(false) }
+  var busy by remember { mutableStateOf(false) }
+
+  LaunchedEffect(context) {
+    try { preparation = SupLanAccountIdentityStore.inspectActive(context) }
+    catch (e: CancellationException) { throw e }
+    catch (_: Exception) { notice = "Nie udało się odczytać aktywnego konta" }
+  }
+
+  val account = preparation
+  val target = account?.target
+  if (account != null && target != null) {
+    Text("Konto: ${account.name} • ${target.host}", style = MaterialTheme.typography.bodyMedium)
+    Text(when (account.status) {
+      SupLanAccountIdentityStatus.READY -> "Tożsamość urządzenia zapisana • jeszcze niezarejestrowane"
+      SupLanAccountIdentityStatus.MISSING -> "Brak kluczy urządzenia dla tego konta"
+      SupLanAccountIdentityStatus.LEGACY_IDENTITY -> "Wykryto starszą tożsamość. Wymaga sprawdzenia; nie tworzymy nowej."
+      SupLanAccountIdentityStatus.STORAGE_ERROR -> "Nie można odczytać tożsamości. Nie tworzymy nowych kluczy."
+      SupLanAccountIdentityStatus.PROFILE_CHANGED -> "Zmieniono aktywne konto"
+      SupLanAccountIdentityStatus.NO_EMAIL_ACCOUNT -> "Brak konta z logowaniem e-mail"
+    }, style = MaterialTheme.typography.bodySmall)
+    if (account.status == SupLanAccountIdentityStatus.MISSING) {
+      OutlinedButton(enabled = !busy, onClick = { confirming = true }) {
+        Text(if (busy) "Zapisywanie…" else "Przygotuj tożsamość urządzenia")
+      }
+    }
+    if (confirming) {
+      AlertDialog(
+        onDismissRequest = { confirming = false },
+        title = { Text("Przygotowanie konta testowego") },
+        text = {
+          Text("${account.name}\n${target.email}\n${target.host}:${target.port}\n\n" +
+            "Utworzymy i zaszyfrujemy osobną tożsamość urządzenia tylko dla tego konta. " +
+            "Nie wyślemy rejestracji do Cloud.")
+        },
+        confirmButton = {
+          TextButton(onClick = {
+            confirming = false
+            busy = true
+            notice = null
+            scope.launch {
+              try {
+                val result = SupLanAccountIdentityStore.prepare(context, target, userApproved = true)
+                notice = when (result) {
+                  SupLanAccountIdentityStatus.READY -> "Klucze zapisane lokalnie"
+                  SupLanAccountIdentityStatus.PROFILE_CHANGED -> "Konto zostało zmienione; nic nie zapisano"
+                  else -> "Nie utworzono tożsamości"
+                }
+                preparation = SupLanAccountIdentityStore.inspectActive(context)
+              } catch (e: CancellationException) { throw e }
+              catch (_: Exception) { notice = "Nie udało się przygotować tożsamości" }
+              finally { busy = false }
+            }
+          }) { Text("Przygotuj") }
+        },
+        dismissButton = { TextButton(onClick = { confirming = false }) { Text("Anuluj") } }
+      )
+    }
+  } else if (account != null) {
+    Text("Wybierz aktywne konto SUPLA z logowaniem e-mail.", style = MaterialTheme.typography.bodySmall)
+  }
+  notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
