@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.rx3.await
+import kotlinx.coroutines.withTimeoutOrNull
 import org.supla.android.BuildConfig
 import org.supla.android.features.localpanel.SuplaDeviceTls
 
@@ -31,14 +33,18 @@ internal data class SupLanReceiverState(
   val phase: SupLanReceiverPhase = SupLanReceiverPhase.IDLE,
   val target: SupLanAccountTarget? = null,
   val deviceId: Int? = null,
-  val error: String? = null
+  val error: String? = null,
+  val accessChannelId: Int? = null,
+  val accessWaiting: Boolean = false,
+  val accessMessage: String? = null,
+  val provisionedChannels: Set<Int> = emptySet()
 ) {
   val running: Boolean get() = phase in setOf(
     SupLanReceiverPhase.CONNECTING, SupLanReceiverPhase.REGISTERING,
     SupLanReceiverPhase.SYNCING, SupLanReceiverPhase.ONLINE)
 }
 
-/** Test-only zero-channel receiver. No automatic registration, retry, peer access or control. */
+/** Test-only zero-channel receiver. Manual READ access request; no local commands. */
 internal object SupLanReceiverController {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val mutableState = MutableStateFlow(SupLanReceiverState())
@@ -46,12 +52,15 @@ internal object SupLanReceiverController {
   private var generation = 0L
   private var job: Job? = null
   private var socket: Socket? = null
+  private data class AccessRequest(val channelId: Int, val allowApproval: Boolean)
+  private var queuedAccess: AccessRequest? = null
 
   @Synchronized
   fun connect(context: Context, target: SupLanAccountTarget, userApproved: Boolean) {
     require(userApproved && BuildConfig.BUILD_TYPE == "internaltest")
     if (!SupLanDiscovery.state.value.enabled || mutableState.value.running) return
     generation++
+    queuedAccess = null
     val id = generation
     mutableState.value = SupLanReceiverState(SupLanReceiverPhase.CONNECTING, target)
     job = scope.launch { run(context.applicationContext, target, id) }
@@ -60,6 +69,7 @@ internal object SupLanReceiverController {
   @Synchronized
   fun stop() {
     generation++
+    queuedAccess = null
     job?.cancel()
     job = null
     closeSocket()
@@ -94,7 +104,37 @@ internal object SupLanReceiverController {
     job?.cancel()
     job = null
     closeSocket()
-    mutableState.value = mutableState.value.copy(phase = SupLanReceiverPhase.ERROR, error = reason)
+    mutableState.value = mutableState.value.copy(phase = SupLanReceiverPhase.ERROR, error = reason,
+      accessWaiting = false, provisionedChannels = emptySet())
+  }
+
+  /** One request in flight: the server result has no ChannelId. */
+  @Synchronized
+  fun requestRead(target: SupLanAccountTarget, channelId: Int, allowApproval: Boolean) {
+    val current = mutableState.value
+    if (channelId <= 0 || current.phase != SupLanReceiverPhase.ONLINE ||
+      !target.matchesActive(current.target) || current.accessWaiting) return
+    queuedAccess = AccessRequest(channelId, allowApproval)
+    mutableState.value = current.copy(accessChannelId = channelId, accessWaiting = true,
+      accessMessage = "Wysyłanie wniosku READ…")
+  }
+
+  @Synchronized
+  private fun takeAccess(id: Long): AccessRequest? {
+    if (id != generation) throw CancellationException("Receiver stopped")
+    return queuedAccess.also { queuedAccess = null }
+  }
+
+  @Synchronized
+  private fun accessFinished(id: Long, message: String) {
+    if (id != generation) throw CancellationException("Receiver stopped")
+    mutableState.value = mutableState.value.copy(accessWaiting = false, accessMessage = message)
+  }
+
+  @Synchronized
+  private fun publishPeers(id: Long, channels: Set<Int>) {
+    if (id != generation) throw CancellationException("Receiver stopped")
+    mutableState.value = mutableState.value.copy(provisionedChannels = channels)
   }
 
   private suspend fun allowed(context: Context, target: SupLanAccountTarget): Boolean =
@@ -181,9 +221,29 @@ internal object SupLanReceiverController {
           var pingSent: Long? = null
           var requestId = 4
           var synced = false
+          var accessSent: Long? = null
+          val readBySource = mutableMapOf<Int, Set<Int>>()
           while (true) {
             requireActive(context, target)
+            if (synced && accessSent == null) {
+              val requested = takeAccess(id)
+              if (requested != null) {
+                val exists = withTimeoutOrNull(5000) {
+                  supWallChannelEntryPoint(context).channelRepository().findObservableList(target.profileId)
+                    .firstOrError().await().any { it.remoteId == requested.channelId && it.profileId == target.profileId }
+                }
+                requireActive(context, target)
+                if (exists != true) accessFinished(id, "Wybrany kanał nie należy do aktywnego konta")
+                else {
+                  send(requestId++, SupLanAccessWire.ENSURE,
+                    SupLanAccessWire.ensureRead(requested.channelId, requested.allowApproval))
+                  accessSent = SystemClock.elapsedRealtime()
+                }
+              }
+            }
             val now = SystemClock.elapsedRealtime()
+            if (accessSent?.let { now - it >= 20000L } == true)
+              throw IOException("Access response timeout")
             if (!synced && now >= syncDeadline) throw IOException("Sync timeout")
             if (pingSent?.let { now - it >= maxOf(5000L, pingInterval * 2) } == true)
               throw IOException("Ping timeout")
@@ -203,7 +263,36 @@ internal object SupLanReceiverController {
                 }
               }
               SupLanSrpc.PING_SERVER_RESULT -> pingSent = null
-              // No ACL or peer provisioning implemented yet. Never accept or ACK it.
+              SupLanAccessWire.ENSURE_RESULT -> {
+                check(accessSent != null)
+                val result = SupLanAccessWire.accessResult(frame.data)
+                accessSent = null
+                val message = when {
+                  result.granted -> "Cloud przyznał READ • oczekiwanie na klucz lub połączenie LAN"
+                  result.result == 0 && result.status == 2 -> "Oczekuje na zatwierdzenie w Cloud"
+                  result.status == 3 || result.result == 9 -> "Odmowa dostępu"
+                  result.result == 10 -> "Nie znaleziono kanału lub źródła"
+                  else -> "Odpowiedź serwera: ${result.result} / ${result.status} / ${result.delivery}"
+                }
+                accessFinished(id, message)
+              }
+              SupLanAccessWire.DESTINATION_ASSOCIATION -> {
+                try {
+                  requireActive(context, target)
+                  val result = SupLanDestinationStore.apply(context, target, saved.deviceId, frame.data)
+                  send(requestId++, SupLanAccessWire.DESTINATION_RESULT,
+                    SupLanAccessWire.destinationResult(frame.data, result.code))
+                  if (result.code == SupLanAccessWire.OK) {
+                    val sourceId = java.nio.ByteBuffer.wrap(frame.data, 10, 4)
+                      .order(java.nio.ByteOrder.LITTLE_ENDIAN).int
+                    readBySource[sourceId] = result.readChannels
+                    publishPeers(id, readBySource.values.flatten().toSet())
+                  } else if (result.code == SupLanAccessWire.PERSISTENCE_ERROR) {
+                    throw IOException("Peer persistence error")
+                  }
+                } finally { frame.data.fill(0) }
+              }
+              // Source associations, target bindings and control are not advertised by this receiver.
               else -> throw IOException("Unsupported receiver call")
             }
           }

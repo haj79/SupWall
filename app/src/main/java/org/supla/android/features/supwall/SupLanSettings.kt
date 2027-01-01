@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -181,5 +183,51 @@ private fun SupLanAccountPreparationContent() {
       Text("ID urządzenia: $it", style = MaterialTheme.typography.bodySmall)
     }
   }
+  if (target != null && target.matchesActive(receiver.target) && receiver.phase == SupLanReceiverPhase.ONLINE) {
+    SupLanReadAccessContent(target, receiver)
+  }
   notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+}
+
+
+@Composable
+private fun SupLanReadAccessContent(target: SupLanAccountTarget, receiver: SupLanReceiverState) {
+  val channels = rememberSupWallChannels(active = true).filter { it.entity.profileId == target.profileId }
+  var selectedId by remember(target.accountKey, target.profileId) { mutableStateOf<Int?>(null) }
+  var expanded by remember { mutableStateOf(false) }
+  val selected = channels.firstOrNull { it.entity.remoteId == selectedId } ?: channels.singleOrNull()
+  Text("Kanał do testu SupLAN (odczyt)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+  if (channels.isEmpty()) {
+    Text("Brak kanałów aktywnego konta. Poczekaj na synchronizację SUPLA.", style = MaterialTheme.typography.bodySmall)
+    return
+  }
+  Column {
+    OutlinedButton(enabled = !receiver.accessWaiting, onClick = { expanded = true }) {
+      Text(selected?.let { "${it.name} • ID ${it.entity.remoteId}" } ?: "Wybierz kanał")
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      channels.forEach { channel ->
+        DropdownMenuItem(
+          text = { Text("${channel.name} • ${channel.location} (ID ${channel.entity.remoteId})") },
+          onClick = { selectedId = channel.entity.remoteId; expanded = false }
+        )
+      }
+    }
+  }
+  val id = selected?.entity?.remoteId
+  OutlinedButton(enabled = id != null && !receiver.accessWaiting, onClick = {
+    id?.let { SupLanReceiverController.requestRead(target, it, allowApproval = true) }
+  }) { Text("Poproś o dostęp READ") }
+  OutlinedButton(enabled = id != null && !receiver.accessWaiting, onClick = {
+    id?.let { SupLanReceiverController.requestRead(target, it, allowApproval = false) }
+  }) { Text("Sprawdź dostęp po zatwierdzeniu") }
+
+  if (id != null && receiver.accessChannelId == id) {
+    receiver.accessMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+  }
+  if (id != null && id in receiver.provisionedChannels) {
+    Text("Klucz i uprawnienia READ odebrane i zapisane", color = MaterialTheme.colorScheme.primary,
+      style = MaterialTheme.typography.bodyMedium)
+    Text("Odczyt lokalny jeszcze nieaktywny.", style = MaterialTheme.typography.bodySmall)
+  }
 }
