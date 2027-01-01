@@ -2,8 +2,8 @@ package org.supla.android.features.supwall
 
 // SPDX-License-Identifier: GPL-2.0-or-later
 // TDS_SuplaRegisterDevice_E and TDS_SuplaDeviceChannel_C from SUPLA protocol.
-// No credential or full packet logging. Do not start a registration until its
-// owner supplies a complete, live channel backend and confirms the handover.
+// No credential or full packet logging. Device backends and the zero-channel
+// test receiver have separate, explicitly approved registration paths.
 
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -75,6 +75,16 @@ internal object SupLanDeviceRegistrationWire {
     return encode(credentials, channels, "SupWall Panel", enabledFlags, softwareVersion)
   }
 
+  /** Receiver-only test registration: never publish I/O channels. */
+  fun receiverRequest(
+    credentials: SupLanDeviceCredentials,
+    userApproved: Boolean,
+    softwareVersion: String
+  ): ByteArray {
+    require(userApproved)
+    return encode(credentials, emptyList(), "SupWall Panel", 0, softwareVersion)
+  }
+
   private fun encode(
     credentials: SupLanDeviceCredentials,
     channels: List<SupLanRegistrationChannel>,
@@ -123,9 +133,12 @@ internal object SupLanDeviceRegistrationWire {
  *
  * Not launched by the diagnostics switch. No automatic registration or retry.
  */
+internal data class SupLanReceiverRegistration(val identity: SupLanServerIdentity, val activityTimeoutSeconds: Int)
+
 internal class SupLanDeviceRegistrationExchange(
   private val input: DataInputStream,
-  private val output: DataOutputStream
+  private val output: DataOutputStream,
+  private val requestId: Int = 1
 ) {
   fun existing(
     credentials: SupLanDeviceCredentials,
@@ -143,7 +156,7 @@ internal class SupLanDeviceRegistrationExchange(
     require(ownerStopped && newRegistrationDisabled && takeoverApproved)
     val request = SupLanDeviceRegistrationWire.existingRequest(
       credentials, confirmedSlots, channels, existingFlags, softwareVersion)
-    return exchange(request, channels.map { it.number })
+    return exchange(request, channels.map { it.number }).identity
   }
 
   fun first(
@@ -155,10 +168,17 @@ internal class SupLanDeviceRegistrationExchange(
   ): SupLanServerIdentity {
     val request = SupLanDeviceRegistrationWire.firstRequest(
       credentials, userApproved, channels, enabledFlags, softwareVersion)
-    return exchange(request, channels.map { it.number })
+    return exchange(request, channels.map { it.number }).identity
   }
 
-  private fun exchange(request: ByteArray, registeredChannelNumbers: List<Int>): SupLanServerIdentity {
+  fun receiver(
+    credentials: SupLanDeviceCredentials,
+    softwareVersion: String,
+    userApproved: Boolean
+  ): SupLanReceiverRegistration =
+    exchange(SupLanDeviceRegistrationWire.receiverRequest(credentials, userApproved, softwareVersion), emptyList())
+
+  private fun exchange(request: ByteArray, registeredChannelNumbers: List<Int>): SupLanReceiverRegistration {
     // The positional snapshot must describe the exact channel sequence in the request.
     require(request.size == 584 + 25 * registeredChannelNumbers.size)
     require((request[583].toInt() and 0xFF) == registeredChannelNumbers.size)
@@ -166,7 +186,7 @@ internal class SupLanDeviceRegistrationExchange(
       (request[584 + 25 * i].toInt() and 0xFF) == registeredChannelNumbers[i]
     })
     try {
-      SupLanSrpc.write(output, SupLanSrpcFrame(SupLanServerIdentityWire.PROTOCOL_VERSION, 1,
+      SupLanSrpc.write(output, SupLanSrpcFrame(SupLanServerIdentityWire.PROTOCOL_VERSION, requestId,
         SupLanSrpc.REGISTER_DEVICE_E, request))
     } finally { request.fill(0) }
     val registration = SupLanSrpc.read(input)
@@ -174,7 +194,8 @@ internal class SupLanDeviceRegistrationExchange(
     val identity = SupLanSrpc.read(input)
     if (identity.version < SupLanServerIdentityWire.PROTOCOL_VERSION ||
       identity.call != SupLanServerIdentityWire.CALL_IDENTITIES) throw IOException("Brak tożsamości SERVER")
-    return SupLanServerIdentityWire.decode(identity.data, registeredChannelNumbers)
+    val snapshot = SupLanServerIdentityWire.decode(identity.data, registeredChannelNumbers)
       ?: throw IOException("Niezgodna mapa identyfikatorów SERVER")
+    return SupLanReceiverRegistration(snapshot, registration.data[4].toInt() and 0xFF)
   }
 }

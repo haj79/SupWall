@@ -15,6 +15,9 @@ internal object SupLanSrpc {
   const val GET_VERSION = 10
   const val VERSION_RESULT = 20
   const val VERSION_ERROR = 30
+  const val PING_SERVER = 40
+  const val PING_SERVER_RESULT = 50
+  const val DEVICE_SYNC_DONE = 1270
   const val REGISTER_DEVICE_E = 69
   const val REGISTER_RESULT = 70
   const val REGISTER_RESULT_B = 71
@@ -33,13 +36,19 @@ internal object SupLanSrpc {
     out.flush()
   }
 
-  fun read(input: DataInputStream): SupLanSrpcFrame {
+  fun read(input: DataInputStream): SupLanSrpcFrame = readAfterFirstByte(input, input.readUnsignedByte())
+
+  /** A caller may poll for the first byte; a partial frame must never be retried. */
+  fun readAfterFirstByte(input: DataInputStream, firstByte: Int): SupLanSrpcFrame {
     fun expectTag() {
       val tag = ByteArray(TAG.size)
       input.readFully(tag)
       if (!tag.contentEquals(TAG)) throw IOException("Nieprawidłowa ramka SRPC")
     }
-    expectTag()
+    val tag = ByteArray(TAG.size)
+    tag[0] = firstByte.toByte()
+    input.readFully(tag, 1, tag.size - 1)
+    if (!tag.contentEquals(TAG)) throw IOException("Nieprawidłowa ramka SRPC")
     val version = input.readUnsignedByte()
     val header = ByteArray(12).also { input.readFully(it) }
     val buf = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
