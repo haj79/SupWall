@@ -1,0 +1,73 @@
+package org.supla.android.features.supwall;
+
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Vectors: SUPLA/supla-device 7431ae41,
+// extras/test/SupLanProductionTests/suplan_vectors_tests.cpp.
+
+import static org.junit.Assert.*;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import org.junit.Test;
+
+public class SupLanLocalWireTest {
+  private static byte[] hex(String s) {
+    byte[] result = new byte[s.length() / 2];
+    for (int i = 0; i < result.length; i++) result[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
+    return result;
+  }
+
+  @Test public void officialVectorsAndReplay() throws Exception {
+    byte[] context = SupLanLocalWire.context(1001, 1002, 1, 1);
+    assertArrayEquals(hex("01000000000000000001000003e901000003ea0000000100000001"), context);
+    byte[] key = hex("615620310e8a6abbf50536fdcb665e96341e88814a5fcee5474636357ca7e985");
+    byte[] nonce = hex("000102030405060708090a0b0c0d0e0f");
+    try (SupLanLocalWire.Peer peer = new SupLanLocalWire.Peer(context, key)) {
+      assertArrayEquals(hex("010146521d2f6e26c5015da7c5748b606850000102030405060708090a0b0c0d0e0f8b1dd4da9c29ffe4d0a1c6c1895a4eb1"),
+          peer.locate(nonce));
+      assertTrue(peer.validLocateReply(hex("0102000102030405060708090a0b0c0d0e0ffed3613442b3459351ef93febcfa9c4b"), nonce));
+      byte[] init = peer.init(nonce, 29);
+      assertArrayEquals(hex("010346521d2f6e26c5015da7c5748b606850000102030405060708090a0b0c0d0e0f1d040000000000a3cc88271c9a3d94afeba2db8f8ed286"), init);
+      byte[] accept = hex("010446521d2f6e26c5015da7c5748b606850101112131415161718191a1b1c1d1e1f01020304050607081d0400000000008534c7c2750f4a5177d20469a5004dea");
+      try (SupLanLocalWire.Session session = peer.session(key, init, accept)) {
+        assertArrayEquals(hex("f207633a8d05799b28b0c734e138ccfa"), session.txKey);
+        assertArrayEquals(hex("7933a4a94ddd66a9"), session.txPrefix);
+        assertArrayEquals(hex("06a16e7e5fdfa15373b0726712d8a580"), session.rxKey);
+        assertArrayEquals(hex("84066b7bfba10814"), session.rxPrefix);
+        assertArrayEquals(hex("000105010203040506070800000000000b70c4e8905f277bee703c2e6c7c6d4affa2a64940b79a7e5779774f"),
+            session.read(50001, 0));
+        byte[] ack = hex("0200000001000000000003");
+        byte[] frame = SupLanLocalWire.seal(session.id, 0, session.rxKey, session.rxPrefix, ack);
+        byte[] datagram = new byte[frame.length + 1];
+        System.arraycopy(frame, 0, datagram, 1, frame.length);
+        byte[] forged = datagram.clone();
+        forged[forged.length - 1] ^= 1;
+        assertNull(session.receive(forged));
+        assertArrayEquals(ack, session.receive(datagram));
+        assertNull(session.receive(datagram));
+        assertEquals(3, SupLanLocalWire.ack(ack, 0));
+        // Independent AES-CCM vector for a multi-block native channel snapshot.
+        byte[] response = hex("000105010203040506070800000001002f39cf98433f309a3028c3c56a677aac6c5f949adcbf46b44f1e1508a1ebfc41fb60bcc0f23528c0ec8db77091c4bdb9e0e1fe39190181409a048a4ec722244a");
+        byte[] stateApp = session.receive(response);
+        assertNotNull(stateApp);
+        assertEquals(45, SupLanLocalWire.state(stateApp, 50001, 2900)[26]);
+
+      }
+      accept[64] ^= 1;
+      assertFalse(peer.validAccept(init, accept));
+    }
+  }
+
+  @Test public void acceptsOnlyMatchingChannelAndType() {
+    byte[] state = new byte[36];
+    state[0] = (byte) 255;
+    ByteBuffer.wrap(state).order(ByteOrder.LITTLE_ENDIAN).putInt(1, 2900);
+    state[26] = 45;
+    byte[] app = ByteBuffer.allocate(47).put((byte) 2).putInt(6).put((byte) 0)
+        .put((byte) 1).putInt(50001).put(state).array();
+    assertArrayEquals(state, SupLanLocalWire.state(app, 50001, 2900));
+    assertNull(SupLanLocalWire.state(app, 50002, 2900));
+    assertNull(SupLanLocalWire.state(app, 50001, 123));
+    app[11] = 0;
+    assertNull(SupLanLocalWire.state(app, 50001, 2900));
+  }
+}

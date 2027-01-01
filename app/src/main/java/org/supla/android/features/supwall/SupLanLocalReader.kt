@@ -1,0 +1,203 @@
+package org.supla.android.features.supwall
+
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.SystemClock
+import java.net.DatagramPacket
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.MulticastSocket
+import java.net.NetworkInterface
+import java.net.SocketTimeoutException
+import java.security.MessageDigest
+import java.security.SecureRandom
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
+
+/** Explicit one-shot, READ-only diagnostic. No cloud requests or control messages. */
+internal object SupLanLocalReader {
+  private val mutex = Mutex()
+  private val random = SecureRandom()
+
+  private class ReadFailure(message: String) : Exception(message)
+  private data class Datagram(val sender: InetSocketAddress, val data: ByteArray)
+
+  suspend fun read(
+    context: Context, target: SupLanAccountTarget,
+    sourceId: Int, channelId: Int, function: Int, channelType: Int
+  ): String = withContext(Dispatchers.IO) {
+    if (!mutex.tryLock()) return@withContext "Odczyt lokalny już trwa"
+    try {
+      checkActive(context, target)
+      val creds = SupLanAccountIdentityStore.credentialsForActive(context, target)
+        ?: throw ReadFailure("Brak zapisanej tożsamości odbiornika")
+      val identity = try {
+        SupLanReceiverIdentityStore.existing(context, target, creds.guid)
+          ?: throw ReadFailure("Brak potwierdzonego ID odbiornika")
+      } finally {
+        creds.guid.fill(0)
+        creds.authKey.fill(0)
+      }
+      val snapshot = SupLanDestinationStore.readPeer(context, target, identity.deviceId, sourceId, channelId)
+        ?: throw ReadFailure("Brak zapisanego dostępu READ dla tego kanału")
+      val key = checkNotNull(snapshot.key)
+      try {
+        val activeCheck: suspend () -> Unit = {
+          checkActive(context, target)
+          val saved = SupLanDestinationStore.readPeer(context, target, identity.deviceId, sourceId, channelId)
+            ?: throw ReadFailure("Uprawnienia READ zostały zmienione")
+          try {
+            if (saved.context != snapshot.context || saved.revision != snapshot.revision ||
+              !MessageDigest.isEqual(key, saved.key)) throw ReadFailure("Uprawnienia READ zostały zmienione")
+          } finally { saved.key?.fill(0) }
+        }
+        val state = receiveState(context, snapshot, key, channelId, channelType, activeCheck)
+        activeCheck()
+        val offline = state[21].toInt() and 255
+        val position = state[26].toInt()
+        state.fill(0)
+        when {
+          offline != 0 -> "SupLAN • odczyt lokalny potwierdzony; kanał niedostępny (status $offline)"
+          function in setOf(110, 115, 900, 910, 920, 930) && position in 0..100 ->
+            "SupLAN • lokalny odczyt: $position% zamknięcia"
+          function in setOf(110, 115, 900, 910, 920, 930) ->
+            "SupLAN • lokalny odczyt OK; pozycja nieznana"
+          else -> "SupLAN • lokalny odczyt stanu kanału potwierdzony"
+        }
+      } finally { key.fill(0) }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: ReadFailure) {
+      e.message ?: "Błąd lokalnego odczytu"
+    } catch (_: Exception) {
+      "SupLAN • błąd sieci lub uwierzytelnienia lokalnego"
+    } finally { mutex.unlock() }
+  }
+
+  private suspend fun checkActive(context: Context, target: SupLanAccountTarget) {
+    currentCoroutineContext().ensureActive()
+    if (!SupLanDiscovery.state.value.enabled || !SupLanAccountIdentityStore.isActive(context, target))
+      throw ReadFailure("SupLAN wyłączony lub zmieniono konto")
+  }
+
+  private suspend fun receiveState(
+    context: Context, snapshot: SupLanDestinationSnapshot, key: ByteArray,
+    channelId: Int, channelType: Int, activeCheck: suspend () -> Unit
+  ): ByteArray {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    // Permit LAN without internet validation, but never cellular/VPN.
+    val links = manager.allNetworks.sortedByDescending { it == manager.activeNetwork }.mapNotNull { network ->
+      val caps = manager.getNetworkCapabilities(network) ?: return@mapNotNull null
+      if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ||
+        (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+          !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) return@mapNotNull null
+      val props = manager.getLinkProperties(network) ?: return@mapNotNull null
+      val iface = props.interfaceName?.let { NetworkInterface.getByName(it) } ?: return@mapNotNull null
+      val address = props.linkAddresses.firstOrNull { it.address is Inet4Address &&
+        !it.address.isLoopbackAddress && !it.address.isLinkLocalAddress }?.address ?: return@mapNotNull null
+      if (!iface.isUp || !iface.supportsMulticast()) return@mapNotNull null
+      Triple(network, iface, address)
+    }.distinctBy { it.second.name }
+    if (links.isEmpty()) throw ReadFailure("SupLAN • brak Wi-Fi lub Ethernet")
+    val c = snapshot.context
+    SupLanLocalWire.Peer(SupLanLocalWire.context(c.sourceId, c.destinationId, c.rootEpoch, c.generation), key).use { peer ->
+      for ((network, iface, address) in links) {
+        activeCheck()
+        MulticastSocket(null).use socketUse@{ socket ->
+          socket.bind(InetSocketAddress(address, 0))
+          network.bindSocket(socket)
+          socket.networkInterface = iface
+          socket.timeToLive = 1
+          val nonce = ByteArray(16).also { random.nextBytes(it) }
+          val locate = peer.locate(nonce)
+          val group = InetSocketAddress(InetAddress.getByName(SupLanDiscoveryPacket.GROUP), SupLanDiscoveryPacket.PORT)
+          val located = exchange(socket, group, locate, 450, activeCheck) {
+            peer.validLocateReply(it.data, nonce)
+          } ?: return@socketUse
+          val endpoint = located.sender
+          val ni = ByteArray(16).also { random.nextBytes(it) }
+          val init = peer.init(ni, 30)
+          val accepted = exchange(socket, endpoint, init, 450, activeCheck) {
+            it.sender == endpoint && peer.validAccept(init, it.data)
+          } ?: throw ReadFailure("SupLAN • wykryto urządzenie, brak potwierdzenia sesji")
+          peer.session(key, init, accepted.data).use { session ->
+            // A fresh sequence for each READ permits a new STATE after a lost
+            // snapshot; no nonce reuse with changed plaintext. Reads are idempotent.
+            var acknowledged = false
+            var latest: ByteArray? = null
+            for (seq in 0..2) {
+              activeCheck()
+              send(socket, endpoint, session.read(channelId, seq))
+              val end = SystemClock.elapsedRealtime() + 700
+              while (SystemClock.elapsedRealtime() < end) {
+                val datagram = receive(socket, end) ?: break
+                currentCoroutineContext().ensureActive()
+                if (datagram.sender != endpoint) continue
+                val app = session.receive(datagram.data) ?: continue
+                try {
+                  val ack = SupLanLocalWire.ack(app, seq)
+                  if (ack == 3) acknowledged = true
+                  else if (ack >= 0) throw ReadFailure("SupLAN • READ odrzucony (kod $ack)")
+                  if (app.size == 7 && app[0] == 2.toByte() && app[4] == 2.toByte() &&
+                    app[1] == 0.toByte() && app[2] == 0.toByte() && app[3] == 0.toByte())
+                    throw ReadFailure("SupLAN • urządzenie odrzuciło sesję")
+                  SupLanLocalWire.state(app, channelId, channelType)?.let {
+                    latest?.fill(0)
+                    latest = it
+                  }
+                  val result = latest
+                  if (acknowledged && result != null) return result
+                } finally { app.fill(0) }
+              }
+            }
+            latest?.fill(0)
+            throw ReadFailure(if (acknowledged) "SupLAN • READ potwierdzony, brak stanu kanału"
+              else "SupLAN • sesja potwierdzona, brak odpowiedzi READ")
+          }
+        }
+      }
+    }
+    throw ReadFailure("SupLAN • urządzenie nie odpowiedziało na LOCATE")
+  }
+
+  private suspend fun exchange(
+    socket: MulticastSocket, endpoint: InetSocketAddress, frame: ByteArray, timeout: Long,
+    activeCheck: suspend () -> Unit, match: (Datagram) -> Boolean
+  ): Datagram? {
+    repeat(3) {
+      activeCheck()
+      send(socket, endpoint, frame)
+      val end = SystemClock.elapsedRealtime() + timeout
+      while (SystemClock.elapsedRealtime() < end) {
+        val packet = receive(socket, end) ?: break
+        currentCoroutineContext().ensureActive()
+        if (match(packet)) return packet
+      }
+    }
+    return null
+  }
+
+  private fun send(socket: MulticastSocket, endpoint: InetSocketAddress, data: ByteArray) {
+    socket.send(DatagramPacket(data, data.size, endpoint))
+  }
+
+  private fun receive(socket: MulticastSocket, deadline: Long): Datagram? {
+    val remaining = deadline - SystemClock.elapsedRealtime()
+    if (remaining <= 0) return null
+    socket.soTimeout = remaining.coerceIn(1, 1000).toInt()
+    val buffer = ByteArray(251)
+    val packet = DatagramPacket(buffer, buffer.size)
+    return try {
+      socket.receive(packet)
+      Datagram(InetSocketAddress(packet.address, packet.port), buffer.copyOf(packet.length))
+    } catch (_: SocketTimeoutException) { null }
+  }
+}

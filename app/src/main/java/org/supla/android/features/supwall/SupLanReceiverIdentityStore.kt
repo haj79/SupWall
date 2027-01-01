@@ -53,6 +53,14 @@ internal object SupLanReceiverIdentityStore {
   fun hasIdentity(context: Context, target: SupLanAccountTarget): Boolean =
     prefs(context).contains(target.accountKey)
 
+  /** Never create or replace an identity during a local read. */
+  @Synchronized
+  fun existing(context: Context, target: SupLanAccountTarget, guid: ByteArray): SupLanReceiverIdentity? {
+    val encoded = prefs(context).getString(target.accountKey, null) ?: return null
+    val saved = SupLanReceiverIdentity.decode(encoded)
+    return saved.takeIf { it.guidHash == SupLanReceiverIdentity.hash(guid) }
+  }
+
   @Synchronized
   fun verifyGuid(context: Context, target: SupLanAccountTarget, guid: ByteArray) {
     val encoded = prefs(context).getString(target.accountKey, null) ?: return

@@ -52,6 +52,22 @@ internal object SupLanDestinationStore {
     } finally { plain.fill(0) }
   }
 
+  /** Read only the exact persisted, account-scoped grant. Caller wipes the returned key. */
+  @Synchronized
+  fun readPeer(context: Context, target: SupLanAccountTarget, deviceId: Int, sourceId: Int,
+               channelId: Int): SupLanDestinationSnapshot? {
+    require(deviceId > 0 && sourceId > 0 && channelId > 0)
+    val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val slot = "${target.accountKey}:$deviceId:$sourceId"
+    val snapshot = prefs.getString(slot, null)?.let { decrypt(it, slot) } ?: return null
+    if (snapshot.context.sourceId == sourceId && snapshot.context.destinationId == deviceId &&
+      snapshot.key != null && snapshot.resources.any { it.type == 1 && it.id == channelId && (it.permissions and 1) != 0 }) {
+      return snapshot
+    }
+    snapshot.key?.fill(0)
+    return null
+  }
+
   @Synchronized
   fun apply(context: Context, target: SupLanAccountTarget, deviceId: Int, data: ByteArray): SupLanDestinationResult {
     val next = try { SupLanAccessWire.destination(data) } catch (_: IllegalArgumentException) {

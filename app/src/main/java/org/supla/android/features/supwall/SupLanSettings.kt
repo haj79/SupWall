@@ -101,7 +101,7 @@ internal fun SupLanSettings() {
         }) { Text(if (checking) "Sprawdzanie…" else "Sprawdź serwer SUPLA") }
         serverCheck?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         if (BuildConfig.BUILD_TYPE == "internaltest") SupLanAccountPreparationContent()
-        Text("Diagnostyka wykrywania; dostęp lokalny do kanałów jeszcze nieaktywny.",
+        Text("Diagnostyka SupLAN: tylko lokalny odczyt, bez sterowania.",
           color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
       }
     }
@@ -183,7 +183,7 @@ private fun SupLanAccountPreparationContent() {
       Text("ID urządzenia: $it", style = MaterialTheme.typography.bodySmall)
     }
   }
-  if (target != null && target.matchesActive(receiver.target) && receiver.phase == SupLanReceiverPhase.ONLINE) {
+  if (target != null && account?.status == SupLanAccountIdentityStatus.READY) {
     SupLanReadAccessContent(target, receiver)
   }
   notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -196,13 +196,20 @@ private fun SupLanReadAccessContent(target: SupLanAccountTarget, receiver: SupLa
   var selectedId by remember(target.accountKey, target.profileId) { mutableStateOf<Int?>(null) }
   var expanded by remember { mutableStateOf(false) }
   val selected = channels.firstOrNull { it.entity.remoteId == selectedId } ?: channels.singleOrNull()
+  val context = LocalContext.current
+  val scope = rememberCoroutineScope()
+  var reading by remember(target.accountKey, target.profileId) { mutableStateOf(false) }
+  var localResult by remember(target.accountKey, target.profileId, selected?.entity?.remoteId) {
+    mutableStateOf<String?>(null)
+  }
+  val serverOnline = target.matchesActive(receiver.target) && receiver.phase == SupLanReceiverPhase.ONLINE
   Text("Kanał do testu SupLAN (odczyt)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
   if (channels.isEmpty()) {
     Text("Brak kanałów aktywnego konta. Poczekaj na synchronizację SUPLA.", style = MaterialTheme.typography.bodySmall)
     return
   }
   Column {
-    OutlinedButton(enabled = !receiver.accessWaiting, onClick = { expanded = true }) {
+    OutlinedButton(enabled = !receiver.accessWaiting && !reading, onClick = { expanded = true }) {
       Text(selected?.let { "${it.name} • ID ${it.entity.remoteId}" } ?: "Wybierz kanał")
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -215,19 +222,34 @@ private fun SupLanReadAccessContent(target: SupLanAccountTarget, receiver: SupLa
     }
   }
   val id = selected?.entity?.remoteId
-  OutlinedButton(enabled = id != null && !receiver.accessWaiting, onClick = {
+  OutlinedButton(enabled = serverOnline && id != null && !receiver.accessWaiting && !reading, onClick = {
     id?.let { SupLanReceiverController.requestRead(target, it, allowApproval = true) }
   }) { Text("Poproś o dostęp READ") }
-  OutlinedButton(enabled = id != null && !receiver.accessWaiting, onClick = {
+  OutlinedButton(enabled = serverOnline && id != null && !receiver.accessWaiting && !reading, onClick = {
     id?.let { SupLanReceiverController.requestRead(target, it, allowApproval = false) }
   }) { Text("Sprawdź dostęp po zatwierdzeniu") }
 
-  if (id != null && receiver.accessChannelId == id) {
+  if (serverOnline && id != null && receiver.accessChannelId == id) {
     receiver.accessMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
   }
-  if (id != null && id in receiver.provisionedChannels) {
+  if (serverOnline && id != null && id in receiver.provisionedChannels) {
     Text("Klucz i uprawnienia READ odebrane i zapisane", color = MaterialTheme.colorScheme.primary,
       style = MaterialTheme.typography.bodyMedium)
-    Text("Odczyt lokalny jeszcze nieaktywny.", style = MaterialTheme.typography.bodySmall)
   }
+  val sourceId = selected?.entity?.channelEntity?.deviceId
+  OutlinedButton(enabled = id != null && sourceId != null && sourceId > 0 && !reading, onClick = {
+    val channel = selected ?: return@OutlinedButton
+    val source = channel.entity.channelEntity.deviceId ?: return@OutlinedButton
+    reading = true
+    localResult = null
+    scope.launch {
+      try {
+        localResult = SupLanLocalReader.read(context.applicationContext, target, source,
+          channel.entity.remoteId, channel.entity.function.value, channel.entity.channelEntity.type)
+      } finally { reading = false }
+    }
+  }) { Text(if (reading) "Odczyt lokalny…" else "Odczytaj lokalnie (READ)") }
+  localResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+  if (!serverOnline) Text("Odczyt używa zapisanego dostępu; Cloud nie jest potrzebny.",
+    style = MaterialTheme.typography.bodySmall)
 }
