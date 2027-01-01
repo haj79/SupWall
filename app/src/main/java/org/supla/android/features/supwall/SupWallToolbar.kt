@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -21,11 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.supla.android.R
 import org.supla.android.main.LocalNavigator
 import org.supla.android.main.MainRoute
+import org.supla.android.main.topbar.LocalTopBarController
+import org.supla.android.main.topbar.TopBarEvent
 import org.supla.android.main.view.StandardTopBar
 
 /** Shared between the Scaffold's header and its SupWall content. */
@@ -51,6 +56,8 @@ internal fun SupWallTopBar(
   scrollBehavior: TopAppBarScrollBehavior? = null
 ) {
   val navigator = LocalNavigator.current
+  val topBarController = LocalTopBarController.current
+  val scope = rememberCoroutineScope()
   StandardTopBar(
     scrollBehavior = scrollBehavior,
     supWallBrand = true,
@@ -80,6 +87,20 @@ internal fun SupWallTopBar(
       }
       IconButton(modifier = Modifier.size(40.dp), onClick = { state.showSystemInfo = true }) {
         Icon(Icons.Default.Info, contentDescription = "System Info", tint = Color.White)
+      }
+      // A dedicated account action must remain visible even on the offline panel.
+      IconButton(modifier = Modifier.size(40.dp), onClick = {
+        if (connected) {
+          scope.launch { topBarController.emit(TopBarEvent.OpenProfileSelector) }
+        } else {
+          navigator?.navigateTo(MainRoute.Profiles)
+        }
+      }) {
+        Icon(
+          painter = painterResource(R.drawable.profile_unselected),
+          contentDescription = stringResource(R.string.profile_plural),
+          tint = Color.White
+        )
       }
     }
   )

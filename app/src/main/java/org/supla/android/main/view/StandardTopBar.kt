@@ -126,9 +126,10 @@ fun StandardTopBar(
             style = MaterialTheme.typography.headlineSmall.copy(
               fontSize = titleSize,
               fontWeight = FontWeight.Bold,
-              lineHeight = 36.sp
+              lineHeight = (titleSize.value * 1.15f).sp
             ),
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             color = Color.White
           )
@@ -161,8 +162,9 @@ fun StandardTopBar(
         SearchIcon(topBarController)
       }
       TopBarActions(
-        topBarState.actions,
-        searchIconVisible = searchState != null && !searchState.data.visible
+        // The panel renders its account action explicitly, not as an optional overflow item.
+        if (supWallBrand) topBarState.actions.filterNot { it == TopBarAction.ProfileSelect } else topBarState.actions,
+        searchIconVisible = !supWallBrand && searchState != null && !searchState.data.visible
       )
     },
     colors = TopAppBarDefaults.topAppBarColors(

@@ -61,6 +61,7 @@ import org.supla.android.main.EventBasedViewModelHost
 import org.supla.android.main.ListTab
 import org.supla.android.main.LocalNavigator
 import org.supla.android.main.MainComposeNavigator
+import org.supla.android.main.MainRoute
 import org.supla.android.main.scaffold.LocalScaffoldPadding
 import org.supla.android.main.scaffold.withLeftPanel
 import org.supla.android.main.topbar.HandleTopBarEvent
@@ -137,7 +138,11 @@ fun MainListScreen(
         ProfileSelectionDialog(
           profiles = it.profiles,
           onDismiss = viewModel::onDismissProfileSelection,
-          onProfileSelected = viewModel::onProfileSelected
+          onProfileSelected = viewModel::onProfileSelected,
+          onManageAccounts = {
+            viewModel.onDismissProfileSelection()
+            navigator.navigateTo(MainRoute.Profiles)
+          }
         )
       }
     }

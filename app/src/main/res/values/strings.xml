@@ -2,8 +2,8 @@
   <string name="confirm_button_text" translatable="false">OK</string>
   <string name="dont_have_account_yet">Don\'t have an account in Supla Cloud yet?</string>
 
-  <string name="app_name" translatable="false">SUPLA</string>
-  <string name="app_name_lowercased" translatable="false">supla</string>
+  <string name="app_name" translatable="false">SupWall Panel</string>
+  <string name="app_name_lowercased" translatable="false">supwall panel</string>
   <string name="profiles_title">Accounts</string>
   <string name="profile_name_label">ACCOUNT NAME</string>
   <string name="profile_default_name">Default account</string>
@@ -16,7 +16,7 @@
   <string name="add_account">Add an account</string>
   <string name="edit_account">Edit account</string>
   <string name="supla_cloud" translatable="false">Supla Cloud</string>
-  <string name="menubar_title" translatable="false">supla</string>
+  <string name="menubar_title" translatable="false">SupWall Panel</string>
   <string name="homepage" translatable="false">www.supla.org</string>
   <string name="homepage_url" translatable="false">https://www.supla.org</string>
   <string name="forumpage_url" translatable="false">https://en-forum.supla.org</string>
