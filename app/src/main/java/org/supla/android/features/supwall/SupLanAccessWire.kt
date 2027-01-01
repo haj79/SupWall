@@ -22,6 +22,8 @@ internal data class SupLanAccessResult(val result: Int, val status: Int, val del
 }
 
 internal object SupLanAccessWire {
+  const val READ = 1
+  const val CONTROL = 2
   const val ENSURE = 1340
   const val ENSURE_RESULT = 1350
   const val DESTINATION_ASSOCIATION = 1320
@@ -36,11 +38,20 @@ internal object SupLanAccessWire {
   const val KEY_REQUIRED = 11
   private const val HEADER = 66
 
-  fun ensureRead(channelId: Int, allowApproval: Boolean): ByteArray {
-    require(channelId > 0)
+  fun ensureRead(channelId: Int, allowApproval: Boolean): ByteArray =
+    ensureAccess(channelId, READ, allowApproval)
+
+  fun ensureAccess(channelId: Int, permission: Int, allowApproval: Boolean): ByteArray {
+    require(channelId > 0 && permission in listOf(READ, CONTROL))
     return ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
-      .put(1.toByte()).putInt(channelId).put(1.toByte()).put(1.toByte())
+      .put(1.toByte()).putInt(channelId).put(permission.toByte()).put(1.toByte())
       .put(if (allowApproval) 1.toByte() else 0.toByte()).array()
+  }
+
+  fun permits(permissions: Int, required: Int): Boolean = when (required) {
+    READ -> (permissions and (READ or CONTROL)) != 0
+    CONTROL -> (permissions and CONTROL) != 0
+    else -> false
   }
 
   fun accessResult(data: ByteArray): SupLanAccessResult {

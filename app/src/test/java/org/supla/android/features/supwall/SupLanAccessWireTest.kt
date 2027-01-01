@@ -17,6 +17,20 @@ class SupLanAccessWireTest {
     assertFalse(SupLanAccessWire.accessResult(byteArrayOf(0, 1, 2)).granted)
   }
 
+  @Test fun controlRequiresExplicitPermissionAndUsesLanOnly() {
+    assertArrayEquals(byteArrayOf(1, 0x39, 0x30, 0, 0, 2, 1, 1),
+      SupLanAccessWire.ensureAccess(12345, SupLanAccessWire.CONTROL, true))
+    assertEquals(0.toByte(), SupLanAccessWire.ensureAccess(12345, SupLanAccessWire.CONTROL, false).last())
+    assertFalse(SupLanAccessWire.permits(1, SupLanAccessWire.CONTROL))
+    assertTrue(SupLanAccessWire.permits(2, SupLanAccessWire.CONTROL))
+    assertTrue(SupLanAccessWire.permits(2, SupLanAccessWire.READ))
+    assertFalse(SupLanAccessWire.permits(4, SupLanAccessWire.READ))
+    assertFalse(SupLanAccessWire.permits(4, SupLanAccessWire.CONTROL))
+    val snapshot = SupLanAccessWire.destination(SupLanAccessWire.encode(
+      SupLanDestinationSnapshot(peer, 11, key, listOf(SupLanPeerResource(1, 12345, 2)))))
+    assertEquals(2, snapshot.resources.single().permissions)
+  }
+
   @Test fun destinationPackedSnapshotAndResult() {
     val data = SupLanAccessWire.encode(SupLanDestinationSnapshot(peer, 10, key, read))
     assertEquals(72, data.size)

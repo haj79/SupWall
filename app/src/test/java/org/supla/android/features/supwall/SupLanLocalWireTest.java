@@ -57,6 +57,43 @@ public class SupLanLocalWireTest {
     }
   }
 
+  @Test public void nativeShadingActionsMatchIndependentCcmVectors() throws Exception {
+    // Separate sessions deliberately reuse the fixed test session ID/key only
+    // for golden-vector comparison; production sends each sequence once.
+    SupLanLocalWire.ShadingAction[] actions = {
+        SupLanLocalWire.ShadingAction.OPEN, SupLanLocalWire.ShadingAction.CLOSE,
+        SupLanLocalWire.ShadingAction.STOP, SupLanLocalWire.ShadingAction.POSITION
+    };
+    String[] plaintext = {
+        "020000000901010000c3510000002800",
+        "020000000901010000c3510000001e00",
+        "020000000901010000c3510000006400",
+        "020000000901010000c35100000033102d00ff00000000000000000000000000"
+    };
+    String[] encrypted = {
+        "0001050102030405060708000000030010689686b2bb33f5ffaafd20e37ca248b3da6d77044c6e1096dccb744263a9642a",
+        "0001050102030405060708000000030010689686b2bb33f5ffaafd20e37ca27eb318c99d0b519aef9d19723ac049c1f6b9",
+        "0001050102030405060708000000030010689686b2bb33f5ffaafd20e37ca204b35d4a02935c86ecb20adb571d88534a08",
+        "0001050102030405060708000000030020689686b2bb33f5ffaafd20e37ca253a365de268e7ef53fb8e5ff55834f89b29ed4de7e958aa0e945bfeed2edd4013d63"
+    };
+    for (int i = 0; i < actions.length; i++) {
+      int pos = i == 3 ? 45 : -1;
+      assertArrayEquals(hex(plaintext[i]), SupLanLocalWire.shadingApplication(50001, actions[i], pos));
+      try (SupLanLocalWire.Session session = new SupLanLocalWire.Session(0x0102030405060708L,
+          hex("f207633a8d05799b28b0c734e138ccfa"), hex("7933a4a94ddd66a9"), new byte[16], new byte[8])) {
+        assertArrayEquals(hex(encrypted[i]), session.shading(50001, 3, actions[i], pos));
+      }
+    }
+    assertEquals(3, SupLanLocalWire.controlAck(hex("0200000001000000000303"), 3));
+    assertEquals(-1, SupLanLocalWire.controlAck(hex("0200000001000000000003"), 3));
+    assertEquals(24, SupLanLocalWire.controlAck(hex("0200000001000000000318"), 3));
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void rejectsOutOfRangePosition() {
+    SupLanLocalWire.shadingApplication(50001, SupLanLocalWire.ShadingAction.POSITION, 101);
+  }
+
   @Test public void acceptsOnlyMatchingChannelAndType() {
     byte[] state = new byte[36];
     state[0] = (byte) 255;

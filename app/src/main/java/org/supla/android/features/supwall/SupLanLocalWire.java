@@ -16,7 +16,7 @@ import javax.crypto.Cipher;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-final class SupLanLocalWire {
+public final class SupLanLocalWire {
   private SupLanLocalWire() {}
 
   static byte[] context(int source, int destination, int epoch, long generation) {
@@ -109,6 +109,14 @@ final class SupLanLocalWire {
     }
   }
 
+  // Native action type 9 avoids legacy ChannelNewValue timing fields:
+  // a local command must not modify the device's motor travel calibration.
+  public enum ShadingAction {
+    OPEN(40), CLOSE(30), STOP(100), POSITION(51);
+    final int id;
+    ShadingAction(int id) { this.id = id; }
+  }
+
   static final class Session implements AutoCloseable {
     final long id;
     final byte[] txKey, txPrefix, rxKey, rxPrefix;
@@ -118,13 +126,19 @@ final class SupLanLocalWire {
       this.rxKey = rxKey; this.rxPrefix = rxPrefix;
     }
 
-    // Only the READ operation is implemented; no control/RPC encoder is exposed.
+    // A native READ requests the authenticated current channel snapshot.
     byte[] read(int channelId, int sequence) throws GeneralSecurityException {
       if (channelId <= 0 || sequence < 0) throw new IllegalArgumentException();
       byte[] app = ByteBuffer.allocate(11).put((byte) 2).putInt(3).put((byte) 1)
           .put((byte) 1).putInt(channelId).array();
       return concat(new byte[]{0}, seal(id, sequence, txKey, txPrefix, app));
     }
+    byte[] shading(int channelId, int sequence, ShadingAction action, int position)
+        throws GeneralSecurityException {
+      if (sequence < 0) throw new IllegalArgumentException();
+      return concat(new byte[]{0}, seal(id, sequence, txKey, txPrefix, shadingApplication(channelId, action, position)));
+    }
+
     byte[] receive(byte[] datagram) throws GeneralSecurityException {
       // READ ACK and 36-byte STATE always fit in a FULL datagram (< 250 bytes).
       if (datagram.length < 39 || datagram.length > 250 || datagram[0] != 0) return null;
@@ -157,6 +171,27 @@ final class SupLanLocalWire {
     byte[] header = ByteBuffer.allocate(16).put((byte) 1).put((byte) 5)
         .putLong(id).putInt(seq).putShort((short) app.length).array();
     return concat(header, ccmSeal(key, concat(prefix, Arrays.copyOfRange(header, 10, 14)), header, app));
+  }
+
+  static byte[] shadingApplication(int channelId, ShadingAction action, int position) {
+    if (channelId <= 0 || action == null ||
+        (action == ShadingAction.POSITION ? position < 0 || position > 100 : position != -1))
+      throw new IllegalArgumentException("Invalid shading command");
+    // TAction_ShadingSystem_Parameters: absolute closing percentage, flags=0,
+    // tilt=-1 (unchanged), thirteen reserved zero bytes.
+    byte[] parameters = action == ShadingAction.POSITION
+        ? ByteBuffer.allocate(16).put((byte) position).put((byte) 0).put((byte) -1).array()
+        : new byte[0];
+    return ByteBuffer.allocate(16 + parameters.length)
+        .put((byte) 2).putInt(9).put((byte) 1).put((byte) 1).putInt(channelId)
+        .putInt(action.id).put((byte) parameters.length).put(parameters).array();
+  }
+
+  /** Exact ACK sequence for CONTROL; not an ACK from an earlier READ. */
+  static int controlAck(byte[] app, int sequence) {
+    if (app.length != 11 || app[0] != 2 || app[5] != 0) return -1;
+    ByteBuffer b = ByteBuffer.wrap(app);
+    return b.getInt(1) == 1 && b.getInt(6) == sequence ? app[10] & 255 : -1;
   }
 
   /** ACK result for an issued READ (3 = success); -1 for other application data. */

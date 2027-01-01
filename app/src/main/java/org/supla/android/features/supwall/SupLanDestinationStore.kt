@@ -12,7 +12,9 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-internal data class SupLanDestinationResult(val code: Int, val readChannels: Set<Int> = emptySet())
+internal data class SupLanDestinationResult(
+  val code: Int, val readChannels: Set<Int> = emptySet(), val controlChannels: Set<Int> = emptySet()
+)
 
 /** Only authenticated server frames reach this store. Peer keys never appear in UI/logs. */
 internal object SupLanDestinationStore {
@@ -55,13 +57,14 @@ internal object SupLanDestinationStore {
   /** Read only the exact persisted, account-scoped grant. Caller wipes the returned key. */
   @Synchronized
   fun readPeer(context: Context, target: SupLanAccountTarget, deviceId: Int, sourceId: Int,
-               channelId: Int): SupLanDestinationSnapshot? {
-    require(deviceId > 0 && sourceId > 0 && channelId > 0)
+               channelId: Int, required: Int = SupLanAccessWire.READ): SupLanDestinationSnapshot? {
+    require(deviceId > 0 && sourceId > 0 && channelId > 0 &&
+      required in listOf(SupLanAccessWire.READ, SupLanAccessWire.CONTROL))
     val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     val slot = "${target.accountKey}:$deviceId:$sourceId"
     val snapshot = prefs.getString(slot, null)?.let { decrypt(it, slot) } ?: return null
     if (snapshot.context.sourceId == sourceId && snapshot.context.destinationId == deviceId &&
-      snapshot.key != null && snapshot.resources.any { it.type == 1 && it.id == channelId && (it.permissions and 1) != 0 }) {
+      snapshot.key != null && snapshot.resources.any { it.type == 1 && it.id == channelId && SupLanAccessWire.permits(it.permissions, required) }) {
       return snapshot
     }
     snapshot.key?.fill(0)
@@ -87,8 +90,9 @@ internal object SupLanDestinationStore {
       val effectiveKey = if (next.resources.isEmpty()) null else next.key ?: old?.key
       val effective = SupLanDestinationSnapshot(peer, next.revision, effectiveKey, next.resources)
       check(prefs.edit().putString(slot, encrypt(effective, slot)).commit())
-      val readChannels = next.resources.filter { it.type == 1 && (it.permissions and 1) != 0 }.map { it.id }.toSet()
-      return SupLanDestinationResult(SupLanAccessWire.OK, readChannels)
+      val readChannels = next.resources.filter { it.type == 1 && SupLanAccessWire.permits(it.permissions, SupLanAccessWire.READ) }.map { it.id }.toSet()
+      val controlChannels = next.resources.filter { it.type == 1 && SupLanAccessWire.permits(it.permissions, SupLanAccessWire.CONTROL) }.map { it.id }.toSet()
+      return SupLanDestinationResult(SupLanAccessWire.OK, readChannels, controlChannels)
     } catch (_: Exception) {
       return SupLanDestinationResult(SupLanAccessWire.PERSISTENCE_ERROR)
     } finally {

@@ -37,14 +37,15 @@ internal data class SupLanReceiverState(
   val accessChannelId: Int? = null,
   val accessWaiting: Boolean = false,
   val accessMessage: String? = null,
-  val provisionedChannels: Set<Int> = emptySet()
+  val provisionedChannels: Set<Int> = emptySet(),
+  val controlChannels: Set<Int> = emptySet()
 ) {
   val running: Boolean get() = phase in setOf(
     SupLanReceiverPhase.CONNECTING, SupLanReceiverPhase.REGISTERING,
     SupLanReceiverPhase.SYNCING, SupLanReceiverPhase.ONLINE)
 }
 
-/** Test-only zero-channel receiver. Manual READ access request; no local commands. */
+/** Test-only zero-channel receiver. Explicit READ/CONTROL access requests; no movement via Cloud. */
 internal object SupLanReceiverController {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val mutableState = MutableStateFlow(SupLanReceiverState())
@@ -52,7 +53,7 @@ internal object SupLanReceiverController {
   private var generation = 0L
   private var job: Job? = null
   private var socket: Socket? = null
-  private data class AccessRequest(val channelId: Int, val allowApproval: Boolean)
+  private data class AccessRequest(val channelId: Int, val permission: Int, val allowApproval: Boolean)
   private var queuedAccess: AccessRequest? = null
 
   @Synchronized
@@ -105,18 +106,22 @@ internal object SupLanReceiverController {
     job = null
     closeSocket()
     mutableState.value = mutableState.value.copy(phase = SupLanReceiverPhase.ERROR, error = reason,
-      accessWaiting = false, provisionedChannels = emptySet())
+      accessWaiting = false, provisionedChannels = emptySet(), controlChannels = emptySet())
   }
 
   /** One request in flight: the server result has no ChannelId. */
+  fun requestRead(target: SupLanAccountTarget, channelId: Int, allowApproval: Boolean) =
+    requestAccess(target, channelId, SupLanAccessWire.READ, allowApproval)
+
   @Synchronized
-  fun requestRead(target: SupLanAccountTarget, channelId: Int, allowApproval: Boolean) {
+  fun requestAccess(target: SupLanAccountTarget, channelId: Int, permission: Int, allowApproval: Boolean) {
+    require(permission in listOf(SupLanAccessWire.READ, SupLanAccessWire.CONTROL))
     val current = mutableState.value
     if (channelId <= 0 || current.phase != SupLanReceiverPhase.ONLINE ||
       !target.matchesActive(current.target) || current.accessWaiting) return
-    queuedAccess = AccessRequest(channelId, allowApproval)
+    queuedAccess = AccessRequest(channelId, permission, allowApproval)
     mutableState.value = current.copy(accessChannelId = channelId, accessWaiting = true,
-      accessMessage = "Wysyłanie wniosku READ…")
+      accessMessage = "Wysyłanie wniosku ${if(permission == SupLanAccessWire.CONTROL) "CONTROL" else "READ"}…")
   }
 
   @Synchronized
@@ -132,9 +137,9 @@ internal object SupLanReceiverController {
   }
 
   @Synchronized
-  private fun publishPeers(id: Long, channels: Set<Int>) {
+  private fun publishPeers(id: Long, channels: Set<Int>, controls: Set<Int>) {
     if (id != generation) throw CancellationException("Receiver stopped")
-    mutableState.value = mutableState.value.copy(provisionedChannels = channels)
+    mutableState.value = mutableState.value.copy(provisionedChannels = channels, controlChannels = controls)
   }
 
   private suspend fun allowed(context: Context, target: SupLanAccountTarget): Boolean =
@@ -233,6 +238,8 @@ internal object SupLanReceiverController {
           var requestId = 4
           var synced = false
           var accessSent: Long? = null
+          var accessPermission = SupLanAccessWire.READ
+          val controlBySource = mutableMapOf<Int, Set<Int>>()
           val readBySource = mutableMapOf<Int, Set<Int>>()
           while (true) {
             requireActive(context, target)
@@ -241,13 +248,15 @@ internal object SupLanReceiverController {
               if (requested != null) {
                 val exists = withTimeoutOrNull(5000) {
                   supWallChannelEntryPoint(context).channelRepository().findObservableList(target.profileId)
-                    .firstOrError().await().any { it.remoteId == requested.channelId && it.profileId == target.profileId }
+                    .firstOrError().await().any { it.remoteId == requested.channelId && it.profileId == target.profileId &&
+                      (requested.permission == SupLanAccessWire.READ || it.function.value in setOf(110, 910)) }
                 }
                 requireActive(context, target)
                 if (exists != true) accessFinished(id, "Wybrany kanał nie należy do aktywnego konta")
                 else {
                   send(requestId++, SupLanAccessWire.ENSURE,
-                    SupLanAccessWire.ensureRead(requested.channelId, requested.allowApproval))
+                    SupLanAccessWire.ensureAccess(requested.channelId, requested.permission, requested.allowApproval))
+                  accessPermission = requested.permission
                   accessSent = SystemClock.elapsedRealtime()
                 }
               }
@@ -278,8 +287,9 @@ internal object SupLanReceiverController {
                 check(accessSent != null)
                 val result = SupLanAccessWire.accessResult(frame.data)
                 accessSent = null
+                val permissionName = if (accessPermission == SupLanAccessWire.CONTROL) "CONTROL" else "READ"
                 val message = when {
-                  result.granted -> "Cloud przyznał READ • oczekiwanie na klucz lub połączenie LAN"
+                  result.granted -> "Cloud przyznał $permissionName • oczekiwanie na klucz lub połączenie LAN"
                   result.result == 0 && result.status == 2 -> "Oczekuje na zatwierdzenie w Cloud"
                   result.status == 3 || result.result == 9 -> "Odmowa dostępu"
                   result.result == 10 -> "Nie znaleziono kanału lub źródła"
@@ -297,13 +307,14 @@ internal object SupLanReceiverController {
                     val sourceId = java.nio.ByteBuffer.wrap(frame.data, 10, 4)
                       .order(java.nio.ByteOrder.LITTLE_ENDIAN).int
                     readBySource[sourceId] = result.readChannels
-                    publishPeers(id, readBySource.values.flatten().toSet())
+                    controlBySource[sourceId] = result.controlChannels
+                    publishPeers(id, readBySource.values.flatten().toSet(), controlBySource.values.flatten().toSet())
                   } else if (result.code == SupLanAccessWire.PERSISTENCE_ERROR) {
                     throw IOException("Peer persistence error")
                   }
                 } finally { frame.data.fill(0) }
               }
-              // Source associations, target bindings and control are not advertised by this receiver.
+              // Source associations and target bindings are not advertised by this receiver.
               else -> throw IOException("Unsupported receiver call")
             }
           }

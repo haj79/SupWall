@@ -15,6 +15,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.supla.android.BuildConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @Composable
@@ -101,7 +104,7 @@ internal fun SupLanSettings() {
         }) { Text(if (checking) "Sprawdzanie…" else "Sprawdź serwer SUPLA") }
         serverCheck?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         if (BuildConfig.BUILD_TYPE == "internaltest") SupLanAccountPreparationContent()
-        Text("Diagnostyka SupLAN: tylko lokalny odczyt, bez sterowania.",
+        Text("Diagnostyka SupLAN: lokalny READ i CONTROL po zatwierdzeniu dostępu.",
           color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
       }
     }
@@ -199,11 +202,48 @@ private fun SupLanReadAccessContent(target: SupLanAccountTarget, receiver: SupLa
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   var reading by remember(target.accountKey, target.profileId) { mutableStateOf(false) }
-  var localResult by remember(target.accountKey, target.profileId, selected?.entity?.remoteId) {
-    mutableStateOf<String?>(null)
-  }
+  var operationJob by remember(target.accountKey, target.profileId) { mutableStateOf<Job?>(null) }
+  var operationId by remember(target.accountKey, target.profileId) { mutableStateOf(0) }
+  val id = selected?.entity?.remoteId
+  val sourceId = selected?.entity?.channelEntity?.deviceId
+  val shading = selected?.entity?.function?.value?.let { SupLanLocalReader.supportsShading(it) } == true
+  var localResult by remember(target.accountKey, target.profileId, id) { mutableStateOf<String?>(null) }
+  var permissions by remember(target.accountKey, target.profileId, id, sourceId) { mutableStateOf(0) }
+  var position by remember(target.accountKey, target.profileId, id) { mutableStateOf(50f) }
   val serverOnline = target.matchesActive(receiver.target) && receiver.phase == SupLanReceiverPhase.ONLINE
-  Text("Kanał do testu SupLAN (odczyt)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+
+  LaunchedEffect(target.accountKey, target.profileId, id, sourceId, receiver.phase,
+    receiver.controlChannels, receiver.provisionedChannels, receiver.accessMessage) {
+    permissions = if (id != null && sourceId != null && sourceId > 0) {
+      SupLanLocalReader.permissions(context.applicationContext, target, sourceId, id)
+    } else 0
+  }
+
+  fun startLocal(action: SupLanLocalWire.ShadingAction? = null, closing: Int = -1) {
+    val channel = selected ?: return
+    val source = channel.entity.channelEntity.deviceId ?: return
+    if (reading && action != SupLanLocalWire.ShadingAction.STOP) return
+    if (action != null && (!shading || !SupLanAccessWire.permits(permissions, SupLanAccessWire.CONTROL))) return
+    // Explicit STOP cancels any in-flight diagnostic/command first. Its own
+    // session waits for the previous socket to close, so no old retry follows STOP.
+    if (action == SupLanLocalWire.ShadingAction.STOP) operationJob?.cancel()
+    operationId++
+    val token = operationId
+    reading = true
+    localResult = null
+    operationJob = scope.launch {
+      try {
+        val result = if (action == null)
+          SupLanLocalReader.read(context.applicationContext, target, source, channel.entity.remoteId,
+            channel.entity.function.value, channel.entity.channelEntity.type)
+        else SupLanLocalReader.control(context.applicationContext, target, source, channel.entity.remoteId,
+          channel.entity.function.value, channel.entity.channelEntity.type, action, closing)
+        if (token == operationId) localResult = result
+      } finally { if (token == operationId) reading = false }
+    }
+  }
+
+  Text("Kanał do testu SupLAN", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
   if (channels.isEmpty()) {
     Text("Brak kanałów aktywnego konta. Poczekaj na synchronizację SUPLA.", style = MaterialTheme.typography.bodySmall)
     return
@@ -221,35 +261,57 @@ private fun SupLanReadAccessContent(target: SupLanAccountTarget, receiver: SupLa
       }
     }
   }
-  val id = selected?.entity?.remoteId
-  OutlinedButton(enabled = serverOnline && id != null && !receiver.accessWaiting && !reading, onClick = {
+  val mayRequest = serverOnline && id != null && !receiver.accessWaiting && !reading
+  OutlinedButton(enabled = mayRequest, onClick = {
     id?.let { SupLanReceiverController.requestRead(target, it, allowApproval = true) }
   }) { Text("Poproś o dostęp READ") }
-  OutlinedButton(enabled = serverOnline && id != null && !receiver.accessWaiting && !reading, onClick = {
+  OutlinedButton(enabled = mayRequest, onClick = {
     id?.let { SupLanReceiverController.requestRead(target, it, allowApproval = false) }
-  }) { Text("Sprawdź dostęp po zatwierdzeniu") }
+  }) { Text("Sprawdź READ po zatwierdzeniu") }
 
+  if (shading) {
+    OutlinedButton(enabled = mayRequest, onClick = {
+      id?.let { SupLanReceiverController.requestAccess(target, it, SupLanAccessWire.CONTROL, allowApproval = true) }
+    }) { Text("Poproś o dostęp CONTROL") }
+    OutlinedButton(enabled = mayRequest, onClick = {
+      id?.let { SupLanReceiverController.requestAccess(target, it, SupLanAccessWire.CONTROL, allowApproval = false) }
+    }) { Text("Sprawdź CONTROL po zatwierdzeniu") }
+  }
   if (serverOnline && id != null && receiver.accessChannelId == id) {
     receiver.accessMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
   }
-  if (serverOnline && id != null && id in receiver.provisionedChannels) {
-    Text("Klucz i uprawnienia READ odebrane i zapisane", color = MaterialTheme.colorScheme.primary,
-      style = MaterialTheme.typography.bodyMedium)
-  }
-  val sourceId = selected?.entity?.channelEntity?.deviceId
+
+  val canRead = SupLanAccessWire.permits(permissions, SupLanAccessWire.READ)
+  val canControl = SupLanAccessWire.permits(permissions, SupLanAccessWire.CONTROL)
+  if (canRead) Text(if (canControl) "Klucz i uprawnienia CONTROL + READ zapisane" else
+    "Klucz i uprawnienia READ zapisane", color = MaterialTheme.colorScheme.primary,
+    style = MaterialTheme.typography.bodyMedium)
   OutlinedButton(enabled = id != null && sourceId != null && sourceId > 0 && !reading, onClick = {
-    val channel = selected ?: return@OutlinedButton
-    val source = channel.entity.channelEntity.deviceId ?: return@OutlinedButton
-    reading = true
-    localResult = null
-    scope.launch {
-      try {
-        localResult = SupLanLocalReader.read(context.applicationContext, target, source,
-          channel.entity.remoteId, channel.entity.function.value, channel.entity.channelEntity.type)
-      } finally { reading = false }
+    startLocal()
+  }) { Text(if (reading) "Operacja lokalna…" else "Odczytaj lokalnie (READ)") }
+
+  if (shading) {
+    Text("Sterowanie lokalne", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+    if (!canControl) Text("Najpierw zatwierdź dostęp CONTROL w Cloud.", style = MaterialTheme.typography.bodySmall)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+      OutlinedButton(modifier = Modifier.weight(1f), enabled = canControl && !reading, onClick = {
+        startLocal(SupLanLocalWire.ShadingAction.OPEN)
+      }) { Text("Otwórz") }
+      OutlinedButton(modifier = Modifier.weight(1f), enabled = canControl, onClick = {
+        startLocal(SupLanLocalWire.ShadingAction.STOP)
+      }) { Text("STOP") }
+      OutlinedButton(modifier = Modifier.weight(1f), enabled = canControl && !reading, onClick = {
+        startLocal(SupLanLocalWire.ShadingAction.CLOSE)
+      }) { Text("Zamknij") }
     }
-  }) { Text(if (reading) "Odczyt lokalny…" else "Odczytaj lokalnie (READ)") }
+    Text("Pozycja zadana: ${position.roundToInt()}% zamknięcia", style = MaterialTheme.typography.bodyMedium)
+    Slider(value = position, onValueChange = { position = it }, valueRange = 0f..100f,
+      steps = 99, enabled = canControl && !reading, modifier = Modifier.fillMaxWidth())
+    OutlinedButton(enabled = canControl && !reading, onClick = {
+      startLocal(SupLanLocalWire.ShadingAction.POSITION, position.roundToInt())
+    }) { Text("Ustaw pozycję") }
+  }
   localResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-  if (!serverOnline) Text("Odczyt używa zapisanego dostępu; Cloud nie jest potrzebny.",
+  if (!serverOnline) Text("Operacje korzystają z zapisanych uprawnień, bez Cloud.",
     style = MaterialTheme.typography.bodySmall)
 }
