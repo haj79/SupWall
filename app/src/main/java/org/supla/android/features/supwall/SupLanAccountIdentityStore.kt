@@ -77,7 +77,10 @@ internal object SupLanAccountIdentityStore {
     }
   }
 
-  /** Future registration callers must recheck the selected account at the send boundary. */
+  suspend fun isActive(context: Context, expected: SupLanAccountTarget): Boolean =
+    withContext(Dispatchers.IO) { expected.matchesActive(active(context)?.second) }
+
+  /** Registration callers must recheck the selected account at the send boundary. */
   suspend fun credentialsForActive(context: Context, expected: SupLanAccountTarget): SupLanDeviceCredentials? =
     withContext(Dispatchers.IO) {
       val current = active(context)?.second
@@ -96,7 +99,8 @@ internal object SupLanAccountIdentityStore {
     if (legacyConflicts(context, target)) {
       SupLanAccountIdentityStatus.LEGACY_IDENTITY
     } else if (!prefs(context).contains(target.accountKey)) {
-      SupLanAccountIdentityStatus.MISSING
+      if (SupLanReceiverIdentityStore.hasIdentity(context, target)) SupLanAccountIdentityStatus.STORAGE_ERROR
+      else SupLanAccountIdentityStatus.MISSING
     } else {
       val bytes = read(context, target) ?: error("Missing encrypted identity")
       bytes.fill(0)

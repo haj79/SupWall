@@ -79,6 +79,7 @@ internal object SupLanDiscovery {
   fun setEnabled(context: Context, enabled: Boolean) {
     initialized = true
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ENABLED, enabled).apply()
+    if (!enabled) SupLanReceiverController.stop()
     if (mutableState.value.enabled == enabled && (job?.isActive == true || !enabled)) return
     restart(context.applicationContext, enabled)
   }

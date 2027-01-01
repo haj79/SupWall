@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.supla.android.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -97,8 +98,8 @@ internal fun SupLanSettings() {
           }
         }) { Text(if (checking) "Sprawdzanie…" else "Sprawdź serwer SUPLA") }
         serverCheck?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        SupLanAccountPreparationContent()
-        Text("Diagnostyka wykrywania; bez autoryzacji i odczytu kanałów.",
+        if (BuildConfig.BUILD_TYPE == "internaltest") SupLanAccountPreparationContent()
+        Text("Diagnostyka wykrywania; dostęp lokalny do kanałów jeszcze nieaktywny.",
           color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
       }
     }
@@ -106,17 +107,16 @@ internal fun SupLanSettings() {
 }
 
 
-/** Temporary test controls. Do not start a registration from this section. */
+/** Manual receiver registration for the test account only. */
 @Composable
 private fun SupLanAccountPreparationContent() {
   val context = LocalContext.current
-  val scope = rememberCoroutineScope()
+  val receiver by SupLanReceiverController.state.collectAsState()
   var preparation by remember(context) { mutableStateOf<SupLanAccountPreparation?>(null) }
   var notice by remember(context) { mutableStateOf<String?>(null) }
   var confirming by remember { mutableStateOf(false) }
-  var busy by remember { mutableStateOf(false) }
 
-  LaunchedEffect(context) {
+  LaunchedEffect(context, receiver.phase) {
     try { preparation = SupLanAccountIdentityStore.inspectActive(context) }
     catch (e: CancellationException) { throw e }
     catch (_: Exception) { notice = "Nie udało się odczytać aktywnego konta" }
@@ -127,52 +127,59 @@ private fun SupLanAccountPreparationContent() {
   if (account != null && target != null) {
     Text("Konto: ${account.name} • ${target.host}", style = MaterialTheme.typography.bodyMedium)
     Text(when (account.status) {
-      SupLanAccountIdentityStatus.READY -> "Tożsamość urządzenia zapisana • jeszcze niezarejestrowane"
-      SupLanAccountIdentityStatus.MISSING -> "Brak kluczy urządzenia dla tego konta"
+      SupLanAccountIdentityStatus.READY -> "Tożsamość odbiornika zapisana"
+      SupLanAccountIdentityStatus.MISSING -> "Brak kluczy odbiornika dla tego konta"
       SupLanAccountIdentityStatus.LEGACY_IDENTITY -> "Wykryto starszą tożsamość. Wymaga sprawdzenia; nie tworzymy nowej."
       SupLanAccountIdentityStatus.STORAGE_ERROR -> "Nie można odczytać tożsamości. Nie tworzymy nowych kluczy."
       SupLanAccountIdentityStatus.PROFILE_CHANGED -> "Zmieniono aktywne konto"
       SupLanAccountIdentityStatus.NO_EMAIL_ACCOUNT -> "Brak konta z logowaniem e-mail"
     }, style = MaterialTheme.typography.bodySmall)
-    if (account.status == SupLanAccountIdentityStatus.MISSING) {
-      OutlinedButton(enabled = !busy, onClick = { confirming = true }) {
-        Text(if (busy) "Zapisywanie…" else "Przygotuj tożsamość urządzenia")
-      }
+    val canConnect = account.status == SupLanAccountIdentityStatus.MISSING ||
+      account.status == SupLanAccountIdentityStatus.READY
+    if (receiver.running) {
+      OutlinedButton(onClick = { SupLanReceiverController.stop() }) { Text("Rozłącz odbiornik testowy") }
+    } else if (canConnect) {
+      OutlinedButton(onClick = { confirming = true }) { Text("Połącz odbiornik testowy") }
     }
+
     if (confirming) {
       AlertDialog(
         onDismissRequest = { confirming = false },
-        title = { Text("Przygotowanie konta testowego") },
+        title = { Text("Połączyć odbiornik SupLAN?") },
         text = {
           Text("${account.name}\n${target.email}\n${target.host}:${target.port}\n\n" +
-            "Utworzymy i zaszyfrujemy osobną tożsamość urządzenia tylko dla tego konta. " +
-            "Nie wyślemy rejestracji do Cloud.")
+            "Upewnij się, że wybrane jest konto testowe. Przy pierwszym połączeniu " +
+            "zarejestrujemy jeden tablet bez własnych kanałów. Kolejne połączenia użyją tej samej tożsamości. " +
+            "Nie zmieniamy istniejących sterowników ani ich kanałów.")
         },
         confirmButton = {
           TextButton(onClick = {
             confirming = false
-            busy = true
             notice = null
-            scope.launch {
-              try {
-                val result = SupLanAccountIdentityStore.prepare(context, target, userApproved = true)
-                notice = when (result) {
-                  SupLanAccountIdentityStatus.READY -> "Klucze zapisane lokalnie"
-                  SupLanAccountIdentityStatus.PROFILE_CHANGED -> "Konto zostało zmienione; nic nie zapisano"
-                  else -> "Nie utworzono tożsamości"
-                }
-                preparation = SupLanAccountIdentityStore.inspectActive(context)
-              } catch (e: CancellationException) { throw e }
-              catch (_: Exception) { notice = "Nie udało się przygotować tożsamości" }
-              finally { busy = false }
-            }
-          }) { Text("Przygotuj") }
+            SupLanReceiverController.connect(context, target, userApproved = true)
+          }) { Text("Połącz") }
         },
         dismissButton = { TextButton(onClick = { confirming = false }) { Text("Anuluj") } }
       )
     }
   } else if (account != null) {
     Text("Wybierz aktywne konto SUPLA z logowaniem e-mail.", style = MaterialTheme.typography.bodySmall)
+  }
+
+  if (receiver.phase != SupLanReceiverPhase.IDLE) {
+    Text(when (receiver.phase) {
+      SupLanReceiverPhase.IDLE -> "Rozłączony"
+      SupLanReceiverPhase.CONNECTING -> "Łączenie z serwerem…"
+      SupLanReceiverPhase.REGISTERING -> "Rejestracja odbiornika (0 kanałów)…"
+      SupLanReceiverPhase.SYNCING -> "Synchronizacja z serwerem…"
+      SupLanReceiverPhase.ONLINE -> "Odbiornik online • 0 własnych kanałów"
+      SupLanReceiverPhase.ERROR -> receiver.error ?: "Błąd połączenia"
+    }, style = MaterialTheme.typography.bodyMedium,
+      color = if (receiver.phase == SupLanReceiverPhase.ERROR) MaterialTheme.colorScheme.error
+      else MaterialTheme.colorScheme.onSurface)
+    receiver.deviceId?.let {
+      Text("ID urządzenia: $it", style = MaterialTheme.typography.bodySmall)
+    }
   }
   notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
