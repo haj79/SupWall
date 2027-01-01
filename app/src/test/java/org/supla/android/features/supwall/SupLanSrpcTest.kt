@@ -39,7 +39,7 @@ class SupLanSrpcTest {
     assertEquals(1, request[583].toInt())
     assertEquals(7, request[584].toInt())
     val flags = ByteBuffer.wrap(request, 575, 4).order(ByteOrder.LITTLE_ENDIAN).int
-    assertEquals(0x82000, flags)
+    assertEquals(0xA2000, flags)
   }
 
   @Test(expected = IllegalArgumentException::class) fun existingRegistrationRejectsRenumbering() {
@@ -49,6 +49,10 @@ class SupLanSrpcTest {
 
   @Test(expected = IllegalArgumentException::class) fun newRegistrationRequiresApproval() {
     SupLanDeviceRegistrationWire.firstRequest(credentials(), false, emptyList(), 0, "test")
+  }
+
+  @Test(expected = IllegalArgumentException::class) fun newRegistrationRejectsEmptyChannels() {
+    SupLanDeviceRegistrationWire.firstRequest(credentials(), true, emptyList(), 0, "test")
   }
 
   @Test fun exchangeReadsSuccessfulRegistrationAndPositionalIdentities() {

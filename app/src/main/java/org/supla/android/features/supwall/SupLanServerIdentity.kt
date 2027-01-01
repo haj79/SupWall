@@ -11,7 +11,10 @@ internal data class SupLanServerIdentity(val deviceId: Int, val channelIds: Map<
 /** Decode the SERVER's positional IDs against the exact channel-number registration order. */
 internal object SupLanServerIdentityWire {
   const val PROTOCOL_VERSION = 30
+  // SERVER identities are emitted only when both capabilities are advertised.
   const val DEVICE_FLAG = 0x80000
+  const val SYNC_DONE_FLAG = 0x20000
+  const val REGISTRATION_FLAGS = DEVICE_FLAG or SYNC_DONE_FLAG
   const val CALL_IDENTITIES = 1280
   const val CALL_IDENTITIES_RESULT = 1290
 

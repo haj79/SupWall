@@ -71,6 +71,7 @@ internal object SupLanDeviceRegistrationWire {
     softwareVersion: String
   ): ByteArray {
     require(userApproved)
+    require(channels.isNotEmpty()) { "Brak rzeczywistych kanałów do rejestracji" }
     return encode(credentials, channels, "SupWall Panel", enabledFlags, softwareVersion)
   }
 
@@ -94,7 +95,7 @@ internal object SupLanDeviceRegistrationWire {
     out.write(fixed(softwareVersion, 21))
     out.write(fixed(credentials.host, 65))
     out.write(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
-      .putInt(flags or SupLanServerIdentityWire.DEVICE_FLAG).putShort(0).putShort(0).array())
+      .putInt(flags or SupLanServerIdentityWire.REGISTRATION_FLAGS).putShort(0).putShort(0).array())
     out.write(channels.size)
     channels.forEach { out.write(it.toWire()) }
     return out.toByteArray()
