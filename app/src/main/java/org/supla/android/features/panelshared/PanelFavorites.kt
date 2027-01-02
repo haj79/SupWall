@@ -121,7 +121,7 @@ private suspend fun PanelFavoritesEntryPoint.isCurrent(account: PanelFavoriteAcc
 
 private suspend fun PanelFavoritesEntryPoint.sendCloud(
   account: PanelFavoriteAccount, channel: PanelFavoriteChannel, action: PanelFavoriteAction
-): String = withContext(Dispatchers.IO) {
+): Unit = withContext(Dispatchers.IO) {
   check(isCurrent(account))
   val current = channels().findChannelDataEntity(channel.entity.remoteId).awaitFirstOrNull()
   check(current != null && current.profileId == account.profileId &&
@@ -149,7 +149,6 @@ private suspend fun PanelFavoritesEntryPoint.sendCloud(
       check(client.executeAction(ActionParameters(command, SubjectType.CHANNEL, current.remoteId)))
     }
   }
-  "Polecenie przekazane przez Cloud"
 }
 
 private fun formatReading(value: Double, unit: String): String =
@@ -293,9 +292,12 @@ private fun PanelFavoritesForAccount(
         check(entry.isCurrent(account))
         // Routing is selected at the tap boundary. Never retry a local
         // motion through Cloud if the result or permission is uncertain.
-        val result = if (local) panelFavoriteLanControl(context, account.profileId, channel, action)
-          else entry.sendCloud(account, channel, action)
-        if (token == sequence) results = results + (channel.storageKey to result)
+        if (local) {
+          val result = panelFavoriteLanControl(context, account.profileId, channel, action)
+          if (token == sequence) results = results + (channel.storageKey to result)
+        } else {
+          entry.sendCloud(account, channel, action)
+        }
       } catch (e: CancellationException) {
         throw e
       } catch (_: Throwable) {
