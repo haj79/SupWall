@@ -3,6 +3,7 @@ package org.supla.android.features.supwall
 // Port of SUPLA(t)/TouchDashboard.kt; local-only widgets are enabled with their backends.
 
 import android.content.Context
+import org.supla.android.features.panelshared.PanelFavorites
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -245,22 +246,7 @@ internal fun TouchDashboard(
 
   Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
     val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = .23f)
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(canvasHeight)
-      .drawBehind {
-        if (editMode) {
-          val step = 16.dp.toPx()
-          var x = step
-          while (x < size.width) {
-            drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), 0.7.dp.toPx())
-            x += step
-          }
-          var y = step
-          while (y < size.height) {
-            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), 0.7.dp.toPx())
-            y += step
-          }
-        }
-      }) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
       val maxW = maxWidth
       val space = maxW.value
       val defaults = linkedMapOf(
@@ -369,42 +355,65 @@ internal fun TouchDashboard(
         if (fits) positions[id] = candidate
         saveRect(context, id, positions.getValue(id))
       }
-      if (showAlarms) {
-        MovableTile("alarms", positions.getValue("alarms"), maxW, canvasHeight, 145.dp, 105.dp, editMode,
-          onRectChanged = { update("alarms", it) }, onRectSaved = { saveAligned("alarms") }
-        ) {
-          DashboardAlarmSummary(alarmLabel, hasActiveAlarm, hasUnacknowledgedAlarm, alarmOnline,
-            if (editMode) null else onOpenAlarms)
+      // Keep the full editing canvas and saved coordinates. Outside edit mode,
+      // trim only the empty space below the lowest visible tile so favorites
+      // follow the existing cards rather than an entire blank screen.
+      val occupied = active.mapNotNull { positions[it] }.maxOfOrNull { it.y + it.height } ?: 0f
+      val visibleHeight = if (editMode) canvasHeight else occupied.coerceIn(0f, canvasHeight.value).dp
+      Box(Modifier.fillMaxWidth().height(visibleHeight)
+        .drawBehind {
+        if (editMode) {
+          val step = 16.dp.toPx()
+          var x = step
+          while (x < size.width) {
+            drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), 0.7.dp.toPx())
+            x += step
+          }
+          var y = step
+          while (y < size.height) {
+            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), 0.7.dp.toPx())
+            y += step
+          }
         }
-      }
-      if (showWeather) {
-        MovableTile("weather", positions.getValue("weather"), maxW, canvasHeight, 245.dp, 104.dp, editMode,
-          onRectChanged = { update("weather", it) },
-          onRectSaved = { saveAligned("weather") },
-          minHeightForWidth = { requiredHeight("weather", it) }
-        ) {
-          WeatherContent(weatherRefreshToken, forecastShown, indoorTemperature, indoorHumidity,
-            outdoorTemperature, outdoorHumidity,
-            onToggleForecast = {
-              val current = positions.getValue("weather")
-              val nextShown = !forecastShown
-              val extra = WEATHER_FORECAST_EXTRA * fontScale
-              val newHeight = if (nextShown) current.height + extra else
-                (current.height - extra).coerceAtLeast(weatherTileHeight(current.width, false, fontScale))
-              val next = current.copy(height = newHeight)
-              val fits = !nextShown || (next.y + next.height <= canvasHeight.value &&
-                positions.none { (id, rect) -> id != "weather" && id in active && overlaps(next, rect) })
-              if (fits) {
-                forecastShown = nextShown
-                positions["weather"] = next
-                saveRect(context, "weather", next)
-                WeatherService.setShowForecast(context, nextShown)
-              }
-              fits
-            })
+      }) {
+        if (showAlarms) {
+          MovableTile("alarms", positions.getValue("alarms"), maxW, canvasHeight, 145.dp, 105.dp, editMode,
+            onRectChanged = { update("alarms", it) }, onRectSaved = { saveAligned("alarms") }
+          ) {
+            DashboardAlarmSummary(alarmLabel, hasActiveAlarm, hasUnacknowledgedAlarm, alarmOnline,
+              if (editMode) null else onOpenAlarms)
+          }
+        }
+        if (showWeather) {
+          MovableTile("weather", positions.getValue("weather"), maxW, canvasHeight, 245.dp, 104.dp, editMode,
+            onRectChanged = { update("weather", it) },
+            onRectSaved = { saveAligned("weather") },
+            minHeightForWidth = { requiredHeight("weather", it) }
+          ) {
+            WeatherContent(weatherRefreshToken, forecastShown, indoorTemperature, indoorHumidity,
+              outdoorTemperature, outdoorHumidity,
+              onToggleForecast = {
+                val current = positions.getValue("weather")
+                val nextShown = !forecastShown
+                val extra = WEATHER_FORECAST_EXTRA * fontScale
+                val newHeight = if (nextShown) current.height + extra else
+                  (current.height - extra).coerceAtLeast(weatherTileHeight(current.width, false, fontScale))
+                val next = current.copy(height = newHeight)
+                val fits = !nextShown || (next.y + next.height <= canvasHeight.value &&
+                  positions.none { (id, rect) -> id != "weather" && id in active && overlaps(next, rect) })
+                if (fits) {
+                  forecastShown = nextShown
+                  positions["weather"] = next
+                  saveRect(context, "weather", next)
+                  WeatherService.setShowForecast(context, nextShown)
+                }
+                fits
+              })
+          }
         }
       }
     }
+    PanelFavorites(editing = editMode)
   }
 }
 
