@@ -212,7 +212,7 @@ private fun SupLanAccountPreparationContent(advanced: Boolean) {
 private fun SupLanReadAccessContent(
   target: SupLanAccountTarget, receiver: SupLanReceiverState, advanced: Boolean, needsIdentity: Boolean
 ) {
-  val channels = rememberSupWallChannels(active = true).filter {
+  val channels = rememberSupWallChannels(active = true, profileId = target.profileId).filter {
     it.entity.profileId == target.profileId && it.entity.remoteId > 0 && (it.entity.channelEntity.deviceId ?: 0) > 0
   }
   var selectedId by remember(target.accountKey, target.profileId) { mutableStateOf<Int?>(null) }

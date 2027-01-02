@@ -3,7 +3,8 @@ package org.supla.android.features.supwall
 // Port of SUPLA(t)/TouchDashboard.kt; local-only widgets are enabled with their backends.
 
 import android.content.Context
-import org.supla.android.features.panelshared.PanelFavorites
+import org.supla.android.features.panelshared.PanelFavoritesPlacement
+import org.supla.android.features.panelshared.PanelFavoriteSpan
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -134,6 +135,7 @@ private fun MovableTile(
   onRectChanged: (TileRect) -> Unit,
   onRectSaved: () -> Unit,
   minHeightForWidth: ((Float) -> Float)? = null,
+  displayYOffset: Dp = 0.dp,
   content: @Composable (Boolean) -> Unit
 ) {
   val density = LocalDensity.current
@@ -154,7 +156,7 @@ private fun MovableTile(
     )
   }
   Box(modifier = Modifier
-    .offset { IntOffset(with(density) { rect.x.dp.roundToPx() }, with(density) { rect.y.dp.roundToPx() }) }
+    .offset { IntOffset(with(density) { rect.x.dp.roundToPx() }, with(density) { (rect.y.dp + displayYOffset).roundToPx() }) }
     .width(rect.width.dp).height(rect.height.dp)
     .then(if (!editing) Modifier else Modifier
       .border(1.dp, Color(0xFF23A34C), RoundedCornerShape(12.dp))
@@ -355,65 +357,72 @@ internal fun TouchDashboard(
         if (fits) positions[id] = candidate
         saveRect(context, id, positions.getValue(id))
       }
-      // Keep the full editing canvas and saved coordinates. Outside edit mode,
-      // trim only the empty space below the lowest visible tile so favorites
-      // follow the existing cards rather than an entire blank screen.
+      // Favorites occupies a full-width insertion slot between existing rows.
+      // Its measured height shifts only their display positions.
       val occupied = active.mapNotNull { positions[it] }.maxOfOrNull { it.y + it.height } ?: 0f
       val visibleHeight = if (editMode) canvasHeight else occupied.coerceIn(0f, canvasHeight.value).dp
-      Box(Modifier.fillMaxWidth().height(visibleHeight)
-        .drawBehind {
-        if (editMode) {
-          val step = 16.dp.toPx()
-          var x = step
-          while (x < size.width) {
-            drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), 0.7.dp.toPx())
-            x += step
+      val spans = active.mapNotNull { id ->
+        positions[id]?.let { PanelFavoriteSpan(id, it.y, it.y + it.height) }
+      }
+      PanelFavoritesPlacement(visibleHeight, spans, editMode) { physicalHeight, insertAt, shift ->
+        fun displayOffset(id: String): Dp =
+          if (positions.getValue(id).y >= insertAt.value) shift else 0.dp
+        Box(Modifier.fillMaxWidth().height(physicalHeight)
+          .drawBehind {
+          if (editMode) {
+            val step = 16.dp.toPx()
+            var x = step
+            while (x < size.width) {
+              drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), 0.7.dp.toPx())
+              x += step
+            }
+            var y = step
+            while (y < size.height) {
+              drawLine(gridColor, Offset(0f, y), Offset(size.width, y), 0.7.dp.toPx())
+              y += step
+            }
           }
-          var y = step
-          while (y < size.height) {
-            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), 0.7.dp.toPx())
-            y += step
+        }) {
+          if (showAlarms) {
+            MovableTile("alarms", positions.getValue("alarms"), maxW, canvasHeight, 145.dp, 105.dp, editMode,
+              displayYOffset = displayOffset("alarms"),
+              onRectChanged = { update("alarms", it) }, onRectSaved = { saveAligned("alarms") }
+            ) {
+              DashboardAlarmSummary(alarmLabel, hasActiveAlarm, hasUnacknowledgedAlarm, alarmOnline,
+                if (editMode) null else onOpenAlarms)
+            }
           }
-        }
-      }) {
-        if (showAlarms) {
-          MovableTile("alarms", positions.getValue("alarms"), maxW, canvasHeight, 145.dp, 105.dp, editMode,
-            onRectChanged = { update("alarms", it) }, onRectSaved = { saveAligned("alarms") }
-          ) {
-            DashboardAlarmSummary(alarmLabel, hasActiveAlarm, hasUnacknowledgedAlarm, alarmOnline,
-              if (editMode) null else onOpenAlarms)
-          }
-        }
-        if (showWeather) {
-          MovableTile("weather", positions.getValue("weather"), maxW, canvasHeight, 245.dp, 104.dp, editMode,
-            onRectChanged = { update("weather", it) },
-            onRectSaved = { saveAligned("weather") },
-            minHeightForWidth = { requiredHeight("weather", it) }
-          ) {
-            WeatherContent(weatherRefreshToken, forecastShown, indoorTemperature, indoorHumidity,
-              outdoorTemperature, outdoorHumidity,
-              onToggleForecast = {
-                val current = positions.getValue("weather")
-                val nextShown = !forecastShown
-                val extra = WEATHER_FORECAST_EXTRA * fontScale
-                val newHeight = if (nextShown) current.height + extra else
-                  (current.height - extra).coerceAtLeast(weatherTileHeight(current.width, false, fontScale))
-                val next = current.copy(height = newHeight)
-                val fits = !nextShown || (next.y + next.height <= canvasHeight.value &&
-                  positions.none { (id, rect) -> id != "weather" && id in active && overlaps(next, rect) })
-                if (fits) {
-                  forecastShown = nextShown
-                  positions["weather"] = next
-                  saveRect(context, "weather", next)
-                  WeatherService.setShowForecast(context, nextShown)
-                }
-                fits
-              })
+          if (showWeather) {
+            MovableTile("weather", positions.getValue("weather"), maxW, canvasHeight, 245.dp, 104.dp, editMode,
+              displayYOffset = displayOffset("weather"),
+              onRectChanged = { update("weather", it) },
+              onRectSaved = { saveAligned("weather") },
+              minHeightForWidth = { requiredHeight("weather", it) }
+            ) {
+              WeatherContent(weatherRefreshToken, forecastShown, indoorTemperature, indoorHumidity,
+                outdoorTemperature, outdoorHumidity,
+                onToggleForecast = {
+                  val current = positions.getValue("weather")
+                  val nextShown = !forecastShown
+                  val extra = WEATHER_FORECAST_EXTRA * fontScale
+                  val newHeight = if (nextShown) current.height + extra else
+                    (current.height - extra).coerceAtLeast(weatherTileHeight(current.width, false, fontScale))
+                  val next = current.copy(height = newHeight)
+                  val fits = !nextShown || (next.y + next.height <= canvasHeight.value &&
+                    positions.none { (id, rect) -> id != "weather" && id in active && overlaps(next, rect) })
+                  if (fits) {
+                    forecastShown = nextShown
+                    positions["weather"] = next
+                    saveRect(context, "weather", next)
+                    WeatherService.setShowForecast(context, nextShown)
+                  }
+                  fits
+                })
+            }
           }
         }
       }
     }
-    PanelFavorites(editing = editMode)
   }
 }
 

@@ -185,7 +185,7 @@ private fun PanelFavoritesEntryPoint.cloudValue(channel: PanelFavoriteChannel): 
 
 /** No additional Cloud registration or credentials are created by favorites. */
 @Composable
-internal fun PanelFavorites(editing: Boolean) {
+internal fun PanelFavorites(editing: Boolean, moveControls: (@Composable () -> Unit)? = null) {
   val context = LocalContext.current.applicationContext
   val entry = remember(context) { EntryPointAccessors.fromApplication(context, PanelFavoritesEntryPoint::class.java) }
   var account by remember(entry) { mutableStateOf<PanelFavoriteAccount?>(null) }
@@ -198,12 +198,13 @@ internal fun PanelFavorites(editing: Boolean) {
     onDispose { subscription.dispose() }
   }
   val active = account ?: return
-  key(active) { PanelFavoritesForAccount(context, entry, active, editing) }
+  key(active) { PanelFavoritesForAccount(context, entry, active, editing, moveControls) }
 }
 
 @Composable
 private fun PanelFavoritesForAccount(
-  context: Context, entry: PanelFavoritesEntryPoint, account: PanelFavoriteAccount, editing: Boolean
+  context: Context, entry: PanelFavoritesEntryPoint, account: PanelFavoriteAccount, editing: Boolean,
+  moveControls: (@Composable () -> Unit)?
 ) {
   val prefs = remember(context) { context.getSharedPreferences("panel_favorites_v1", Context.MODE_PRIVATE) }
   var selected by remember(account) { mutableStateOf(prefs.getStringSet(account.storageKey, emptySet()).orEmpty().toSet()) }
@@ -212,9 +213,9 @@ private fun PanelFavoritesForAccount(
   DisposableEffect(entry, account) {
     val subscription = entry.channels().findObservableList(account.profileId)
       .subscribeOn(Schedulers.io())
-      .map { list -> list.filter { it.profileId == account.profileId && it.remoteId > 0 && it.visible > 0 }
+      .map { list -> list.filter { it.profileId == account.profileId && it.remoteId > 0 }
         .distinctBy { it.remoteId }.map { channel ->
-          val name = entry.caption().invoke(channel.shareable)(context)
+          val name = runCatching { entry.caption().invoke(channel.shareable)(context) }.getOrDefault(channel.caption)
           PanelFavoriteChannel(channel, name.ifBlank { "Kanał #${channel.remoteId}" })
         } }
       .distinctUntilChanged().observeOn(AndroidSchedulers.mainThread())
@@ -315,6 +316,7 @@ private fun PanelFavoritesForAccount(
         Text("Ulubione", style = MaterialTheme.typography.titleLarge)
         TextButton(enabled = loaded && channels.isNotEmpty(), onClick = { picker = true }) { Text("Wybierz kanały") }
       }
+      if (editing) moveControls?.invoke()
       if (!loaded) Text("Ładowanie kanałów…", style = MaterialTheme.typography.bodyMedium)
       else if (favorites.isEmpty()) Text(if (selected.isEmpty()) "Dodaj najczęściej używane kanały."
         else "Wybrane kanały nie są teraz dostępne.", style = MaterialTheme.typography.bodyMedium)

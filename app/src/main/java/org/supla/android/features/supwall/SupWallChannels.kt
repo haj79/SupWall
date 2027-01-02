@@ -72,15 +72,19 @@ internal data class SupWallChannel(val entity: ChannelDataEntity, val name: Stri
 }
 
 @Composable
-internal fun rememberSupWallChannels(active: Boolean): List<SupWallChannel> {
+internal fun rememberSupWallChannels(active: Boolean, profileId: Long? = null): List<SupWallChannel> {
   val context = LocalContext.current.applicationContext
   val entryPoint = remember(context) { supWallChannelEntryPoint(context) }
-  var channels by remember(entryPoint, active) { mutableStateOf(emptyList<SupWallChannel>()) }
-  DisposableEffect(entryPoint, active) {
-    val subscription = if (active) entryPoint.channelRepository().findObservableList()
+  var channels by remember(entryPoint, active, profileId) { mutableStateOf(emptyList<SupWallChannel>()) }
+  DisposableEffect(entryPoint, active, profileId) {
+    val subscription = if (active) (profileId?.let { entryPoint.channelRepository().findObservableList(it) }
+      ?: entryPoint.channelRepository().findObservableList())
       .subscribeOn(Schedulers.io())
       .map { list ->
-        list.map { channel -> SupWallChannel(channel, entryPoint.captionUseCase().invoke(channel.shareable)(context)) }
+        list.map { channel ->
+          val name = runCatching { entryPoint.captionUseCase().invoke(channel.shareable)(context) }.getOrDefault(channel.caption)
+          SupWallChannel(channel, name.ifBlank { "Kanał #${channel.remoteId}" })
+        }
       }
       .distinctUntilChanged()
       .observeOn(AndroidSchedulers.mainThread())
