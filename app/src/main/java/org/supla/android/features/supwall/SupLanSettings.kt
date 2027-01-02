@@ -12,8 +12,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.supla.android.BuildConfig
+import org.supla.android.features.panelshared.PanelChannelPickerDialog
+import org.supla.android.features.panelshared.PanelChannelRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -212,9 +212,11 @@ private fun SupLanAccountPreparationContent(advanced: Boolean) {
 private fun SupLanReadAccessContent(
   target: SupLanAccountTarget, receiver: SupLanReceiverState, advanced: Boolean, needsIdentity: Boolean
 ) {
-  val channels = rememberSupWallChannels(active = true).filter { it.entity.profileId == target.profileId }
+  val channels = rememberSupWallChannels(active = true).filter {
+    it.entity.profileId == target.profileId && it.entity.remoteId > 0 && (it.entity.channelEntity.deviceId ?: 0) > 0
+  }
   var selectedId by remember(target.accountKey, target.profileId) { mutableStateOf<Int?>(null) }
-  var expanded by remember { mutableStateOf(false) }
+  var expanded by remember(target.accountKey, target.profileId) { mutableStateOf(false) }
   val selected = channels.firstOrNull { it.entity.remoteId == selectedId } ?: channels.singleOrNull()
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
@@ -317,13 +319,25 @@ private fun SupLanReadAccessContent(
       onClick = { expanded = true }) {
       Text(selected?.name ?: "Wybierz kanał", fontWeight = FontWeight.SemiBold)
     }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-      channels.forEach { channel ->
-        DropdownMenuItem(
-          text = { Text("${channel.name} • ${channel.location}") },
-          onClick = { selectedId = channel.entity.remoteId; expanded = false }
-        )
+    if (expanded) {
+      val rows = remember(channels) { channels.map { channel ->
+        PanelChannelRow(channel.entity.remoteId, channel.entity.channelEntity.deviceId,
+          channel.name, channel.location, channel.entity.function.value)
+      } }
+      var grants by remember(target.accountKey, target.profileId, receiver.provisionedChannels, receiver.controlChannels) {
+        mutableStateOf(emptySet<Int>())
       }
+      LaunchedEffect(target.accountKey, target.profileId, rows, receiver.provisionedChannels,
+        receiver.controlChannels, receiver.accessMessage) {
+        grants = emptySet()
+        grants = rows.filter { row ->
+          val source = row.sourceId
+          source != null && source > 0 && row.id > 0 &&
+            SupLanLocalReader.permissions(context.applicationContext, target, source, row.id) != 0
+        }.map { it.id }.toSet()
+      }
+      PanelChannelPickerDialog("Wybierz kanał SupLAN", rows, grants,
+        onDismiss = { expanded = false }, onSelect = { selectedId = it; expanded = false })
     }
   }
 
