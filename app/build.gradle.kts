@@ -28,7 +28,7 @@ android {
     applicationId = "org.supwall.android"
     minSdk = libs.versions.minSdk.get().toInt()
     targetSdk = libs.versions.targetSdk.get().toInt()
-    versionCode = 374
+    versionCode = 375
     versionName = "26.12"
 
     ndk {

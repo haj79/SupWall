@@ -21,12 +21,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 
-/** User-initiated local tests only; never send an action through Cloud. */
+internal data class SupLanLocalObservation(val message: String, val closingPercent: Int?, val available: Boolean)
+
+/** Local diagnostic and telemetry; never send an action through Cloud. */
 internal object SupLanLocalReader {
   private val mutex = Mutex()
   private val random = SecureRandom()
@@ -67,6 +70,15 @@ internal object SupLanLocalReader {
     sourceId: Int, channelId: Int, function: Int, channelType: Int
   ): String = execute(context, target, sourceId, channelId, function, channelType, null, -1)
 
+  /** Keep a single authenticated READ-only session while the chosen channel is visible.
+   * Each refresh has its own sequence numbers; no movement is ever sent here.
+   */
+  suspend fun observe(
+    context: Context, target: SupLanAccountTarget,
+    sourceId: Int, channelId: Int, function: Int, channelType: Int,
+    onReading: suspend (SupLanLocalObservation) -> Unit
+  ): String = execute(context, target, sourceId, channelId, function, channelType, null, -1, onReading)
+
   suspend fun control(
     context: Context, target: SupLanAccountTarget,
     sourceId: Int, channelId: Int, function: Int, channelType: Int,
@@ -76,7 +88,8 @@ internal object SupLanLocalReader {
   private suspend fun execute(
     context: Context, target: SupLanAccountTarget,
     sourceId: Int, channelId: Int, function: Int, channelType: Int,
-    action: SupLanLocalWire.ShadingAction?, position: Int
+    action: SupLanLocalWire.ShadingAction?, position: Int,
+    onReading: (suspend (SupLanLocalObservation) -> Unit)? = null
   ): String = withContext(Dispatchers.IO) {
     // STOP can wait for an explicitly cancelled operation to release its socket.
     // Other operations are not queued and can never execute after a later STOP.
@@ -107,11 +120,23 @@ internal object SupLanLocalReader {
         }
         withSession(context, snapshot, key, activeCheck) { socket, endpoint, session ->
           if (action == null) {
-            val state = receiveState(socket, endpoint, session, channelId, channelType, activeCheck)
-            try {
-              activeCheck()
-              describeState(state, function)
-            } finally { state.fill(0) }
+            var nextSequence = 0
+            var message: String
+            do {
+              val state = receiveState(socket, endpoint, session, channelId, channelType, activeCheck, nextSequence)
+              val observed = try {
+                activeCheck()
+                describeState(state, function)
+              } finally { state.fill(0) }
+              message = observed.message
+              if (onReading != null) {
+                onReading(observed)
+                nextSequence += 3
+                delay(1000)
+              }
+              // Periodic renewal is bounded; the UI reopens only a READ session.
+            } while (onReading != null && nextSequence < 900)
+            message
           } else {
             // Check the authenticated physical channel before any movement.
             // STOP must not depend on fresh telemetry: it is allowed even if READ times out.
@@ -140,16 +165,17 @@ internal object SupLanLocalReader {
     } finally { mutex.unlock() }
   }
 
-  private fun describeState(state: ByteArray, function: Int): String {
+  private fun describeState(state: ByteArray, function: Int): SupLanLocalObservation {
     val offline = state[21].toInt() and 255
     val position = state[26].toInt()
+    val shading = function in setOf(110, 115, 900, 910, 920, 930)
+    val available = offline == 0
     return when {
-      offline != 0 -> "SupLAN • odczyt lokalny potwierdzony; kanał niedostępny (status $offline)"
-      function in setOf(110, 115, 900, 910, 920, 930) && position in 0..100 ->
-        "SupLAN • lokalny odczyt: $position% zamknięcia"
-      function in setOf(110, 115, 900, 910, 920, 930) ->
-        "SupLAN • lokalny odczyt OK; pozycja nieznana"
-      else -> "SupLAN • lokalny odczyt stanu kanału potwierdzony"
+      !available -> SupLanLocalObservation("Kanał niedostępny (status $offline)", null, false)
+      shading && position in 0..100 ->
+        SupLanLocalObservation("$position% zamknięcia", position, true)
+      shading -> SupLanLocalObservation("Pozycja nieznana", null, true)
+      else -> SupLanLocalObservation("Stan odczytany lokalnie", null, true)
     }
   }
 
@@ -237,12 +263,12 @@ internal object SupLanLocalReader {
 
   private suspend fun receiveState(
     socket: MulticastSocket, endpoint: InetSocketAddress, session: SupLanLocalWire.Session,
-    channelId: Int, channelType: Int, activeCheck: suspend () -> Unit
+    channelId: Int, channelType: Int, activeCheck: suspend () -> Unit, initialSequence: Int = 0
   ): ByteArray {
     var acknowledged = false
     var latest: ByteArray? = null
     try {
-      for (seq in 0..2) {
+      for (seq in initialSequence..initialSequence + 2) {
         activeCheck()
         send(socket, endpoint, session.read(channelId, seq))
         val end = SystemClock.elapsedRealtime() + 700
@@ -252,7 +278,7 @@ internal object SupLanLocalReader {
           if (datagram.sender != endpoint) continue
           val app = session.receive(datagram.data) ?: continue
           try {
-            val ack = SupLanLocalWire.ack(app, seq)
+            val ack = SupLanLocalWire.ack(app, initialSequence, seq)
             if (ack == 3) acknowledged = true
             else if (ack >= 0) throw ReadFailure("SupLAN • READ odrzucony (kod $ack)")
             rejectSession(app)
@@ -291,7 +317,7 @@ internal object SupLanLocalReader {
         try {
           rejectSession(app)
           val ack = SupLanLocalWire.controlAck(app, sequence)
-          if (ack == 3) return "SupLAN • polecenie CONTROL przyjęte przez urządzenie. Odczytaj pozycję."
+          if (ack == 3) return "SupLAN • polecenie CONTROL przyjęte przez urządzenie."
           if (ack >= 0) throw ReadFailure("SupLAN • CONTROL odrzucony (kod $ack)")
         } finally { app.fill(0) }
       }

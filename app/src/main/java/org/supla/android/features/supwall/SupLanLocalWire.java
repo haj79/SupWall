@@ -196,10 +196,13 @@ public final class SupLanLocalWire {
 
   /** ACK result for an issued READ (3 = success); -1 for other application data. */
   static int ack(byte[] app, int maxSequence) {
+    return ack(app, 0, maxSequence);
+  }
+  static int ack(byte[] app, int minSequence, int maxSequence) {
     if (app.length != 11 || app[0] != 2 || app[5] != 0) return -1;
     ByteBuffer b = ByteBuffer.wrap(app);
     int sequence = b.getInt(6);
-    return b.getInt(1) == 1 && sequence >= 0 && sequence <= maxSequence ? app[10] & 255 : -1;
+    return b.getInt(1) == 1 && sequence >= minSequence && sequence <= maxSequence ? app[10] & 255 : -1;
   }
   /** Native STATE, a packed TDS_SuplaDeviceChannel_E (LE) after resource ID (BE). */
   static byte[] state(byte[] app, int channelId, int expectedType) {

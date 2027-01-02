@@ -94,6 +94,15 @@ public class SupLanLocalWireTest {
     SupLanLocalWire.shadingApplication(50001, SupLanLocalWire.ShadingAction.POSITION, 101);
   }
 
+  @Test public void monitoringRejectsAckFromEarlierReadCycle() {
+    byte[] firstRead = hex("0200000001000000000003");
+    byte[] nextRead = hex("0200000001000000000303");
+    assertEquals(3, SupLanLocalWire.ack(firstRead, 0, 2));
+    assertEquals(-1, SupLanLocalWire.ack(firstRead, 3, 5));
+    assertEquals(3, SupLanLocalWire.ack(nextRead, 3, 5));
+    assertEquals(-1, SupLanLocalWire.ack(nextRead, 6, 8));
+  }
+
   @Test public void acceptsOnlyMatchingChannelAndType() {
     byte[] state = new byte[36];
     state[0] = (byte) 255;
