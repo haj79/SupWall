@@ -11,6 +11,7 @@ import org.supla.android.features.supwall.SupLanAccountTarget
 import org.supla.android.features.supwall.SupLanAccountIdentityStore
 import org.supla.android.features.supwall.SupLanAccountIdentityStatus
 import org.supla.android.features.supwall.SupLanDiscovery
+import org.supla.android.features.supwall.SupLanChannelPrefs
 
 /** The dashboard consumes existing grants only. No registration or access request here. */
 private suspend fun activeFavoriteLan(context: Context, profileId: Long): SupLanAccountTarget? {
@@ -29,17 +30,22 @@ internal suspend fun panelFavoriteLanGrants(
 ): Map<Int, PanelFavoriteGrant> {
   if (rows.isEmpty()) return emptyMap()
   val target = activeFavoriteLan(context, profileId)
+  val permissions = if (target != null) SupLanLocalReader.permissionSnapshot(context, target,
+    rows.mapNotNull { row -> row.sourceId?.takeIf { it > 0 }?.let { it to row.id } }) else emptyMap()
   return rows.associate { row ->
     val source = row.sourceId
-    val bits = if (target != null && source != null && source > 0) {
-      SupLanLocalReader.permissions(context, target, source, row.id)
-    } else 0
-    row.id to PanelFavoriteGrant(
-      read = SupLanAccessWire.permits(bits, SupLanAccessWire.READ),
-      control = SupLanLocalReader.supportsShading(row.function) &&
-        SupLanAccessWire.permits(bits, SupLanAccessWire.CONTROL))
+    val enabled = target != null && source != null &&
+      SupLanChannelPrefs.enabled(context, target, source, row.id)
+    val bits = permissions[row.id] ?: 0
+    row.id to panelFavoriteGrantFor(bits, enabled, SupLanLocalReader.supportsShading(row.function))
   }
 }
+
+internal fun panelFavoriteGrantFor(bits: Int, enabled: Boolean, supportsControl: Boolean): PanelFavoriteGrant =
+  PanelFavoriteGrant(
+    read = enabled && SupLanAccessWire.permits(bits, SupLanAccessWire.READ),
+    control = enabled && supportsControl && SupLanAccessWire.permits(bits, SupLanAccessWire.CONTROL),
+    enabled = enabled, supported = bits != 0)
 
 internal suspend fun panelFavoriteLanRead(
   context: Context, profileId: Long, channel: PanelFavoriteChannel

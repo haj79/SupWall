@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +51,8 @@ import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.rx3.awaitFirstOrNull
 import kotlinx.coroutines.withContext
 import org.supla.android.core.networking.suplaclient.SuplaClientProvider
+import org.supla.android.features.supwall.SupLanChannelPrefs
+import org.supla.android.features.supwall.SupLanDiscovery
 import org.supla.android.core.shared.invoke
 import org.supla.android.data.source.ProfileRepository
 import org.supla.android.data.source.ChannelRepository
@@ -64,6 +67,7 @@ import org.supla.android.usecases.channel.ButtonType
 import org.supla.android.usecases.channel.ChannelActionUseCase
 import org.supla.android.usecases.channel.DefaultSecondValue
 import org.supla.android.usecases.channel.GetChannelValueUseCase
+import org.supla.android.usecases.channel.GetChannelValueStringUseCase
 import org.supla.core.shared.usecase.GetCaptionUseCase
 import java.security.MessageDigest
 import java.util.Locale
@@ -75,6 +79,7 @@ interface PanelFavoritesEntryPoint {
   fun channels(): ChannelRepository
   fun caption(): GetCaptionUseCase
   fun values(): GetChannelValueUseCase
+  fun valueStrings(): GetChannelValueStringUseCase
   fun actions(): ChannelActionUseCase
   fun clients(): SuplaClientProvider
 }
@@ -113,7 +118,8 @@ internal data class PanelFavoriteChannel(val entity: ChannelDataEntity, val name
   } else entity.channelValueEntity.asRelayValue().on
 }
 
-internal data class PanelFavoriteGrant(val read: Boolean = false, val control: Boolean = false)
+internal data class PanelFavoriteGrant(val read: Boolean = false, val control: Boolean = false,
+                                       val enabled: Boolean = false, val supported: Boolean = false)
 internal enum class PanelFavoriteAction { ON, OFF, OPEN, STOP, CLOSE }
 
 private suspend fun PanelFavoritesEntryPoint.isCurrent(account: PanelFavoriteAccount): Boolean =
@@ -177,6 +183,7 @@ private fun PanelFavoritesEntryPoint.cloudValue(channel: PanelFavoriteChannel): 
         }
         parts.joinToString(" · ").ifBlank { "Brak odczytu" }
       }
+      entity.function.value in setOf(250, 260, 270) -> valueStrings()(ChannelWithChildren(entity))
       else -> "Online"
     }
   } catch (_: Exception) { "Brak odczytu" }
@@ -237,20 +244,22 @@ private fun PanelFavoritesForAccount(
   val favorites = channels.filter { it.storageKey in selected }
   val scanRows = (if (picker) channels else favorites).map { it.row }
   // Refresh only favorites while the picker is closed. Work is off the UI thread.
-  var grants by remember(account) { mutableStateOf(emptyMap<Int, PanelFavoriteGrant>()) }
-  LaunchedEffect(account, scanRows) {
+  val lanDiscovery by SupLanDiscovery.state.collectAsState()
+  val channelPrefsRevision by SupLanChannelPrefs.revision.collectAsState()
+  var grants by remember(account, lanDiscovery.enabled, channelPrefsRevision) { mutableStateOf(emptyMap<Int, PanelFavoriteGrant>()) }
+  LaunchedEffect(account, scanRows, lanDiscovery.enabled, channelPrefsRevision) {
     while (isActive) {
       grants = panelFavoriteLanGrants(context, account.profileId, scanRows)
       delay(5000)
     }
   }
   val grantedIds = grants.filterValues { it.read || it.control }.keys
-  val supportedSources = scanRows.filter { it.id in grantedIds }
+  val supportedSources = scanRows.filter { grants[it.id]?.supported == true }
     .mapNotNull { it.sourceId }.filter { it > 0 }.toSet()
   val localReadKeys = favorites.filter { it.shading && grants[it.entity.remoteId]?.read == true }
     .map { it.storageKey }
-  var localValues by remember(account) { mutableStateOf(emptyMap<String, String>()) }
-  var results by remember(account) { mutableStateOf(emptyMap<String, String>()) }
+  var localValues by remember(account, lanDiscovery.enabled, channelPrefsRevision) { mutableStateOf(emptyMap<String, String>()) }
+  var results by remember(account, lanDiscovery.enabled, channelPrefsRevision) { mutableStateOf(emptyMap<String, String>()) }
   var busyKey by remember(account) { mutableStateOf<String?>(null) }
   var monitorJob by remember(account) { mutableStateOf<Job?>(null) }
   var operationJob by remember(account) { mutableStateOf<Job?>(null) }
@@ -367,6 +376,7 @@ private fun PanelFavoritesForAccount(
     val ids = channels.filter { it.storageKey in selected }.map { it.entity.remoteId }.toSet()
     PanelChannelPickerDialog("Wybierz ulubione kanały", channels.map { it.row }, grantedIds,
       onDismiss = { picker = false }, onSelect = {}, selectedIds = ids,
+      hiddenLanIds = grants.filterValues { !it.enabled }.keys,
       onSave = { picked ->
         val next = channels.filter { it.entity.remoteId in picked }.map { it.storageKey }.toSet()
         selected = mergePanelFavoriteSelection(selected, availableKeys, next)
@@ -383,16 +393,22 @@ private fun PanelFavoriteRow(
   onAction: (PanelFavoriteAction) -> Unit
 ) {
   val row = channel.row
-  val granted = grant?.read == true || grant?.control == true
+  val localRead = channel.shading && grant?.read == true
+  val granted = local || localRead
   val details: @Composable () -> Unit = {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-      Text(row.label, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (busy) "Wysyłanie…" else status, style = MaterialTheme.typography.bodySmall)
-        if (granted || sourceSupported) Text("SupLAN", style = MaterialTheme.typography.labelMedium,
-          color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        if ((channel.shading || channel.relay || channel.light) && !local) {
-          Text("Cloud", style = MaterialTheme.typography.labelSmall)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      PanelFavoriteIcon(channel, status, localRead)
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(row.label, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(if (busy) "Wysyłanie…" else status, style = MaterialTheme.typography.bodySmall)
+          if (grant != null && grant.enabled && (granted || grant.supported || sourceSupported)) Text("SupLAN", style = MaterialTheme.typography.labelMedium,
+            color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+          if (((channel.shading || channel.relay || channel.light) && !local) ||
+            (grant?.supported == true && !localRead && !local)) {
+            Text("Cloud", style = MaterialTheme.typography.labelSmall)
+          }
         }
       }
     }

@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -97,7 +100,10 @@ internal fun PanelChannelPickerDialog(
   onDismiss: () -> Unit,
   onSelect: (Int) -> Unit,
   selectedIds: Set<Int>? = null,
-  onSave: ((Set<Int>) -> Unit)? = null
+  onSave: ((Set<Int>) -> Unit)? = null,
+  lanSwitches: Map<Int, Boolean>? = null,
+  onLanSwitch: ((Int, Boolean) -> Unit)? = null,
+  hiddenLanIds: Set<Int> = emptySet()
 ) {
   var query by remember { mutableStateOf("") }
   var category by remember { mutableStateOf<PanelChannelCategory?>(null) }
@@ -143,7 +149,13 @@ internal fun PanelChannelPickerDialog(
               Text(channel.label, modifier = Modifier.weight(1f), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
               val granted = channel.id in grantedIds
-              if (granted || channel.sourceId?.let { it in supportedSources } == true) {
+              if (lanSwitches != null && onLanSwitch != null) {
+                val checked = lanSwitches[channel.id] == true
+                Switch(checked = checked,
+                  enabled = lanSwitches.containsKey(channel.id) && (channel.sourceId ?: 0) > 0,
+                  onCheckedChange = { onLanSwitch(channel.id, it) },
+                  modifier = Modifier.semantics { contentDescription = "SupLAN: ${channel.label}" })
+              } else if (channel.id !in hiddenLanIds && (granted || channel.sourceId?.let { it in supportedSources } == true)) {
                 Box(Modifier.width(64.dp), contentAlignment = Alignment.CenterEnd) {
                   Text("SupLAN", maxLines = 1, style = MaterialTheme.typography.labelMedium,
                     color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)

@@ -235,8 +235,14 @@ private fun SupLanReadAccessContent(
   // Programmatic READ updates move the slider but never send CONTROL.
   var draftPosition by remember(target.accountKey, target.profileId, id, sourceId) { mutableStateOf<Float?>(null) }
   val serverOnline = target.matchesActive(receiver.target) && receiver.phase == SupLanReceiverPhase.ONLINE
-  val canRead = SupLanAccessWire.permits(permissions, SupLanAccessWire.READ)
-  val canControl = SupLanAccessWire.permits(permissions, SupLanAccessWire.CONTROL)
+  val channelPrefsRevision by SupLanChannelPrefs.revision.collectAsState()
+  val channelEnabled = remember(target, id, sourceId, channelPrefsRevision) {
+    id != null && sourceId != null && SupLanChannelPrefs.enabled(context, target, sourceId, id)
+  }
+  val rawRead = SupLanAccessWire.permits(permissions, SupLanAccessWire.READ)
+  val rawControl = SupLanAccessWire.permits(permissions, SupLanAccessWire.CONTROL)
+  val canRead = channelEnabled && rawRead
+  val canControl = channelEnabled && rawControl
   val actual = observation?.closingPercent
   val prefs = remember(context) { context.getSharedPreferences("supwall_suplan_comfort_v1", android.content.Context.MODE_PRIVATE) }
   val comfortKey = "${target.accountKey}:${sourceId ?: 0}:${id ?: 0}"
@@ -285,7 +291,7 @@ private fun SupLanReadAccessContent(
   fun startLocal(action: SupLanLocalWire.ShadingAction? = null, closing: Int = -1) {
     val channel = selected ?: return
     val source = channel.entity.channelEntity.deviceId ?: return
-    if (reading && action != SupLanLocalWire.ShadingAction.STOP) return
+    if (!channelEnabled || (reading && action != SupLanLocalWire.ShadingAction.STOP)) return
     if (action != null && (!shading || !canControl)) return
     val oldOperation = operationJob
     val oldMonitor = monitorJob
@@ -317,27 +323,49 @@ private fun SupLanReadAccessContent(
   Column {
     OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !receiver.accessWaiting && !reading,
       onClick = { expanded = true }) {
-      Text(selected?.name ?: "Wybierz kanał", fontWeight = FontWeight.SemiBold)
+      Text(selected?.name ?: "Wybierz kanały SupLAN", fontWeight = FontWeight.SemiBold)
     }
     if (expanded) {
       val rows = remember(channels) { channels.map { channel ->
         PanelChannelRow(channel.entity.remoteId, channel.entity.channelEntity.deviceId,
           channel.name, channel.location, channel.entity.function.value)
       } }
-      var grants by remember(target.accountKey, target.profileId, receiver.provisionedChannels, receiver.controlChannels) {
-        mutableStateOf(emptySet<Int>())
+      var grantedById by remember(target.accountKey, target.profileId, receiver.provisionedChannels, receiver.controlChannels) {
+        mutableStateOf<Map<Int, Int>?>(null)
       }
       LaunchedEffect(target.accountKey, target.profileId, rows, receiver.provisionedChannels,
         receiver.controlChannels, receiver.accessMessage) {
-        grants = emptySet()
-        grants = rows.filter { row ->
-          val source = row.sourceId
-          source != null && source > 0 && row.id > 0 &&
-            SupLanLocalReader.permissions(context.applicationContext, target, source, row.id) != 0
-        }.map { it.id }.toSet()
+        grantedById = null
+        grantedById = SupLanLocalReader.permissionSnapshot(context.applicationContext, target,
+          rows.mapNotNull { row -> row.sourceId?.takeIf { it > 0 }?.let { it to row.id } })
       }
-      PanelChannelPickerDialog("Wybierz kanał SupLAN", rows, grants,
-        onDismiss = { expanded = false }, onSelect = { selectedId = it; expanded = false })
+      val grants = grantedById.orEmpty().filterValues { it != 0 }.keys
+      val switches = remember(rows, grantedById, channelPrefsRevision) {
+        grantedById?.let { known ->
+          rows.associate { row ->
+            val source = row.sourceId
+            val bits = known[row.id] ?: 0
+            row.id to (bits != 0 && source != null &&
+              SupLanChannelPrefs.enabled(context, target, source, row.id))
+          }
+        }.orEmpty()
+      }
+      PanelChannelPickerDialog("Kanały SupLAN", rows, grants,
+        onDismiss = { expanded = false }, onSelect = { selectedId = it; expanded = false },
+        lanSwitches = switches, onLanSwitch = { channelId, enabled ->
+          rows.firstOrNull { it.id == channelId }?.let { row ->
+            val source = row.sourceId
+            if (source != null && source > 0) {
+              SupLanChannelPrefs.setEnabled(context, target, source, channelId, enabled)
+              if (enabled && channelId !in grants) {
+                // No existing permission: select the channel for the explicit
+                // Cloud approval flow below, without registering on a switch tap.
+                selectedId = channelId
+                expanded = false
+              }
+            }
+          }
+        })
     }
   }
 
@@ -347,7 +375,7 @@ private fun SupLanReadAccessContent(
   var pendingAccess by remember(target.accountKey, target.profileId, id) { mutableStateOf<Int?>(null) }
   var confirmConnect by remember(target.accountKey, target.profileId, id) { mutableStateOf(false) }
   val needed = if (shading) SupLanAccessWire.CONTROL else SupLanAccessWire.READ
-  val hasAccess = if (shading) canControl else canRead
+  val hasAccess = if (shading) rawControl else rawRead
 
   LaunchedEffect(pendingAccess, serverOnline, receiver.phase, receiver.accessWaiting, id) {
     val permission = pendingAccess ?: return@LaunchedEffect
@@ -360,7 +388,22 @@ private fun SupLanReadAccessContent(
       SupLanReceiverController.requestAccess(target, id, permission, allowApproval = true)
     }
   }
-  if (!hasAccess && id != null) {
+  if (id != null && sourceId != null && (rawRead || rawControl)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween) {
+      Text(if (channelEnabled) "SupLAN włączony" else "Cloud", style = MaterialTheme.typography.bodyMedium)
+      Switch(checked = channelEnabled, enabled = !reading && !receiver.accessWaiting,
+        onCheckedChange = { enabled ->
+          SupLanChannelPrefs.setEnabled(context, target, sourceId, id, enabled)
+          if (!enabled) {
+            observation = null
+            watchMessage = null
+            localResult = null
+          }
+        }, modifier = Modifier.semantics { contentDescription = "SupLAN dla wybranego kanału" })
+    }
+  }
+  if (!hasAccess && id != null && channelEnabled) {
     Button(modifier = Modifier.fillMaxWidth(),
       enabled = !reading && !receiver.accessWaiting && pendingAccess == null &&
         (!receiver.running || target.matchesActive(receiver.target)),

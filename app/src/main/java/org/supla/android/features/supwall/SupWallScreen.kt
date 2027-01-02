@@ -101,7 +101,7 @@ private fun LocalHomePanel(modifier: Modifier, toolbar: SupWallToolbarState) {
             Column(
               modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .background(if (MaterialTheme.colorScheme.background.red < .35f)
-                  Color(0xFF1D2621) else Color(0xFFE7EEE9))
+                  Color(0xFF1D2621) else Color(0xFF9BB5CC))
                 .padding(horizontal = 16.dp, vertical = 14.dp),
               verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {

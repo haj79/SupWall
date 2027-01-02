@@ -50,20 +50,34 @@ internal object SupLanLocalReader {
 
   /** For presentation only. Every command independently rechecks the persisted grant. */
   suspend fun permissions(context: Context, target: SupLanAccountTarget, sourceId: Int, channelId: Int): Int =
-    withContext(Dispatchers.IO) {
-      try {
-        checkActive(context, target)
-        val identity = existingIdentity(context, target)
-        val saved = SupLanDestinationStore.readPeer(context, target, identity.deviceId, sourceId, channelId)
-          ?: return@withContext 0
-        try {
-          val bits = saved.resources.firstOrNull { it.type == 1 && it.id == channelId }?.permissions ?: 0
-          if (SupLanAccessWire.permits(bits, SupLanAccessWire.CONTROL)) SupLanAccessWire.READ or SupLanAccessWire.CONTROL
-          else SupLanAccessWire.READ
-        } finally { saved.key?.fill(0) }
-      } catch (e: CancellationException) { throw e }
-      catch (_: Exception) { 0 }
-    }
+    permissionSnapshot(context, target, listOf(sourceId to channelId))[channelId] ?: 0
+
+  /** Scan the cached channel list without decrypting the receiver identity once per row. */
+  suspend fun permissionSnapshot(context: Context, target: SupLanAccountTarget,
+                                 channels: List<Pair<Int, Int>>): Map<Int, Int> = withContext(Dispatchers.IO) {
+    try {
+      checkActive(context, target)
+      val identity = existingIdentity(context, target)
+      val result = mutableMapOf<Int, Int>()
+      for ((sourceId, channelId) in channels) {
+        currentCoroutineContext().ensureActive()
+        if (sourceId <= 0 || channelId <= 0) continue
+        val bits = try {
+          val saved = SupLanDestinationStore.readPeer(context, target, identity.deviceId, sourceId, channelId)
+          if (saved == null) 0 else try {
+            val value = saved.resources.firstOrNull { it.type == 1 && it.id == channelId }?.permissions ?: 0
+            if (SupLanAccessWire.permits(value, SupLanAccessWire.CONTROL))
+              SupLanAccessWire.READ or SupLanAccessWire.CONTROL else SupLanAccessWire.READ
+          } finally { saved.key?.fill(0) }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { 0 }
+        result[channelId] = bits
+      }
+      checkActive(context, target)
+      result
+    } catch (e: CancellationException) { throw e }
+    catch (_: Exception) { emptyMap() }
+  }
 
   suspend fun read(
     context: Context, target: SupLanAccountTarget,
@@ -97,6 +111,7 @@ internal object SupLanLocalReader {
     else if (!mutex.tryLock()) return@withContext "Operacja lokalna już trwa"
     try {
       checkActive(context, target)
+      checkChannelEnabled(context, target, sourceId, channelId)
       val identity = existingIdentity(context, target)
       val required = if (action == null) SupLanAccessWire.READ else SupLanAccessWire.CONTROL
       val name = if (action == null) "READ" else "CONTROL"
@@ -111,6 +126,7 @@ internal object SupLanLocalReader {
       try {
         val activeCheck: suspend () -> Unit = {
           checkActive(context, target)
+          checkChannelEnabled(context, target, sourceId, channelId)
           val saved = SupLanDestinationStore.readPeer(context, target, identity.deviceId, sourceId, channelId, required)
             ?: throw ReadFailure("Uprawnienia $name zostały zmienione")
           try {
@@ -203,6 +219,11 @@ internal object SupLanLocalReader {
       throw ReadFailure("SupLAN • stan kanału niedostępny; ruch nie został wysłany")
     if (action == SupLanLocalWire.ShadingAction.POSITION && state[26].toInt() !in 0..100)
       throw ReadFailure("SupLAN • pozycja nieznana; ustawienie procentowe niedostępne")
+  }
+
+  private fun checkChannelEnabled(context: Context, target: SupLanAccountTarget, sourceId: Int, channelId: Int) {
+    if (!SupLanChannelPrefs.enabled(context, target, sourceId, channelId))
+      throw ReadFailure("SupLAN wyłączony dla tego kanału")
   }
 
   private suspend fun checkActive(context: Context, target: SupLanAccountTarget) {
